@@ -31,17 +31,40 @@ describe('Contrato de páginas /api/v1 (FND-002)', function () {
 
 describe('Contrato de borrado por lote (FND-002)', function () {
   beforeEach(module('angle'));
-  it('[FND-002 CA-17] la forma documentada de batch-delete se resume sin perder ids', inject(function (ApiClient, $httpBackend) {
-    // Ejemplo de docs/contracts/source/endpoints.md (M1) hasta capturar el fixture real.
+
+  it('[FND-002 CA-17] fixture real post__places__batch-delete (200, not_found) se resume en notFound con sus ids', inject(function (ApiClient, $httpBackend) {
+    // Fixture REAL capturado contra el backend (commit 823a8929): solo trae resultados not_found.
+    var f = fixture('post__places__batch-delete');
+    $httpBackend.expectPOST('/api/v1/places/batch-delete', f.request.body).respond(f.response.status, f.response.body);
+    var r;
+    ApiClient.batchDelete('places', f.request.body.ids).then(function (x) { r = x; });
+    $httpBackend.flush();
+    expect(f.response.status).toBe(200);
+    expect(r.notFound).toEqual(f.request.body.ids);
+    expect(r.deleted).toEqual([]);
+    expect(r.conflicts).toEqual([]);
+    expect(r.results).toEqual(f.response.body.results);
+  }));
+
+  it('[FND-002 CA-17] ejemplo documentado (migration-guide §7, sin fixture real de conflict): deleted/not_found/conflict y conflicts[].error como ApiError 409', inject(function (ApiClient, ApiError, $httpBackend) {
+    // EJEMPLO DOCUMENTADO, no fixture real: el fixture capturado no incluye deleted ni conflict.
+    var details = { referencedBy: 'journeys', ids: ['j1', 'j2'] };
     $httpBackend.whenPOST('/api/v1/settings/batch-delete').respond(200, { results: [
       { id: 'a', status: 'deleted' },
       { id: 'b', status: 'not_found' },
-      { id: 'c', status: 'conflict', error: { code: 'CONFLICT', message: 'in use', details: { referencedBy: 'journeys', ids: ['j1', 'j2'] } } }
+      { id: 'c', status: 'conflict', error: { code: 'CONFLICT', message: 'in use', details: details } }
     ] });
     var r;
     ApiClient.batchDelete('settings', ['a', 'b', 'c']).then(function (x) { r = x; });
     $httpBackend.flush();
-    expect([r.deleted, r.notFound, r.conflicts.map(function (c) { return c.id; })]).toEqual([['a'], ['b'], ['c']]);
-    expect(r.conflicts[0].error.details.ids.length).toBe(2);
+    expect(r.deleted).toEqual(['a']);
+    expect(r.notFound).toEqual(['b']);
+    expect(r.conflicts.length).toBe(1);
+    expect(r.conflicts[0].id).toBe('c');
+    var err = r.conflicts[0].error;
+    expect(err instanceof ApiError).toBe(true);
+    expect(err.status).toBe(409);
+    expect(err.code).toBe('CONFLICT');
+    expect(err.details).toEqual(details);
   }));
 });
