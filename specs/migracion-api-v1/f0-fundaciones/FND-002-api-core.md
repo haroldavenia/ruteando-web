@@ -83,6 +83,9 @@ Como desarrollador del frontend, quiero una sola puerta al backend `/api/v1` con
 - `specs/migracion-api-v1/f0-fundaciones/evidencia/FND-002/**`
 - `docs/contracts/known-backend-defects.md` (D9: solo 180 s → 240 s en la línea 20)
 - `specs/migracion-api-v1/f4-jornadas/JOR-001-journey-plan.md` (D9: solo 180 s → 240 s en la línea 164 y su fila de la §11)
+- `docs/architecture/adr/0001-github-flow-y-rama-base.md` (D8)
+- `tests/fixtures/api-v1/post__places__batch-delete.json` (D10)
+- `specs/migracion-api-v1/f1-acceso/ACC-001-auth-session.md`, `specs/migracion-api-v1/f1-acceso/ACC-002-auth-register.md`, `specs/fabrica-agentica/f1-arnes/HAR-002-arnes-evidencia-sin-omisiones.md` (D13: solo la nota diferida de la §9)
 
 ## 4. Requisitos
 
@@ -231,3 +234,8 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-27 | Regularización: §6 y §10 alineadas con lo implementado; la historia pasa por las puertas G0–G7 sobre el código ya integrado. | El código entró en la base sin PR (`e72f50a7`, `c78fed16`) | — |
 | 2026-11-27 | Estado → Lista | — | Harold Avenia |
 | 2026-11-27 | **[D9]** Alcance: se autorizan `docs/contracts/known-backend-defects.md` y `specs/migracion-api-v1/f4-jornadas/JOR-001-journey-plan.md` solo para cambiar el timeout síncrono de planificación de 180 s a 240 s (`known-backend-defects.md:20`, `JOR-001:164`), coherente con D7. | Esos documentos seguían citando 180 s tras D7 (informe del implementador 2026-11-27) | Harold Avenia (2026-11-27) |
+| 2026-11-27 | **[D8]** ADR-0001 aceptado: `angularjs-main` es la rama base. Se autoriza `docs/architecture/adr/0001-github-flow-y-rama-base.md` (§3). | Regularización de FND-002 (commit `fad0b347`); hallazgo 1 del validador, ciclo 1 | Harold Avenia (2026-11-27) |
+| 2026-11-28 | **[D10]** Alcance: se autorizan `tests/fixtures/api-v1/post__places__batch-delete.json` (fixture real, commit `823a8929`) y las variables `SDD_TEST_AGENT_*` de `.env.example`. | Hallazgos 2 y 9 del validador, ciclo 1 | Harold Avenia (2026-11-28) |
+| 2026-11-28 | **[D11]** El backend real usa `page` (lo comprueba la sonda de CA-7); el fixture `get__audit-logs.json` con `number` se mantiene para probar la otra forma de RF-5. | Hallazgo 7 del validador, ciclo 1 | Harold Avenia (2026-11-28) |
+| 2026-11-28 | **[D12]** La deuda heredada (`server/legacy-satellizer.js` no idéntico al original, errores de ESLint fuera del diff, `console.dir` con datos) se retira en CIE-001. | Hallazgo 8 del validador y H-8 de calidad-seguridad, ciclo 1 | Harold Avenia (2026-11-28) |
+| 2026-11-28 | **[D13]** Alcance: se autoriza la §9 de ACC-001, ACC-002 y HAR-002 solo para registrar notas diferidas: ACC-001 (obligatoria) sin sesión no se envía `Authorization: Bearer undefined` (contendiente H-2); ACC-002 texto propio para `PASSWORD_POLICY_VIOLATION` (contendiente H-1); HAR-002 `npm audit` en CI sin `--omit=dev` y bloqueante (calidad-seguridad H-2). | Hallazgos del ciclo 1 fuera de la §3 | Harold Avenia (2026-11-28) |

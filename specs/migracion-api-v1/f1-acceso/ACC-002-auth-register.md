@@ -149,6 +149,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 - Dependencias: ACC-001.
 - Riesgos: correos de verificación, restablecer e invitación comprobados en el entorno de desarrollo (B1, 2026-11-23; remitente `info@routengio.com`): la prueba en vivo usa la cuenta `sdd-test`.
 - Pregunta no bloqueante: URL del enlace de verificación → Decisión propuesta: Resuelta (D1): `{app.frontend-url}/verify-email?token=`; FND-002 redirige a la ruta hash
+- **Nota diferida desde FND-002 (D13):** `PASSWORD_POLICY_VIOLATION` (400, fixture real `tests/fixtures/api-v1/gateway-errors/post__auth__register__password-policy-violation.json`) necesita texto propio en `ErrorMessages` y en `master/i18n/{es,en,es_AR}.json`; hoy cae al genérico de 400 (revisión contendiente de FND-002, 2026-11-28, H-1).
 
 ## 10. Trazabilidad (se completa al cerrar)
 

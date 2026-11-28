@@ -73,6 +73,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 - Dependencias: credenciales del tenant `sdd-test` (el `.env` local responde `401 INVALID_CREDENTIALS`).
 - Riesgos: el job de sondas depende de la disponibilidad del entorno de pruebas del backend.
 - Pregunta no bloqueante: ¿frecuencia del job de sondas? → Decisión propuesta: diario y manual.
+- **Nota diferida desde FND-002 (D13):** `npm audit` en CI sin `--omit=dev` y bloqueante. Hoy `.github/workflows/security.yml:60` usa `--omit=dev` y no bloquea, así que no audita `express` ni las dependencias legacy de `devDependencies` (revisión calidad-seguridad de FND-002, 2026-11-28, H-2).
 
 ## 10. Trazabilidad (se completa al cerrar)
 
