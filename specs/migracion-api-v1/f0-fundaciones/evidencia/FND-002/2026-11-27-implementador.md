@@ -128,3 +128,38 @@ Encargo del orquestador con decisiones de Harold Avenia (2026-11-27). Sin commit
 - `git diff --stat -- docs/contracts/known-backend-defects.md` → `1 file changed, 1 insertion(+), 1 deletion(-)`.
 - `Select-String -Path docs/contracts/known-backend-defects.md -Pattern "180 s"` → sin coincidencias.
 - No se tocó `JOR-001-journey-plan.md`: no formaba parte de este encargo. Su diff ya estaba en el árbol antes de esta adenda.
+
+## Adenda 2 (2026-11-28): verificación externa de Harold Avenia
+
+### Verificación ejecutada fuera del sandbox (Harold Avenia, 2026-11-27/28, rama `feat/80-api-core`)
+- `npm test` → 61/61.
+- `npm run test:unit -- --spec FND-002` → 21 SUCCESS.
+- `npm run coverage:unit` → 48/48 (líneas 96,96 %).
+- `npm run test:integration` → 16/16.
+- `npm run test:server` → 17/17 (CA-5 endurecida y CA-15 a 240 000 ms en verde). 1 omitida: «backend HTTPS autofirmado», porque falta openssl en Windows; se ejecuta en CI.
+- `npm run test:e2e` → 7/7.
+- `npm run coverage:diff` → 100 % (1/1), PASA.
+- `npm run test:api` contra el backend de pruebas: FND-002 CA-7, CA-13 y CA-16 en verde. FND-001 CA-6 y FND-003 CA-6/CA-7 fallaron con 429 `RATE_LIMIT_EXCEEDED` en el login (archivos en paralelo); no son de FND-002.
+- Fixture real capturado: `tests/fixtures/api-v1/post__places__batch-delete.json` (HTTP 200, `not_found`), commit `823a8929`.
+- lint-diff local: no ejecutado. El job `lint` de CI está en verde en `823a8929`. La CI completa está en verde en `823a8929`.
+
+### Lecciones para HAR-002
+1. En `.env`, los valores con `#` van entre comillas; si no, Node los corta.
+2. `test:api` debe ir con `--test-concurrency=1` o con un login compartido, y respetar `Retry-After`.
+3. En PowerShell, `cmd /c` rompe el JSON de `--body`: usar `node --%`.
+
+### Encargo 1: CA-17 con el fixture real
+- Archivo: `tests/integration/api-core/page.contract.spec.js` (bloque «Contrato de borrado por lote (FND-002)»).
+- Contraste previo: el fixture (`response.status` 200, `results[]` con `{id, status:"not_found"}`) coincide con migration-guide §7 (l. 552: `200 { results: [ { id, status, error } ] }`, `status` ∈ `deleted|not_found|conflict`; en `conflict`, `error` = `{ code:"CONFLICT", message, details:{ referencedBy, ids } }`) y con `ApiClient.batchDelete` (`master/js/modules/services/api_client.js` l. 140-162). No hay contradicción.
+- La prueba anterior (solo el ejemplo documentado) se sustituye por dos:
+  - `[FND-002 CA-17] fixture real post__places__batch-delete (200, not_found) se resume en notFound con sus ids`. Usa `fixture('post__places__batch-delete')`: `expectPOST('/api/v1/places/batch-delete', f.request.body)` responde `f.response.status`/`f.response.body`. Comprueba que `notFound` = `f.request.body.ids`, `deleted` = `[]`, `conflicts` = `[]` y `results` = `f.response.body.results`.
+  - `[FND-002 CA-17] ejemplo documentado (migration-guide §7, sin fixture real de conflict): …`. Lleva el comentario «EJEMPLO DOCUMENTADO, no fixture real». Comprueba que `deleted` = `['a']`, `notFound` = `['b']` y que `conflicts[0]` tiene `id` `'c'` y `error` `instanceof ApiError`, con `status` 409, `code` `'CONFLICT'` y `details` = `{ referencedBy:'journeys', ids:['j1','j2'] }`.
+- Comandos (sandbox, 2026-11-28):
+  ```
+  node --check tests/integration/api-core/page.contract.spec.js
+  exit=0
+  npm run test:integration -- --spec FND-002
+  ERROR [launcher]: Cannot start ChromeHeadless … ChromeHeadless failed 2 times (cannot start). Giving up.
+  ```
+- **No verificado en el sandbox: ejecución verde.** Karma no puede lanzar ChromeHeadless dentro del sandbox. Hay que ejecutarlo fuera: `npm run test:integration -- --spec FND-002`.
+- **Verificación de Harold Avenia (2026-11-28), fuera del sandbox:** `npm run test:integration -- --spec FND-002` en verde.
