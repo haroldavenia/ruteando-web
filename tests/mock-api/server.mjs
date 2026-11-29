@@ -1,17 +1,19 @@
 /**
  * mock-api de /api/v1 para E2E y pruebas del proxy (FND-001).
  *   node tests/mock-api/server.mjs            (MOCK_PORT, por defecto 4010)
- * - Exige `Authorization: Bearer` salvo en las rutas públicas del contrato (login, registro, refresh, logout,
+ * - Exige `Authorization: Bearer <token>` salvo en las rutas públicas del contrato (login, registro, refresh, logout,
  *   verificación y recuperación, invitaciones, tenant por slug, OTP). `/auth/me` y `/auth/change-password` lo exigen.
+ *   `Bearer undefined`, `Bearer null` o sin token responden 401.
  * - `x-mock-scenario: <400..599>` fuerza un error con el formato del backend (409 → CONFLICT…); fuera de rango → 400.
  * - GET /{colección}/{id} inexistente o borrado → 404 (las subrutas literales como places/nearby usan su fixture).
  * - Una excepción interna responde 500 sin tumbar el proceso.
  * - `x-mock-delay: <ms>` retrasa la respuesta (pruebas de timeout).
- * - GET /__mock/requests devuelve las cabeceras y tamaños recibidos (para inspección).
+ * - GET /__mock/requests devuelve las cabeceras, tamaños y SHA-256 del cuerpo recibidos (para inspección).
  */
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { loadFixtures, matchFixture, createStore, WILDCARDS } from './store.mjs';
 
 // Endpoints retirados por el backend (trazabilidad del proyecto): el mock responde 404 aunque haya fixture legacy.
@@ -54,11 +56,12 @@ export function createMockApi({ fixtures = loadFixtures() } = {}) {
     req.on('data', (c) => { size += c.length; chunks.push(c); });
     req.on('end', () => {
       if (url.pathname === '/__mock/requests') return send(res, 200, requests);
-      requests.push({ method: req.method, path: url.pathname + url.search, headers: req.headers, size });
+      const raw = Buffer.concat(chunks);
+      requests.push({ method: req.method, path: url.pathname + url.search, headers: req.headers, size, sha256: createHash('sha256').update(raw).digest('hex') });
       const delay = Number(req.headers['x-mock-delay']) || 0;
       setTimeout(() => {
         try {
-          respond(req, res, url, Buffer.concat(chunks));
+          respond(req, res, url, raw);
         } catch (err) {
           if (!res.headersSent) send(res, 500, errorJson(500, url.pathname, `Error interno del mock: ${err.message}`));
           else res.end();
@@ -80,9 +83,13 @@ export function createMockApi({ fixtures = loadFixtures() } = {}) {
       const headers = scenario === 429 ? { 'retry-after': '30' } : {};
       return send(res, scenario, errorJson(scenario, p), headers);
     }
-    if (!PUBLIC.some((re) => re.test(p)) && !/^Bearer \S+/.test(req.headers.authorization || '')) {
+    // Un Bearer sin token real ("undefined", "null", vacío) cuenta como sesión ausente: 401.
+    const bearer = /^Bearer\s+(\S+)\s*$/i.exec(req.headers.authorization || '');
+    const hasToken = !!bearer && !['undefined', 'null'].includes(bearer[1].toLowerCase());
+    if (!PUBLIC.some((re) => re.test(p)) && !hasToken) {
       return send(res, 401, errorJson(401, p, 'Full authentication is required'));
     }
+    if (p === '/api/v1/packages/upload' && req.method === 'POST') return packagesUpload(req, res, p);
     let body = null;
     if (raw.length && !/json/.test(req.headers['content-type'] || '') && ['POST', 'PUT', 'PATCH'].includes(req.method) && !/\/upload$/.test(p)) {
       return send(res, 400, errorJson(400, p, 'Content-Type debe ser application/json'));
@@ -114,6 +121,16 @@ export function createMockApi({ fixtures = loadFixtures() } = {}) {
       return { id, status: store.remove(name, id) ? 'deleted' : 'not_found' };
     });
     return send(res, 200, { results });
+  }
+
+  // POST /packages/upload (multipart, campo `file`): el mock no interpreta el CSV; responde 200 con el resumen
+  // del contrato `{ totalRows, successCount, errorCount, errors: [{ row, message }] }` (migration-guide §8 y
+  // GEOCODING_API §4) vacío, y 400 si no es multipart.
+  function packagesUpload(req, res, path) {
+    if (!/^multipart\/form-data;\s*boundary=/i.test(req.headers['content-type'] || '')) {
+      return send(res, 400, errorJson(400, path, 'Se espera multipart/form-data con el campo file'));
+    }
+    return send(res, 200, { totalRows: 0, successCount: 0, errorCount: 0, errors: [] });
   }
 
   // M2: PATCH /packages/status {ids, status, reason?}

@@ -2,9 +2,17 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
+import { ReadableStream } from 'node:stream/web';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 import { startStack, listen, shut } from './helpers.mjs';
+import { createStore, loadFixtures } from '../mock-api/store.mjs';
+import { createMockApi } from '../mock-api/server.mjs';
 
 const require = createRequire(import.meta.url);
 const { createApp } = require('../../server/app.js');
@@ -69,15 +77,47 @@ describe('proxy /api/v1 → BACKEND_URL', () => {
     assert.equal(seen.headers.authorization, 'Bearer prueba');
   });
 
+  test('[FND-002 CA-2] mock-api responde 401 a Authorization: Bearer undefined, null o vacío', async () => {
+    for (const authorization of ['Bearer undefined', 'Bearer null', 'Bearer ', 'Bearer', 'bearer undefined', 'Bearer  undefined ']) {
+      const res = await fetch(`${stack.mockUrl}/api/v1/places`, { headers: { authorization } });
+      assert.equal(res.status, 401, authorization);
+      assert.equal((await res.json()).error, 'UNAUTHORIZED');
+    }
+    const ok = await fetch(`${stack.webUrl}/api/v1/places`, { headers: auth });
+    assert.equal(ok.status, 200);
+  });
+
   test('[FND-002 CA-3] un multipart de 1 MB llega íntegro (streaming)', async () => {
-    const payload = Buffer.alloc(1024 * 1024, 7);
-    const form = new FormData();
-    form.append('file', new Blob([payload]), 'paquetes.csv');
-    const res = await fetch(`${stack.webUrl}/api/v1/packages/upload`, { method: 'POST', headers: auth, body: form });
-    assert.ok([200, 201, 404].includes(res.status));
-    const seen = (await (await fetch(`${stack.mockUrl}/__mock/requests`)).json()).at(-1);
-    assert.ok(seen.size > payload.length, `recibidos ${seen.size} bytes`);
-    assert.match(seen.headers['content-type'], /^multipart\/form-data; boundary=/);
+    // Contenido aleatorio y comparación por SHA-256: una corrupción del mismo tamaño no pasaría.
+    const boundary = '----rw' + randomBytes(8).toString('hex');
+    const body = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="paquetes.csv"\r\nContent-Type: text/csv\r\n\r\n`),
+      randomBytes(1024 * 1024),
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    const sha256 = createHash('sha256').update(body).digest('hex');
+    const headers = { ...auth, 'content-type': `multipart/form-data; boundary=${boundary}` };
+    // 1) Con content-length (como un navegador con FormData).
+    const res = await fetch(`${stack.webUrl}/api/v1/packages/upload`, { method: 'POST', headers, body });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { totalRows: 0, successCount: 0, errorCount: 0, errors: [] });
+    let seen = (await (await fetch(`${stack.mockUrl}/__mock/requests`)).json()).at(-1);
+    assert.equal(seen.path, '/api/v1/packages/upload');
+    assert.equal(seen.size, body.length);
+    assert.equal(seen.sha256, sha256);
+    assert.equal(seen.headers['content-type'], headers['content-type']);
+    // 2) En streaming sin content-length (transfer-encoding: chunked desde el cliente), troceado en 64 KiB.
+    const stream = new ReadableStream({
+      start(controller) {
+        for (let i = 0; i < body.length; i += 65536) controller.enqueue(body.subarray(i, i + 65536));
+        controller.close();
+      },
+    });
+    const chunked = await fetch(`${stack.webUrl}/api/v1/packages/upload`, { method: 'POST', headers, body: stream, duplex: 'half' });
+    assert.equal(chunked.status, 200);
+    seen = (await (await fetch(`${stack.mockUrl}/__mock/requests`)).json()).at(-1);
+    assert.equal(seen.size, body.length);
+    assert.equal(seen.sha256, sha256);
   });
 });
 
@@ -141,7 +181,7 @@ describe('errores del proxy', () => {
         const req = new PassThrough();
         Object.assign(req, { method, url, originalUrl: url, headers: { 'content-type': 'application/json' } });
         req.end();
-        const res = { status: null, body: null, writeHead(s) { this.status = s; }, end(b2) { this.body = b2; }, destroy() {} };
+        const res = Object.assign(new EventEmitter(), { status: null, body: null, writeHead(s) { this.status = s; }, end(b2) { this.body = b2; }, destroy() {} });
         proxy(req, res);
         return res;
       };
@@ -231,6 +271,25 @@ describe('redirecciones de correo y estáticos', () => {
       await shut(server);
     }
   });
+
+  test('[FND-002 CA-14] con el token repetido o con barra final se conserva el (primer) token', async () => {
+    const { server, url } = await listen(createApp({ BACKEND_URL: 'http://127.0.0.1:1' }));
+    const location = async (p) => {
+      const r = await fetch(`${url}${p}`, { redirect: 'manual' });
+      assert.equal(r.status, 302, p);
+      return r.headers.get('location');
+    };
+    try {
+      assert.equal(await location('/verify-email?token=abc&token=def'), '/#/access/verify?token=abc');
+      assert.equal(await location('/verify-email/?token=abc'), '/#/access/verify?token=abc');
+      assert.equal(await location('/reset-password//?token=x%2Fy'), '/#/access/reset?token=x%2Fy');
+      assert.equal(await location('/reset-password?token=&token=xyz'), '/#/access/reset?token=xyz');
+      assert.equal(await location('/verify-email?token[a]=b'), '/#/access/verify');
+      assert.equal(await location('/verify-email?token='), '/#/access/verify');
+    } finally {
+      await shut(server);
+    }
+  });
 });
 
 describe('mock-api: lotes y búsqueda (contrato 2026-11-23)', () => {
@@ -256,5 +315,240 @@ describe('mock-api: lotes y búsqueda (contrato 2026-11-23)', () => {
     const found = await (await fetch(`${stack.webUrl}/api/v1/packages?q=g01`, { headers: auth })).json();
     assert.ok(found.content.some((p) => p.id === pkg.id && p.status === 'unattended'));
     assert.equal((await fetch(`${stack.webUrl}/api/v1/packages?q=${'a'.repeat(81)}`, { headers: auth })).status, 422);
+  });
+
+  test('[FND-002 CA-7] mock-api normaliza page negativa o no numérica y size < 1 (sin totalPages infinito)', () => {
+    const store = createStore(loadFixtures());
+    const negative = store.page('places', -1, 20);
+    assert.equal(negative.page, 0);
+    assert.equal(negative.size, 20);
+    for (const [page, size] of [[0, 0], [0, -5], [Number.NaN, Number.NaN]]) {
+      const p = store.page('places', page, size);
+      assert.equal(p.page, 0);
+      assert.equal(p.size, 20);
+      assert.ok(Number.isFinite(p.totalPages), `totalPages finito con page=${page} size=${size}`);
+      assert.ok(JSON.stringify(p).includes('"totalPages":'), 'totalPages se serializa (no null)');
+      assert.notEqual(JSON.parse(JSON.stringify(p)).totalPages, null);
+    }
+    assert.equal(store.page('places', 1.9, 2.5).page, 1);
+    assert.equal(store.page('places', 1.9, 2.5).size, 2);
+  });
+});
+
+/**
+ * Robustez del proxy, en proceso: `http.request` se sustituye por un upstream simulado (PassThrough) y
+ * req/res son dobles, para controlar abortos, errores tardíos y relojes sin abrir sockets.
+ */
+describe('robustez del proxy (en proceso, sin sockets)', () => {
+  function mockUpstream(t) {
+    const calls = [];
+    t.mock.method(http, 'request', (opts, onResponse) => {
+      const up = new PassThrough();
+      up.destroyCount = 0;
+      const destroy = up.destroy.bind(up);
+      up.destroy = (err) => { up.destroyCount++; return destroy(err); };
+      up.on('error', () => {}); // los dobles no deben romper la prueba si el proxy no escucha
+      calls.push({ opts, up, onResponse });
+      return up;
+    });
+    return calls;
+  }
+  function fakeReq(method, url, headers = {}, remoteAddress = '10.0.0.5') {
+    const req = new PassThrough();
+    Object.assign(req, { method, url, originalUrl: url, headers, socket: { remoteAddress } });
+    return req;
+  }
+  function fakeRes() {
+    const res = new EventEmitter();
+    Object.assign(res, {
+      status: null, body: null, headersSent: false, writableEnded: false, writableFinished: false, destroyed: false, writes: 0,
+      writeHead(s) { this.writes++; this.status = s; this.headersSent = true; },
+      end(b) { this.body = b === undefined ? this.body : b; this.writableEnded = true; this.writableFinished = true; },
+      destroy() { this.destroyed = true; },
+    });
+    return res;
+  }
+  const BACKEND = 'http://backend.internal:8000';
+
+  for (const trigger of ['req aborted', 'req error', 'res close']) {
+    test(`[FND-002 CA-5] si el cliente se va (${trigger}) se limpia el timer, se destruye upstream y no se escribe 504`, (t) => {
+      const calls = mockUpstream(t);
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      try {
+        const proxy = createProxy({ backendUrl: BACKEND, timeoutMs: 1000, planTimeoutMs: 240000 });
+        const req = fakeReq('POST', '/api/v1/journeys/plan', { 'content-type': 'application/json' });
+        const res = fakeRes();
+        proxy(req, res);
+        const { up } = calls[0];
+        if (trigger === 'req aborted') req.emit('aborted');
+        if (trigger === 'req error') req.emit('error', Object.assign(new Error('aborted'), { code: 'ECONNRESET' }));
+        if (trigger === 'res close') res.emit('close');
+        assert.ok(up.destroyCount >= 1, 'upstream destruido');
+        up.emit('error', Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }));
+        t.mock.timers.tick(240000);
+        assert.equal(res.writes, 0, 'no se escriben cabeceras tras el aborto');
+        assert.equal(res.status, null);
+        assert.equal(res.body, null);
+      } finally {
+        t.mock.timers.reset();
+      }
+    });
+  }
+
+  test('[FND-002 CA-5] tras un 504 o un 502, un error tardío del upstream no destruye la respuesta ya enviada', (t) => {
+    const calls = mockUpstream(t);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const proxy = createProxy({ backendUrl: BACKEND, timeoutMs: 100 });
+      const res504 = fakeRes();
+      proxy(fakeReq('GET', '/api/v1/places'), res504);
+      t.mock.timers.tick(100);
+      assert.equal(res504.status, 504);
+      calls[0].up.emit('error', Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }));
+      assert.equal(res504.destroyed, false, 'el 504 ya enviado no se corta');
+      assert.equal(res504.writes, 1);
+      // Si la respuesta del backend llega tarde, se descarta (se drena) sin escribir sobre el 504.
+      const late = Object.assign(new PassThrough(), { statusCode: 200, headers: {} });
+      let drained = false;
+      late.resume = () => { drained = true; return late; };
+      calls[0].onResponse(late);
+      assert.equal(drained, true);
+      assert.equal(res504.writes, 1);
+
+      const res502 = fakeRes();
+      proxy(fakeReq('GET', '/api/v1/places'), res502);
+      calls[1].up.emit('error', Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }));
+      calls[1].up.emit('error', new Error('otra vez'));
+      t.mock.timers.tick(100);
+      assert.equal(res502.status, 502);
+      assert.equal(res502.writes, 1);
+      assert.equal(res502.destroyed, false);
+    } finally {
+      t.mock.timers.reset();
+    }
+  });
+
+  test('[FND-002 CA-5] el 502 no expone host, IP ni el mensaje interno del error', (t) => {
+    const calls = mockUpstream(t);
+    const proxy = createProxy({ backendUrl: BACKEND });
+    const cases = [
+      Object.assign(new Error('connect ECONNREFUSED 10.99.88.77:8000'), { code: 'ECONNREFUSED' }),
+      new Error('getaddrinfo ENOTFOUND backend.internal'),
+      new AggregateError([], ''),
+    ];
+    cases.forEach((err, i) => {
+      const res = fakeRes();
+      proxy(fakeReq('GET', '/api/v1/places'), res);
+      calls[i].up.emit('error', err);
+      assert.equal(res.status, 502);
+      const body = JSON.parse(res.body);
+      assert.equal(body.error, 'BAD_GATEWAY');
+      for (const leak of ['10.99.88.77', 'backend.internal', 'getaddrinfo', '()']) assert.ok(!body.message.includes(leak), `${body.message} expone ${leak}`);
+    });
+    assert.match(JSON.parse((() => { const r = fakeRes(); proxy(fakeReq('GET', '/api/v1/x'), r); calls[3].up.emit('error', cases[0]); return r.body; })()).message, /ECONNREFUSED/);
+  });
+
+  test('[FND-002 CA-2] X-Forwarded-For se sustituye por la IP real del socket (nunca reenvía el valor del cliente)', (t) => {
+    const calls = mockUpstream(t);
+    const proxy = createProxy({ backendUrl: BACKEND });
+    proxy(fakeReq('GET', '/api/v1/places', { 'x-forwarded-for': '9.9.9.9, 8.8.8.8' }, '10.0.0.5'), fakeRes());
+    proxy(fakeReq('GET', '/api/v1/places', {}, '10.0.0.6'), fakeRes());
+    proxy(fakeReq('GET', '/api/v1/places', { 'x-forwarded-for': '1.1.1.1' }, '::ffff:10.0.0.7'), fakeRes());
+    proxy(fakeReq('GET', '/api/v1/places', { 'x-forwarded-for': '9.9.9.9' }, null), fakeRes());
+    assert.equal(calls[0].opts.headers['x-forwarded-for'], '10.0.0.5');
+    assert.equal(calls[1].opts.headers['x-forwarded-for'], '10.0.0.6');
+    assert.equal(calls[2].opts.headers['x-forwarded-for'], '::ffff:10.0.0.7');
+    // Sin IP de socket no se reenvía el valor del cliente.
+    assert.equal(Object.keys(calls[3].opts.headers).some((h) => h.toLowerCase() === 'x-forwarded-for'), false);
+    for (const c of calls) assert.ok(!/9\.9\.9\.9|8\.8\.8\.8|1\.1\.1\.1/.test(String(c.opts.headers['x-forwarded-for'])));
+  });
+
+  test('[FND-002 CA-3] mock-api: POST /packages/upload multipart responde 200 con {totalRows, successCount, errorCount, errors}', async () => {
+    const { server } = createMockApi();
+    const call = (headers) => new Promise((resolve) => {
+      const req = fakeReq('POST', '/api/v1/packages/upload', { authorization: 'Bearer test-token', ...headers });
+      const res = fakeRes();
+      res.end = function (b) { this.body = b; this.writableEnded = true; resolve(this); };
+      server.emit('request', req, res);
+      req.end(Buffer.from('--x\r\nContent-Disposition: form-data; name="file"; filename="p.csv"\r\n\r\naddress\r\n--x--\r\n'));
+    });
+    const ok = await call({ 'content-type': 'multipart/form-data; boundary=x' });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(JSON.parse(ok.body), { totalRows: 0, successCount: 0, errorCount: 0, errors: [] });
+    const bad = await call({ 'content-type': 'text/csv' });
+    assert.equal(bad.status, 400);
+    assert.equal(JSON.parse(bad.body).error, 'BAD_REQUEST');
+  });
+
+  test('[FND-002 CA-3] no reenvía transfer-encoding (hop-by-hop) ni las demás cabeceras de conexión', (t) => {
+    const calls = mockUpstream(t);
+    const proxy = createProxy({ backendUrl: BACKEND });
+    proxy(fakeReq('POST', '/api/v1/packages/upload', { 'transfer-encoding': 'chunked', connection: 'keep-alive', te: 'trailers', 'content-type': 'multipart/form-data; boundary=x' }), fakeRes());
+    const sent = calls[0].opts.headers;
+    for (const h of ['transfer-encoding', 'connection', 'te']) assert.equal(sent[h], undefined, h);
+    assert.equal(sent['content-type'], 'multipart/form-data; boundary=x');
+    assert.equal(sent.host, 'backend.internal:8000');
+  });
+
+  test('[FND-002 CA-15] timeouts negativos, cero o no numéricos usan el valor por defecto; /journeys/plan/ con barra final usa el de plan', (t) => {
+    mockUpstream(t);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      for (const [timeoutMs, planTimeoutMs] of [['-1', '-5'], ['0', '0'], ['abc', 'Infinity'], [-60000, Number.NaN]]) {
+        const proxy = createProxy({ backendUrl: BACKEND, timeoutMs, planTimeoutMs });
+        const other = fakeRes();
+        const planSlash = fakeRes();
+        const planQuery = fakeRes();
+        proxy(fakeReq('GET', '/api/v1/journeys'), other);
+        proxy(fakeReq('POST', '/api/v1/journeys/plan/'), planSlash);
+        proxy(fakeReq('POST', '/api/v1/journeys/plan/?async=true'), planQuery);
+        t.mock.timers.tick(59999);
+        assert.equal(other.status, null, `timeoutMs=${timeoutMs} no corta antes de 60 000 ms`);
+        t.mock.timers.tick(1);
+        assert.equal(other.status, 504);
+        assert.match(JSON.parse(other.body).message, /60000 ms/);
+        t.mock.timers.tick(239999 - 60000);
+        assert.equal(planSlash.status, null, `planTimeoutMs=${planTimeoutMs}: /journeys/plan/ no corta antes de 240 000 ms`);
+        assert.equal(planQuery.status, null);
+        t.mock.timers.tick(1);
+        assert.equal(planSlash.status, 504);
+        assert.match(JSON.parse(planSlash.body).message, /240000 ms/);
+        assert.equal(planQuery.status, 504);
+      }
+    } finally {
+      t.mock.timers.reset();
+    }
+  });
+
+  test('[FND-002 CA-4] BACKEND_URL inválida o PEM ausente/no válido: no lanza, avisa en el log y responde 503 sin exponer la configuración', (t) => {
+    const logged = [];
+    t.mock.method(console, 'error', (...args) => { logged.push(args.join(' ')); });
+    const dir = mkdtempSync(path.join(tmpdir(), 'fnd002-'));
+    const badPem = path.join(dir, 'malo.pem');
+    writeFileSync(badPem, 'no es un certificado');
+    const configs = [
+      { backendUrl: 'hanoit:8000' },
+      { backendUrl: 'no es una url' },
+      { backendUrl: 'ftp://hanoit.internal' },
+      { backendUrl: 'http://usuario:clave-secreta@' },
+      { backendUrl: 'https://hanoit.internal:8000', caFile: path.join(dir, 'no-existe.pem') },
+      { backendUrl: 'https://hanoit.internal:8000', caFile: badPem },
+    ];
+    for (const config of configs) {
+      logged.length = 0;
+      let proxy;
+      assert.doesNotThrow(() => { proxy = createProxy(config); }, JSON.stringify(config));
+      const res = fakeRes();
+      proxy(fakeReq('GET', '/api/v1/places'), res);
+      assert.equal(res.status, 503, JSON.stringify(config));
+      const body = JSON.parse(res.body);
+      assert.equal(body.error, 'SERVICE_UNAVAILABLE');
+      for (const leak of ['hanoit', 'clave-secreta', 'no-existe.pem', 'malo.pem', dir]) assert.ok(!body.message.includes(leak), `${body.message} expone ${leak}`);
+      assert.equal(logged.length, 1, 'un aviso claro en el log al crear el proxy');
+      assert.match(logged[0], /BACKEND_URL|BACKEND_CA_FILE|NODE_EXTRA_CA_CERTS/);
+      assert.ok(!logged[0].includes('clave-secreta'), 'el log no imprime credenciales de la URL');
+    }
+    assert.doesNotThrow(() => createApp({ BACKEND_URL: 'no es una url' }));
+    assert.doesNotThrow(() => createApp({ BACKEND_URL: 'https://hanoit.internal:8000', BACKEND_CA_FILE: path.join(dir, 'no-existe.pem') }));
   });
 });
