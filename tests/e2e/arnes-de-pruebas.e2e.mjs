@@ -1,5 +1,5 @@
 /** Humo del arnés E2E (FND-001): SPA compilada + server.js + mock-api. */
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_base.mjs';
 
 test('[FND-001 CA-5] [FND-001 CA-10] la SPA compilada carga #/access/login con el formulario', async ({ page }) => {
   const errors = [];
