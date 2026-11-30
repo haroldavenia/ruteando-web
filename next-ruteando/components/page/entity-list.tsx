@@ -119,7 +119,7 @@ export function EntityList<T extends { id: string }>(props: EntityListProps<T>) 
   const subtitle = list.status === 'ready' ? `${total} ${total === 1 ? props.singular : props.plural}` : undefined;
   const canExport = !!props.csv;
   const canDelete = !!remover;
-  // Como en Angular, solo las pantallas que lo piden llevan casillas (vehículos, conductores, tipos, paquetes y servicios asignados)
+  // Solo las pantallas que lo piden llevan casillas (vehículos, conductores, tipos, paquetes y servicios asignados)
   const selectable = !!props.selectable;
 
   return (

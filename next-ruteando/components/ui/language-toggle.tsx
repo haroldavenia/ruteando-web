@@ -28,8 +28,7 @@ const NAMES: Record<Language, { short: string; name: string }> = {
 /**
  * Selector de idioma: un globo y tres opciones (EN, ES, PT) con un indicador de degradado que se desliza hasta la elegida. Es un grupo de
  * opciones excluyentes (`radiogroup`) y se maneja con las flechas. Al elegir se guarda la cookie `rt_lang` y se pide `router.refresh()`: el
- * servidor vuelve a pintar el layout con el otro diccionario y todo se actualiza sin recargar la página (en la app Angular era una
- * recarga completa).
+ * servidor vuelve a pintar el layout con el otro diccionario y todo se actualiza.
  */
 export function LanguageToggle({
   className,

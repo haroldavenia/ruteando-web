@@ -3,8 +3,7 @@ import type { TFunction } from '@/lib/i18n/core';
 import type { Page } from '@/lib/list/fetch-all';
 
 /**
- * Cliente de un recurso del gateway con listado paginado y CRUD, por el proxy de datos del BFF (`/middleware/data/<recurso>`). Es el
- * equivalente de `CrudApi` de Angular: no conoce la interfaz y los fallos salen como `ApiError` con el mensaje ya redactado.
+ * Cliente de un recurso del gateway con listado paginado y CRUD, por el proxy de datos del BFF (`/middleware/data/<recurso>`). No conoce la interfaz y los fallos salen como `ApiError` con el mensaje ya redactado.
  */
 export function crud<T, I>(resource: string, t: TFunction) {
   const base = `/middleware/data/${resource}`;

@@ -1,5 +1,5 @@
 /**
- * Equivalencias entre los iconos de Material Symbols que usa ng-ruteando (88 declarados en plantillas y TypeScript, más los glifos de
+ * Equivalencias entre los iconos de Material Symbols que usaba la aplicación anterior (88 declarados en plantillas y TypeScript, más los glifos de
  * estado) y los de Remix Icon (`@remixicon/react`, variante `-Line`). Es la guía para portar cada pantalla: se importa el icono por su
  * NOMBRE (`import { RiRouteLine } from '@remixicon/react'`) y se pinta con `<Icon icon={RiRouteLine} />`, de modo que cada página solo
  * empaqueta los suyos y un nombre inexistente falla al compilar (no se ve como texto, como pasaba con la fuente de Material).

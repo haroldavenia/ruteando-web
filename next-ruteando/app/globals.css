@@ -2,7 +2,7 @@
 @import 'ol/ol.css';
 
 /*
- * Tokens de Ruteando: los mismos valores que la aplicación Angular (Material 3, semilla violeta y rosa; ver «Ruteando - Guia de diseno»).
+ * Tokens de Ruteando (Material 3, semilla violeta y rosa; ver «Ruteando - Guia de diseno»).
  * Cada rol es un par claro | oscuro con `light-dark()`, así que el tema sigue al sistema sin duplicar utilidades con `dark:`; la elección
  * manual (Claro u Oscuro) cambia solo `color-scheme` en <html data-theme>.
  * La paleta de Tailwind se vacía: lo que no sea un rol de esta hoja no existe como clase (el lint también lo exige).
@@ -91,7 +91,7 @@
     );
 }
 
-/* Título de pantalla (el `.page h1` de Angular): 28/36, Manrope 700 y con el aire justo; una palabra larga se parte antes que desbordar */
+/* Título de pantalla: 28/36, Manrope 700 y con el aire justo; una palabra larga se parte antes que desbordar */
 @utility page-title {
   margin: 0;
   font-family: var(--font-brand);

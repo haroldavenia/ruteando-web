@@ -68,7 +68,7 @@ function useMinute(serverMinute: number): number {
 }
 
 /**
- * Inicio, igual que el de Angular: la cabecera (fecha, saludo, frase con lo que ya se sabe, acciones y la ilustración de la ciudad), el
+ * Inicio: la cabecera (fecha, saludo, frase con lo que ya se sabe, acciones y la ilustración de la ciudad), el
  * anillo de «Paquetes atendidos», las últimas jornadas y las cifras sueltas. Lo del gateway es solo para quien opera jornadas: las cifras
  * salen de UNA petición de los 100 paquetes más recientes (el gateway no filtra por estado) y, si hay más, la frase lo dice. Todo texto del
  * gateway se pinta como texto.

@@ -266,7 +266,7 @@ describe('DataTable', () => {
   test('pagina, cambia las filas por página y vuelve a la primera al filtrar', async () => {
     const user = userEvent.setup();
     renderWithI18n(table({ list: ready({ rows: many(45), total: 45 }) }));
-    // Como en Angular: 20 filas por página y solo anterior y siguiente
+    // 20 filas por página y solo anterior y siguiente
     expect(screen.getByText('1 – 20 de 45')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Primera página' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Página siguiente' }));

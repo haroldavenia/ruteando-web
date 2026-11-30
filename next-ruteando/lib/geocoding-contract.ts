@@ -5,7 +5,7 @@ import { fromGeoJsonPoint, type GeoJsonPoint, type LatLng, latLng, toGeoJsonPoin
  * Contrato de `POST /geocoding` y `POST /reverse-geocoding`.
  *
  * HIPÓTESIS SIN VERIFICAR: la colección Postman no trae cuerpo ni respuesta de estos dos endpoints. Lo que
- * sigue sale de la app AngularJS (petición `{ address, city, country }`; respuesta con la dirección
+ * sigue sale de la app anterior (petición `{ address, city, country }`; respuesta con la dirección
  * estandarizada, la ubicación y un puntaje) y de cómo el gateway devuelve el resto de sus recursos
  * (ubicación como punto GeoJSON `[lon, lat]`). Todo lo que dependa de eso está en este fichero y se lee de
  * forma tolerante: si el gateway real responde distinto, solo hay que corregirlo aquí.

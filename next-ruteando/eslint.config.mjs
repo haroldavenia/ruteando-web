@@ -1,5 +1,5 @@
-// ESLint 9 (flat config) de `next-ruteando/`. Se ejecuta desde esta carpeta (`pnpm lint`); el ESLint de la raíz es el del frontend
-// Angular y lo ignora. Reglas de Next (rendimiento y accesibilidad), TypeScript, orden de imports y las de Tailwind v4.
+// ESLint 9 (flat config) de `next-ruteando/`. Se ejecuta desde esta carpeta (`pnpm lint`); la raíz no tiene ESLint.
+// Reglas de Next (rendimiento y accesibilidad), TypeScript, orden de imports y las de Tailwind v4.
 // Convención heredada del resto del repositorio: un `eslint-disable` lleva siempre su motivo (`-- por qué`).
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';

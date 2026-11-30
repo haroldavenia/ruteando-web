@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { Icon } from './icon';
 
 /**
- * Campos con contorno de la guía de diseño (los `mat-form-field` outline de Angular): 56px de alto, 12px de esquina y etiqueta que, al
+ * Campos con contorno de la guía de diseño: 56px de alto, 12px de esquina y etiqueta que, al
  * subir, queda SOBRE el borde con una muesca (el fondo `--field-bg` de la superficie donde está el campo tapa la línea). El enfoque (2px y
  * color primario) se dibuja con un anillo de 1px sobre el borde de 1px para que el campo no cambie de tamaño. La etiqueta es obligatoria (accesibilidad);
  * `hint` es la pista y `error` el mensaje de validación (enlazados con `aria-describedby`; el error marca el campo con `aria-invalid`).
@@ -30,13 +30,13 @@ interface FieldProps {
   hint?: string;
   error?: string;
   className?: string;
-  /** Campo compacto de 44px (los filtros de un listado), como `--mat-form-field-container-height: 44px` de Angular. */
+  /** Campo compacto de 44px (los filtros de un listado). */
   dense?: boolean;
 }
 
 /**
  * La pista o el error bajo el campo. Dentro de un `FormSection` (`--field-reserve: 20px`) deja SIEMPRE su sitio, como la zona de
- * subíndice fija de `mat-form-field`: el error no mueve lo de abajo y las filas respiran igual que en Angular.
+ * subíndice fija: el error no mueve lo de abajo y las filas respiran siempre igual.
  */
 function Message({ id, hint, error }: { id: string; hint?: string; error?: string }) {
   return (
@@ -72,7 +72,7 @@ function Shell({
 export interface InputProps extends FieldProps, Omit<ComponentProps<'input'>, 'placeholder'> {
   /** Icono decorativo a la izquierda (la etiqueta se desplaza para no taparlo). */
   leading?: RemixiconComponentType;
-  /** Unidad al final del campo («kg», «cm³»), como el `matTextSuffix` de Angular; el nombre accesible la incluye. */
+  /** Unidad al final del campo («kg», «cm³»). El nombre accesible la incluye. */
   suffix?: string;
   /** Contenido a la derecha dentro del campo (el botón de mostrar la contraseña): debe ser interactivo por sí mismo. */
   trailing?: ReactNode;

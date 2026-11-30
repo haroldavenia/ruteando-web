@@ -3,7 +3,6 @@ const ORIGIN = 'http://origen.invalid';
 /**
  * Destino al que se lleva a la persona tras iniciar sesión, a partir del parámetro `returnUrl`. Solo se aceptan rutas internas;
  * cualquier otra cosa (externa, ambigua, vacía o que vuelva a las pantallas de acceso) da `/`. Evita redirecciones abiertas.
- * Mismo criterio que ng-ruteando/src/app/core/auth/return-url.ts.
  */
 export function safeReturnUrl(raw: string | null | undefined): string {
   if (typeof raw !== 'string' || raw === '') return '/';

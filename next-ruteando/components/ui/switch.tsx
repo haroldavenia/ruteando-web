@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
 import { Icon } from './icon';
 
 /**
- * Interruptor (el `mat-slide-toggle` de Angular): una casilla nativa con `role="switch"` (teclado, lectores de pantalla y formularios de
+ * Interruptor: una casilla nativa con `role="switch"` (teclado, lectores de pantalla y formularios de
  * serie) dibujada como pista con un pulgar de 24px que lleva un «−» (apagado) o un «✓» (encendido). El estado no depende solo del color: el
  * pulgar se desplaza y cambia de glifo. Con `hideLabel` el texto solo lo ven los lectores de pantalla (el nombre del interruptor).
  */
