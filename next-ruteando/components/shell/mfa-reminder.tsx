@@ -18,7 +18,7 @@ export function needsMfaActivation(status: MfaStatus): boolean {
 }
 
 /**
- * Aviso bajo la barra del área privada (el `app-mfa-reminder` de Angular): si la persona no tiene ningún método de segundo factor
+ * Aviso bajo la barra del área privada: si la persona no tiene ningún método de segundo factor
  * activo (cuando la empresa lo exige ya se pidió al iniciar sesión), la invita a activar uno en el perfil. «Más tarde» lo oculta
  * hasta el próximo inicio de sesión. Con el módulo apagado (503) o sin métodos disponibles no aparece; en el propio perfil tampoco
  * (ahí se activa), y al salir de él se vuelve a comprobar por si ya activó uno.

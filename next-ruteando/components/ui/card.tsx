@@ -16,7 +16,7 @@ export function Card({ className, ...props }: ComponentProps<'div'>) {
 }
 
 /**
- * Título de una tarjeta. Por defecto el `h2` de página de Angular (22px, Manrope 700); con `compact` el `.card-title` (16px, Roboto 500, con
+ * Título de una tarjeta. Por defecto el `h2` de página (22px, Manrope 700); con `compact` el `.card-title` (16px, Roboto 500, con
  * 12px debajo), el de Perfil, Seguridad, el SSO y el mapa de lugares.
  */
 export function CardTitle({ className, compact = false, ...props }: ComponentProps<'h2'> & { compact?: boolean }) {

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /**
- * Cabecera de una pantalla, como `app-page-header` de Angular: título `h1` (con resumen debajo, «12 vehículos») y, a la derecha, las
+ * Cabecera de una pantalla: título `h1` (con resumen debajo, «12 vehículos») y, a la derecha, las
  * acciones (la principal, la última). En pantallas estrechas las acciones ocupan su fila, se reparten el ancho y la principal ocupa
  * una entera.
  */

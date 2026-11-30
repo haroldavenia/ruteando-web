@@ -29,6 +29,6 @@ describe('tabla Material → Remix', () => {
   test('los nombres de Material son identificadores en minúsculas, sin repetirse', () => {
     expect(entries.every(([name]) => /^[a-z][a-z0-9_]*$/.test(name))).toBe(true);
     expect(entries.length).toBe(new Set(entries.map(([name]) => name)).size);
-    expect(entries.length).toBeGreaterThanOrEqual(88); // los 88 declarados en ng-ruteando más los glifos de estado
+    expect(entries.length).toBeGreaterThanOrEqual(88); // los 88 de la aplicación anterior más los glifos de estado
   });
 });

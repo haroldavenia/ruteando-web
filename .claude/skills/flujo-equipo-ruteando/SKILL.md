@@ -10,7 +10,7 @@ Patrón extraído del historial real (PRs #1 a #10). Todo en **español**; ident
 ## 1. Ramas
 
 - Salen de `main` actualizada (`git switch main && git pull --ff-only`), salvo en una cadena de PRs (ver §5).
-- Nombre: `<tipo>/<slug-en-kebab-case>`, con `feat/`, `fix/`, `chore/`, `docs/` o `ci/`. Ejemplos reales: `feat/zones-management`, `feat/modernize-app-ui`, `feat/fix-inactive-package-statuses`, `chore/upgrade-angular-21`.
+- Nombre: `<tipo>/<slug-en-kebab-case>`, con `feat/`, `fix/`, `chore/`, `docs/` o `ci/`. Ejemplos reales: `feat/zones-management`, `feat/modernize-app-ui`, `feat/fix-inactive-package-statuses`, `chore/migrate-to-pnpm`.
 - Si hay un change de OpenSpec, el slug **coincide con el nombre del change** (`feat/add-ci-and-integrate` ↔ `openspec/changes/add-ci-and-integrate`).
 - Una rama = un change o un tema. No mezcles temas no relacionados.
 - Nunca se hace push directo a `main`; todo entra por PR. Nunca `--force` sobre ramas compartidas sin avisar.
@@ -28,12 +28,12 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 ```
 
 - Tipos usados: `feat`, `fix`, `chore`, `docs`, `ci`, `refactor`.
-- Ámbitos usados: `ng-ruteando` (frontend), `server`, `openspec`, `deps`. Sin ámbito en `docs:`, `ci:` y cambios transversales.
-- Commits pequeños y por intención: el código de la funcionalidad (`feat(ng-ruteando): …`), el change de OpenSpec aparte (`chore(openspec): change <nombre> (N de M tareas; X sin verificar)`), la documentación aparte (`docs: …`).
+- Ámbitos usados: `next-ruteando`, `openspec`, `deps`. Sin ámbito en `docs:`, `ci:` y cambios transversales.
+- Commits pequeños y por intención: el código de la funcionalidad (`feat(next-ruteando): …`), el change de OpenSpec aparte (`chore(openspec): change <nombre> (N de M tareas; X sin verificar)`), la documentación aparte (`docs: …`).
 - Estado del change en el asunto cuando se avanza por tareas: `(14 de 15 tareas; 2.2 sin verificar)`.
 - Al cerrar: `chore(openspec): archiva <changes> y sincroniza specs`.
 - La línea `Co-Authored-By` va siempre al final cuando el commit lo crea Claude.
-- Antes de commitear: `pnpm --filter ng-ruteando run test:ci`, `pnpm run test:server` y, si tocaste specs, `openspec validate --specs --strict`. El CI exige lo mismo.
+- Antes de commitear: `pnpm --filter next-ruteando run lint`, `typecheck` y `test:coverage` y, si tocaste specs, `openspec validate --specs --strict`. El CI exige lo mismo.
 
 ## 3. Pull requests
 

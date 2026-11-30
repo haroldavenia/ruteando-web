@@ -7,7 +7,7 @@ import type { ResourceType } from '@/lib/api/models';
  *   - `capacity    = { weight, volume }`                              peso en kg y volumen en cm³
  *   - `measure     = { height, width, depth }`                        en cm
  *   - `restriction = { minWeight, minVolume, maxWeight, maxVolume }`  en kg y cm³
- * Los nombres de clave vienen de la aplicación AngularJS anterior, que el gateway probablemente heredó. Las unidades, de la configuración
+ * Los nombres de clave vienen de la aplicación anterior, que el gateway probablemente heredó. Las unidades, de la configuración
  * del tenant en la colección Postman: `config { defaultWeightUnit: "kg", defaultVolumeUnit: "cm3" }` (la aplicación anterior guardaba el
  * peso en gramos, pero el gateway declara kg). La pantalla trabaja en kg, cm³ y cm. Si la comprobación con el gateway real dice otra
  * cosa, todo el cambio está en este archivo y en su prueba: la constante de unidad y los nombres de clave de abajo.

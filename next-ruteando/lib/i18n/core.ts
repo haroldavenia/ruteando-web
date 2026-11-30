@@ -1,7 +1,6 @@
 /**
  * Idiomas de la aplicación: inglés (por defecto), español y portugués. El texto fuente es el español y es la CLAVE de traducción: los
- * diccionarios `dictionaries/en.ts` y `pt.ts` lo traducen y el español no necesita diccionario (`t()` devuelve la propia clave). Mismo
- * criterio que ng-ruteando/src/app/core/i18n, con una diferencia de fondo: aquí el idioma lo decide el SERVIDOR en cada petición (cookie
+ * diccionarios `dictionaries/en.ts` y `pt.ts` lo traducen y el español no necesita diccionario (`t()` devuelve la propia clave). Aquí el idioma lo decide el SERVIDOR en cada petición (cookie
  * `rt_lang`), así que no hay estado global ni recarga al cambiarlo.
  *
  * Los textos con partes variables llevan marcadores `{0}`, `{1}`… tanto en la clave como en la traducción. No armes frases por trozos:

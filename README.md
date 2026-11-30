@@ -170,7 +170,7 @@ Servicio web con estos valores (los mismos de `render.yaml`):
 | Node | Render elige el más alto que cumple `engines` (hoy 26); pnpm sale de `packageManager`. Para fijarlo, variable `NODE_VERSION`. |
 
 1. **Servicio nuevo**: New → Blueprint apuntando al repositorio (Render lee `render.yaml` y pide los secretos); o New → Web Service con la tabla de arriba y las variables de la sección anterior.
-2. **Servicio que ya existía** (creado cuando el repositorio tenía Angular): cambia el *Build Command*, que seguía llamando a `pnpm run build:web` (ya no existe), y confirma que el *Start Command* es `pnpm start` (o `npm start`, que ejecuta lo mismo).
+2. **Servicio que ya existía** (creado antes de la migración a Next.js): cambia el *Build Command*, que seguía llamando a `pnpm run build:web` (ya no existe), y confirma que el *Start Command* es `pnpm start` (o `npm start`, que ejecuta lo mismo).
 3. **Una sola instancia**: los retos de acceso del 2FA y los flujos del SSO viven en memoria.
 4. **Base de datos del 2FA y del SSO**: el plan Free no tiene disco, así que `MFA_DB_PATH=/tmp/mfa.sqlite` y `SSO_DB_PATH=/tmp/sso.sqlite` se pierden al dormirse o redesplegar (cada persona reactiva sus métodos). Con un plan de pago: disco montado en `/var/data` y `MFA_DB_PATH=/var/data/mfa.sqlite`, `SSO_DB_PATH=/var/data/sso.sqlite`.
 5. **Guardar variables o el comando de build dispara un despliegue**, salvo que se elija «Save only». Si el despliegue automático por commit no se dispara tras un merge, lanza *Manual Deploy → Deploy latest commit*.
@@ -268,4 +268,4 @@ Dependabot propone cada semana las actualizaciones de las dependencias (ecosiste
 
 ## Más información
 
-`CLAUDE.md` describe la arquitectura, y las decisiones y requisitos están en `openspec/`. El frontend Angular (`ng-ruteando/`) y el servidor Express (`server/`) se retiraron al migrar a Next.js: siguen en el historial de git (último commit que los contiene: `75d5dc78`; el de la aplicación AngularJS, `19b1cb4`).
+`CLAUDE.md` describe la arquitectura, y las decisiones y requisitos están en `openspec/`. La aplicación anterior (frontend Angular y servidor Express) se retiró al migrar a Next.js: sigue en el historial de git (último commit que la contiene: `75d5dc78`).

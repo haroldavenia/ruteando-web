@@ -10,13 +10,5 @@
   "arrowParens": "always",
   "endOfLine": "auto",
   "quoteProps": "preserve",
-  "proseWrap": "preserve",
-  "overrides": [
-    {
-      "files": "*.html",
-      "options": {
-        "parser": "angular"
-      }
-    }
-  ]
+  "proseWrap": "preserve"
 }
