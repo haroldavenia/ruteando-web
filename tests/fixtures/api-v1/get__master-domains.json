@@ -9,248 +9,9 @@
     "status": 200,
     "body": [
       {
-        "id": "6ab754bd194b475fe7627b37",
-        "code": "OsrmProfile",
-        "description": "OSRM routing profiles",
-        "system": true,
-        "values": [
-          {
-            "key": "driving",
-            "label": "Driving",
-            "description": "OSRM engine for motorized vehicles",
-            "sortOrder": 1,
-            "active": true
-          },
-          {
-            "key": "cycling",
-            "label": "Cycling",
-            "description": "OSRM engine for bicycles",
-            "sortOrder": 2,
-            "active": true
-          },
-          {
-            "key": "walking",
-            "label": "Walking",
-            "description": "OSRM engine for pedestrians",
-            "sortOrder": 3,
-            "active": true
-          }
-        ]
-      },
-      {
-        "id": "6ab754bd194b475fe7627b38",
-        "code": "RouteTopology",
-        "description": "Route topology configurations",
-        "system": true,
-        "values": [
-          {
-            "key": "depot_to_depot",
-            "label": "Depot To Depot",
-            "description": "Route between two depots (A→B)",
-            "sortOrder": 1,
-            "active": true
-          },
-          {
-            "key": "round_trip",
-            "label": "Round Trip",
-            "description": "Circular route with return to base (A→A)",
-            "sortOrder": 2,
-            "active": true
-          },
-          {
-            "key": "open_delivery",
-            "label": "Open Delivery",
-            "description": "Last mile without return (A→last)",
-            "sortOrder": 3,
-            "active": true
-          },
-          {
-            "key": "open_pickup",
-            "label": "Open Pickup",
-            "description": "Consolidation towards hub (first→B)",
-            "sortOrder": 4,
-            "active": true
-          },
-          {
-            "key": "flexible",
-            "label": "Flexible",
-            "description": "No mandatory depots",
-            "sortOrder": 5,
-            "active": true
-          }
-        ]
-      },
-      {
-        "id": "6ab754bd194b475fe7627b39",
-        "code": "RestrictionType",
-        "description": "Planning restriction types",
-        "system": true,
-        "values": [
-          {
-            "key": "fixed_routes",
-            "label": "Fixed Routes",
-            "description": "Planning with fixed number of routes",
-            "sortOrder": 1,
-            "active": true
-          },
-          {
-            "key": "resource_vs_time",
-            "label": "Resource Vs Time",
-            "description": "Planning by capacity and shift",
-            "sortOrder": 2,
-            "active": true
-          },
-          {
-            "key": "time_windows",
-            "label": "Time Windows",
-            "description": "Full CVRPTW planning",
-            "sortOrder": 3,
-            "active": true
-          }
-        ]
-      },
-      {
-        "id": "6ab754bd194b475fe7627b3a",
-        "code": "TypeLengthOfStay",
-        "description": "Length of stay calculation types",
-        "system": true,
-        "values": [
-          {
-            "key": "fixed",
-            "label": "Fixed",
-            "description": "Fixed length of stay from configuration",
-            "sortOrder": 1,
-            "active": true
-          },
-          {
-            "key": "define_itinerary",
-            "label": "Define Of Itinerary",
-            "description": "Length defined per package/service",
-            "sortOrder": 2,
-            "active": true
-          }
-        ]
-      },
-      {
-        "id": "6ab754bd194b475fe7627b3b",
-        "code": "IdentifierType",
-        "description": "Document/resource identifier types",
-        "system": true,
-        "values": [
-          {
-            "key": "citizen_id",
-            "label": "Citizen Identifier",
-            "description": "National identity document",
-            "sortOrder": 1,
-            "active": true
-          },
-          {
-            "key": "itin",
-            "label": "ITIN",
-            "description": "Tax identification number",
-            "sortOrder": 2,
-            "active": true
-          },
-          {
-            "key": "plate",
-            "label": "Plate",
-            "description": "Vehicle plate number",
-            "sortOrder": 3,
-            "active": true
-          },
-          {
-            "key": "code",
-            "label": "Code",
-            "description": "Internal/random code",
-            "sortOrder": 4,
-            "active": true
-          }
-        ]
-      },
-      {
-        "id": "6ab754bd194b475fe7627b3c",
-        "code": "ServiceType",
-        "description": "Package service types",
-        "system": true,
-        "values": [
-          {
-            "key": "pickup",
-            "label": "Pickup",
-            "description": "Package pickup",
-            "sortOrder": 1,
-            "active": true
-          },
-          {
-            "key": "delivery",
-            "label": "Delivery",
-            "description": "Package delivery",
-            "sortOrder": 2,
-            "active": true
-          },
-          {
-            "key": "mixed",
-            "label": "Mixed",
-            "description": "Mixed pickup/delivery service",
-            "sortOrder": 3,
-            "active": true
-          }
-        ]
-      },
-      {
-        "id": "6ab754bd194b475fe7627b3d",
-        "code": "PackageStatus",
-        "description": "Package lifecycle statuses",
-        "system": true,
-        "values": [
-          {
-            "key": "pending",
-            "label": "Pending",
-            "description": "Package pending attention. Migrated from PENDIENTE",
-            "sortOrder": 1,
-            "active": true
-          },
-          {
-            "key": "attended",
-            "label": "Attended",
-            "description": "Package delivered/attended. Migrated from ENTREGADO",
-            "sortOrder": 2,
-            "active": true
-          },
-          {
-            "key": "unattended",
-            "label": "Unattended",
-            "description": "Package rejected/unattended. Migrated from RECHAZADO",
-            "sortOrder": 3,
-            "active": true
-          },
-          {
-            "key": "cancelled",
-            "label": "Cancelled",
-            "description": "Package cancelled. New status",
-            "sortOrder": 4,
-            "active": true
-          },
-          {
-            "key": "returned",
-            "label": "Returned",
-            "description": "Package returned to sender",
-            "sortOrder": 5,
-            "active": false
-          },
-          {
-            "key": "demo_1791043220908",
-            "label": "Demo value",
-            "description": "Valor de dominio agregado desde Postman",
-            "sortOrder": 5,
-            "active": false
-          }
-        ]
-      },
-      {
-        "id": "6ab754bd194b475fe7627b3e",
+        "id": null,
         "code": "GeocodingStatus",
         "description": "Geocoding result statuses",
-        "system": true,
         "values": [
           {
             "key": "match",
@@ -287,49 +48,56 @@
             "sortOrder": 5,
             "active": true
           }
-        ]
+        ],
+        "system": true
       },
       {
-        "id": "6ab754bd194b475fe7627b3f",
-        "code": "Role",
-        "description": "User roles for RBAC authorization",
-        "system": true,
+        "id": null,
+        "code": "IdentifierType",
+        "description": "Document/resource identifier types",
         "values": [
           {
-            "key": "SUPER_ADMIN",
-            "label": "Super Admin",
-            "description": "Platform-wide administrator",
+            "key": "citizen_id",
+            "label": "Citizen Identifier",
+            "description": "National identity document",
             "sortOrder": 1,
             "active": true
           },
           {
-            "key": "TENANT_ADMIN",
-            "label": "Tenant Admin",
-            "description": "Tenant administrator with full tenant access",
+            "key": "itin",
+            "label": "ITIN",
+            "description": "Tax identification number",
             "sortOrder": 2,
             "active": true
           },
           {
-            "key": "AGENT",
-            "label": "Agent",
-            "description": "Operational agent with limited management",
+            "key": "plate",
+            "label": "Plate",
+            "description": "Vehicle plate number",
             "sortOrder": 3,
             "active": true
           },
           {
-            "key": "DRIVER",
-            "label": "Driver",
-            "description": "Mobile driver with route execution access",
+            "key": "code",
+            "label": "Code",
+            "description": "Internal/random code",
             "sortOrder": 4,
             "active": true
+          },
+          {
+            "key": "license",
+            "label": "Driver License",
+            "description": "Driver license number",
+            "sortOrder": 5,
+            "active": true
           }
-        ]
+        ],
+        "system": true
       },
       {
-        "id": "6ab754bd194b475fe7627b40",
+        "id": null,
         "code": "JourneyStatus",
         "description": "Journey lifecycle statuses",
-        "system": true,
         "values": [
           {
             "key": "planning",
@@ -366,13 +134,121 @@
             "sortOrder": 5,
             "active": true
           }
-        ]
+        ],
+        "system": true
       },
       {
-        "id": "6ab754bd194b475fe7627b41",
+        "id": "6aff77bbd7bc296c6b7a9dca",
+        "code": "MeasurementUnit",
+        "description": "Platform measurement units (category = magnitude)",
+        "values": [
+          {
+            "key": "g",
+            "label": "Gramos",
+            "description": "Peso de paquetes, capacidades y restricciones",
+            "sortOrder": 1,
+            "active": true
+          },
+          {
+            "key": "cm3",
+            "label": "Centímetros cúbicos",
+            "description": "Volumen de paquetes, capacidades y restricciones",
+            "sortOrder": 2,
+            "active": true
+          },
+          {
+            "key": "cm",
+            "label": "Centímetros",
+            "description": "Dimensiones (alto, ancho, profundidad)",
+            "sortOrder": 3,
+            "active": true
+          },
+          {
+            "key": "m",
+            "label": "Metros",
+            "description": "Distancias de rutas, tramos y navegación",
+            "sortOrder": 4,
+            "active": true
+          },
+          {
+            "key": "s",
+            "label": "Segundos",
+            "description": "Duraciones, estadías, turnos y descansos",
+            "sortOrder": 5,
+            "active": true
+          }
+        ],
+        "system": true
+      },
+      {
+        "id": null,
+        "code": "OsrmProfile",
+        "description": "OSRM routing profiles",
+        "values": [
+          {
+            "key": "driving",
+            "label": "Driving",
+            "description": "OSRM engine for motorized vehicles",
+            "sortOrder": 1,
+            "active": true
+          },
+          {
+            "key": "cycling",
+            "label": "Cycling",
+            "description": "OSRM engine for bicycles",
+            "sortOrder": 2,
+            "active": true
+          },
+          {
+            "key": "walking",
+            "label": "Walking",
+            "description": "OSRM engine for pedestrians",
+            "sortOrder": 3,
+            "active": true
+          }
+        ],
+        "system": true
+      },
+      {
+        "id": null,
+        "code": "PackageStatus",
+        "description": "Package lifecycle statuses",
+        "values": [
+          {
+            "key": "pending",
+            "label": "Pending",
+            "description": "Package pending attention. Migrated from PENDIENTE",
+            "sortOrder": 1,
+            "active": true
+          },
+          {
+            "key": "attended",
+            "label": "Attended",
+            "description": "Package delivered/attended. Migrated from ENTREGADO",
+            "sortOrder": 2,
+            "active": true
+          },
+          {
+            "key": "unattended",
+            "label": "Unattended",
+            "description": "Package rejected/unattended. Migrated from RECHAZADO",
+            "sortOrder": 3,
+            "active": true
+          },
+          {
+            "key": "cancelled",
+            "label": "Cancelled",
+            "description": "Package cancelled. New status",
+            "sortOrder": 4,
+            "active": true
+          }
+        ],
+        "system": true
+      },
+      {
+        "id": null,
         "code": "PlaceType",
         "description": "Place classification types",
-        "system": true,
         "values": [
           {
             "key": "depot",
@@ -409,13 +285,150 @@
             "sortOrder": 5,
             "active": true
           }
-        ]
+        ],
+        "system": true
       },
       {
-        "id": "6ab754bd194b475fe7627b42",
+        "id": null,
+        "code": "RestrictionType",
+        "description": "Planning restriction types",
+        "values": [
+          {
+            "key": "fixed_routes",
+            "label": "Fixed Routes",
+            "description": "Planning with fixed number of routes",
+            "sortOrder": 1,
+            "active": true
+          },
+          {
+            "key": "resource_vs_time",
+            "label": "Resource Vs Time",
+            "description": "Planning by capacity and shift",
+            "sortOrder": 2,
+            "active": true
+          },
+          {
+            "key": "time_windows",
+            "label": "Time Windows",
+            "description": "Full CVRPTW planning",
+            "sortOrder": 3,
+            "active": true
+          }
+        ],
+        "system": true
+      },
+      {
+        "id": null,
+        "code": "Role",
+        "description": "User roles for RBAC authorization",
+        "values": [
+          {
+            "key": "super_admin",
+            "label": "Super Admin",
+            "description": "Platform-wide administrator",
+            "sortOrder": 1,
+            "active": true
+          },
+          {
+            "key": "tenant_admin",
+            "label": "Tenant Admin",
+            "description": "Tenant administrator with full tenant access",
+            "sortOrder": 2,
+            "active": true
+          },
+          {
+            "key": "agent",
+            "label": "Agent",
+            "description": "Operational agent with limited management",
+            "sortOrder": 3,
+            "active": true
+          },
+          {
+            "key": "driver",
+            "label": "Driver",
+            "description": "Mobile driver with route execution access",
+            "sortOrder": 4,
+            "active": true
+          }
+        ],
+        "system": true
+      },
+      {
+        "id": null,
+        "code": "RouteTopology",
+        "description": "Route topology configurations",
+        "values": [
+          {
+            "key": "depot_to_depot",
+            "label": "Depot To Depot",
+            "description": "Route between two depots (A→B)",
+            "sortOrder": 1,
+            "active": true
+          },
+          {
+            "key": "round_trip",
+            "label": "Round Trip",
+            "description": "Circular route with return to base (A→A)",
+            "sortOrder": 2,
+            "active": true
+          },
+          {
+            "key": "open_delivery",
+            "label": "Open Delivery",
+            "description": "Last mile without return (A→last)",
+            "sortOrder": 3,
+            "active": true
+          },
+          {
+            "key": "open_pickup",
+            "label": "Open Pickup",
+            "description": "Consolidation towards hub (first→B)",
+            "sortOrder": 4,
+            "active": true
+          },
+          {
+            "key": "flexible",
+            "label": "Flexible",
+            "description": "No mandatory depots",
+            "sortOrder": 5,
+            "active": true
+          }
+        ],
+        "system": true
+      },
+      {
+        "id": null,
+        "code": "ServiceType",
+        "description": "Package service types",
+        "values": [
+          {
+            "key": "pickup",
+            "label": "Pickup",
+            "description": "Package pickup",
+            "sortOrder": 1,
+            "active": true
+          },
+          {
+            "key": "delivery",
+            "label": "Delivery",
+            "description": "Package delivery",
+            "sortOrder": 2,
+            "active": true
+          },
+          {
+            "key": "mixed",
+            "label": "Mixed",
+            "description": "Mixed pickup/delivery service",
+            "sortOrder": 3,
+            "active": true
+          }
+        ],
+        "system": true
+      },
+      {
+        "id": null,
         "code": "StopType",
         "description": "Waypoint stop types in routes",
-        "system": true,
         "values": [
           {
             "key": "depot",
@@ -445,13 +458,35 @@
             "sortOrder": 4,
             "active": true
           }
-        ]
+        ],
+        "system": true
       },
       {
-        "id": "6ab754bd194b475fe7627b43",
+        "id": null,
+        "code": "TypeLengthOfStay",
+        "description": "Length of stay calculation types",
+        "values": [
+          {
+            "key": "fixed",
+            "label": "Fixed",
+            "description": "Fixed length of stay from configuration",
+            "sortOrder": 1,
+            "active": true
+          },
+          {
+            "key": "define_itinerary",
+            "label": "Define Of Itinerary",
+            "description": "Length defined per package/service",
+            "sortOrder": 2,
+            "active": true
+          }
+        ],
+        "system": true
+      },
+      {
+        "id": "69fcdffa7d2c834c38053166",
         "code": "audit_actions",
         "description": "Audit log action keys with category grouping",
-        "system": true,
         "values": [
           {
             "key": "tenant.register",
@@ -809,8 +844,44 @@
             "description": null,
             "sortOrder": 51,
             "active": true
+          },
+          {
+            "key": "package.status_reason.create",
+            "label": "Motivo de estado creado",
+            "description": null,
+            "sortOrder": 52,
+            "active": true
+          },
+          {
+            "key": "package.status_reason.update",
+            "label": "Motivo de estado actualizado",
+            "description": null,
+            "sortOrder": 53,
+            "active": true
+          },
+          {
+            "key": "package.status_reason.toggle",
+            "label": "Motivo de estado activado/desactivado",
+            "description": null,
+            "sortOrder": 54,
+            "active": true
+          },
+          {
+            "key": "admin.geocoding_config.update",
+            "label": "Configuracion de geocoding actualizada",
+            "description": null,
+            "sortOrder": 55,
+            "active": true
+          },
+          {
+            "key": "driver.position.report",
+            "label": "Posicion de conductor reportada",
+            "description": null,
+            "sortOrder": 56,
+            "active": true
           }
-        ]
+        ],
+        "system": true
       }
     ]
   }
