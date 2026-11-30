@@ -20,6 +20,18 @@ test('[FND-002 CA-10] cada código de ErrorMessages tiene texto en es, en y es_A
   }
 });
 
+test('[FND-002 CA-10] los textos de respaldo (sin el parámetro) existen en es, en y es_AR y no dejan {{huecos}}', () => {
+  for (const lang of ['es', 'en', 'es_AR']) {
+    const d = dict(lang);
+    for (const code of ['RATE_LIMIT_EXCEEDED', 'ACCOUNT_LOCKED', 'INVALID_OTP']) {
+      const text = d.errors.fallback && d.errors.fallback[code];
+      assert.equal(typeof text, 'string', `${lang}: errors.fallback.${code}`);
+      assert.ok(text.trim().length > 0, `${lang}: errors.fallback.${code} vacío`);
+      assert.doesNotMatch(text, /\{\{/, `${lang}: errors.fallback.${code} con parámetro`);
+    }
+  }
+});
+
 test('[FND-002 CA-18] OTP_DELIVERY_FAILED tiene texto propio, distinto del genérico de 502, en es, en y es_AR', () => {
   for (const lang of ['es', 'en', 'es_AR']) {
     const d = dict(lang);
