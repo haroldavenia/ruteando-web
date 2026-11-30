@@ -8,39 +8,45 @@
 
   var FACTORS = { weight: 1000, volume: 1000000, length: 100, distance: 1000 };
   var DISPLAY_UNIT = { weight: 'kg', volume: 'm³', length: 'm', distance: 'km' };
-  var SEPARATORS = { es: { group: ' ', decimal: ',' }, es_AR: { group: '.', decimal: ',' }, en: { group: ',', decimal: '.' } };
+  // D4: idioma de angular-translate → locale de Intl; un idioma desconocido o vacío cae a es-CO.
+  var LANGUAGE_LOCALE = { es: 'es-CO', es_AR: 'es-AR', en: 'en-US' };
 
-  function separators(locale) {
-    return SEPARATORS[locale] || SEPARATORS.es;
+  function localeOf(language) {
+    return Object.prototype.hasOwnProperty.call(LANGUAGE_LOCALE, language) ? LANGUAGE_LOCALE[language] : 'es-CO';
   }
 
-  /** Formatea con separadores del idioma, hasta `decimals` decimales sin ceros sobrantes. */
-  function formatNumber(value, decimals, locale) {
-    var sep = separators(locale);
+  /** Separador decimal del idioma, tomado de Intl.NumberFormat(locale).formatToParts. */
+  function decimalSeparator(language) {
+    return new Intl.NumberFormat(localeOf(language)).formatToParts(1.5).filter(function (part) {
+      return part.type === 'decimal';
+    })[0].value;
+  }
+
+  /** Formatea con el decimal del idioma y sin separador de miles, hasta `decimals` decimales sin ceros sobrantes. */
+  function formatNumber(value, decimals, language) {
     var fixed = Math.abs(value).toFixed(decimals);
     var parts = fixed.split('.');
-    var integer = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, sep.group);
     var fraction = parts[1] ? parts[1].replace(/0+$/, '') : '';
-    return (value < 0 ? '-' : '') + integer + (fraction ? sep.decimal + fraction : '');
+    // Un negativo que redondea a cero se muestra '0', no '-0'.
+    var negative = value < 0 && Number(fixed) !== 0;
+    return (negative ? '-' : '') + parts[0] + (fraction ? decimalSeparator(language) + fraction : '');
   }
 
   /**
-   * Texto capturado ('2,5', '2.5', '1 200,5', '1.200,5') → número; NaN si no es válido.
-   * Si aparecen coma y punto, el último es el decimal; un separador repetido es de miles.
+   * Texto capturado → número; NaN si no es válido (D4). Solo dígitos, signo opcional y el
+   * separador decimal del idioma; sin separador de miles: cualquier otro separador es inválido.
    */
-  function parseNumber(text) {
+  function parseNumber(text, language) {
     if (typeof text === 'number') { return text; }
-    var s = String(text === null || text === undefined ? '' : text).trim().replace(/[\s\u00a0]/g, '');
-    var lastComma = s.lastIndexOf(',');
-    var lastDot = s.lastIndexOf('.');
-    var dec = Math.max(lastComma, lastDot);
-    if (lastComma >= 0 && lastDot >= 0) {
-      s = s.slice(0, dec).replace(/[.,]/g, '') + '.' + s.slice(dec + 1);
-    } else if (dec >= 0) {
-      var sep = s.charAt(dec);
-      s = s.split(sep).length > 2 ? s.split(sep).join('') : s.replace(sep, '.');
-    }
-    return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
+    var s = String(text === null || text === undefined ? '' : text).trim();
+    var decimal = decimalSeparator(language);
+    var pattern = new RegExp('^[+-]?\\d+(' + decimal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\d+)?$');
+    return pattern.test(s) ? parseFloat(s.replace(decimal, '.')) : NaN;
+  }
+
+  /** Mismo error para display y toApi ante una magnitud sin factor de conversión. */
+  function assertKind(kind) {
+    if (!Object.prototype.hasOwnProperty.call(FACTORS, kind)) { throw new Error('Magnitud desconocida: ' + kind); }
   }
 
   function duration(seconds) {
@@ -50,7 +56,7 @@
     return hours + ':' + (minutes < 10 ? '0' : '') + minutes;
   }
 
-  App.factory('Units', ['ApiClient', '$q', '$rootScope', function (ApiClient, $q, $rootScope) {
+  App.factory('Units', ['ApiClient', '$q', '$rootScope', '$translate', function (ApiClient, $q, $rootScope, $translate) {
     var cache = null;
 
     function load() {
@@ -65,21 +71,23 @@
 
     $rootScope.$on('session:ended', function () { cache = null; });
 
-    /** Valor de la API (g, cm³, cm, m, s) → texto para mostrar. */
+    /** Valor de la API (g, cm³, cm, m, s) → texto para mostrar en el idioma activo (D4). */
     function display(kind, value, options) {
+      if (value === '') { return ''; }
       if (value === null || value === undefined || isNaN(value)) { return '—'; }
       options = options || {};
-      var locale = options.locale || 'es';
+      var language = options.locale || $translate.use();
       if (kind === 'duration') { return duration(value); }
-      if (!FACTORS[kind]) { throw new Error('Magnitud desconocida: ' + kind); }
+      assertKind(kind);
       var decimals = options.decimals !== undefined ? options.decimals : (kind === 'distance' ? 1 : 2);
-      return formatNumber(value / FACTORS[kind], decimals, locale) + ' ' + DISPLAY_UNIT[kind];
+      return formatNumber(value / FACTORS[kind], decimals, language) + ' ' + DISPLAY_UNIT[kind];
     }
 
-    /** Valor capturado en la unidad de pantalla → entero en la unidad de la API. */
+    /** Valor capturado en la unidad de pantalla (idioma activo, D4) → entero en la unidad de la API; null si no es válido. */
     function toApi(kind, text) {
-      var number = parseNumber(text);
-      if (isNaN(number)) { return null; }
+      if (kind !== 'duration') { assertKind(kind); }
+      var number = parseNumber(text, $translate.use());
+      if (!isFinite(number)) { return null; }
       if (kind === 'duration') { return Math.round(number * 60); }
       return Math.round(number * FACTORS[kind]);
     }
