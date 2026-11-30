@@ -107,6 +107,35 @@ Entrar con Google, GitHub, Apple o con el proveedor OpenID Connect de la empresa
 
 En cada proveedor se registra la dirección de regreso `<SSO_REDIRECT_BASE_URL>/gateway/sso/<proveedor>/callback` (`google`, `github`, `apple`; la de cada empresa aparece en **Seguridad**). El proveedor de empresa (emisor, cliente, secreto y dominios de correo) lo da de alta el administrador en **Seguridad**; el secreto se guarda cifrado con `MFA_SECRET_KEY`.
 
+### Conseguir las credenciales del SSO (paso a paso)
+
+Cada proveedor se da de alta una vez por entorno, con la dirección pública de la aplicación (`<SITE_URL>`, por ejemplo `https://ruteando.ejemplo.com`). La dirección de regreso se escribe **exactamente** así, con `https` y sin barra final; si no coincide, el proveedor rechaza el inicio de sesión.
+
+**Google**
+1. Entra en https://console.cloud.google.com y elige (o crea) un proyecto.
+2. *APIs y servicios* → *Pantalla de consentimiento de OAuth*: nombre de la aplicación, correo de soporte y tipo de usuario (*Externo* para cuentas de cualquier dominio, *Interno* solo para una organización de Google Workspace). Permisos: `openid`, `email` y `profile`. Pasa la aplicación a *En producción*; en modo *Prueba* solo entran los usuarios de prueba que añadas.
+3. *Credenciales* → *Crear credenciales* → *ID de cliente de OAuth* → tipo **Aplicación web**.
+4. En *URI de redireccionamiento autorizados* añade `<SITE_URL>/gateway/sso/google/callback` y crea.
+5. Copia el *ID de cliente* en `SSO_GOOGLE_CLIENT_ID` y el *Secreto del cliente* en `SSO_GOOGLE_CLIENT_SECRET`.
+
+**GitHub**
+1. *Settings* de la cuenta o de la organización → *Developer settings* → *OAuth Apps* → *New OAuth App*.
+2. *Homepage URL*: `<SITE_URL>`. *Authorization callback URL*: `<SITE_URL>/gateway/sso/github/callback`. Registra la aplicación.
+3. Copia el *Client ID* en `SSO_GITHUB_CLIENT_ID`; pulsa *Generate a new client secret* y copia el valor en `SSO_GITHUB_CLIENT_SECRET` (solo se muestra una vez).
+4. Entra quien tenga un correo **verificado** en GitHub; el correo debe coincidir con el de una cuenta del gateway (el SSO nunca crea cuentas).
+
+**Apple** (requiere el Apple Developer Program, de pago)
+1. https://developer.apple.com → *Certificates, Identifiers & Profiles* → *Identifiers* → crea un **App ID** con la capacidad *Sign in with Apple*.
+2. *Identifiers* → *Services IDs* → crea uno nuevo. Su identificador es `SSO_APPLE_CLIENT_ID`.
+3. Edita ese Services ID → *Sign in with Apple* → *Configure*: App ID principal, *Domains* (el dominio de `<SITE_URL>`, sin `https://`) y *Return URLs* con `<SITE_URL>/gateway/sso/apple/callback`.
+4. *Keys* → nueva clave con *Sign in with Apple* (asociada al App ID). Anota el **Key ID** (`SSO_APPLE_KEY_ID`) y descarga el archivo `.p8`: solo se puede bajar una vez.
+5. El **Team ID** (`SSO_APPLE_TEAM_ID`) está en *Membership details*, arriba a la derecha de la cuenta.
+6. `SSO_APPLE_PRIVATE_KEY` es el contenido del `.p8` en **una sola línea** con `\n` en lugar de los saltos de línea. En Linux o macOS: `awk 'NF {printf "%s\\n", $0}' AuthKey_XXXXXXXX.p8`.
+
+**Proveedor de la empresa (OpenID Connect propio)**: no lleva variables; lo da de alta el administrador en **Seguridad** con el emisor (`https`, público), el cliente, el secreto y los dominios de correo. En ese proveedor se registra la dirección de regreso que muestra la propia pantalla.
+
+Después, activa lo que corresponda: `SSO_ENABLED_PROVIDERS=google,github,apple`, `SSO_REDIRECT_BASE_URL=<SITE_URL>` y `MFA_SECRET_KEY` (sin esta última el SSO queda apagado). Reinicia o redespliega y comprueba que los botones aparecen en `/access`.
+
 ### Desarrollo (sin cuentas reales)
 
 ```
@@ -170,11 +199,11 @@ Para quien despliega (TI): qué variable pide cada dato, quién lo da y cómo co
 | `SESSION_SECRET` | Lo genera TI; no lo da nadie | `openssl rand -base64 32`. Guárdalo en el gestor de secretos de la plataforma. Cambiarlo cierra todas las sesiones. |
 | `MFA_SECRET_KEY` | Lo genera TI | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Guárdala aparte además de en la plataforma: si se pierde o cambia, los TOTP activados dejan de valer. |
 | `SITE_URL`, `SSO_REDIRECT_BASE_URL` | El dominio público que TI asigna (DNS) | La dirección final con `https://` y sin barra final, igual en las dos (`https://ruteando.ejemplo.com`). |
-| `GATEWAY_URL`, `GATEWAY_API_KEY` | El equipo que administra el HanoIT Gateway | Pedirles, para ese entorno, la dirección base (sin `/api/v1` ni barra final: la aplicación añade `/api/v1`) y la clave de API (se envía como `X-Api-Key`). Es un secreto y es distinta por entorno. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | El proveedor de correo (Amazon SES, SendGrid, Mailgun, Google Workspace, un servidor propio…) | En el panel del proveedor, sección SMTP: servidor, puerto (587 con `SMTP_SECURE=false`, 465 con `true`), usuario y contraseña SMTP. |
+| `GATEWAY_URL`, `GATEWAY_API_KEY` | El equipo que administra el HanoIT Gateway | Pedirles, para ese entorno, la dirección base (sin `/api/v1` ni barra final: la aplicación añade `/api/v1`) y la clave de API (se envía como `X-Api-Key`). Es un secreto y es distinta por entorno. Pídelas por el canal que ya use el equipo con ellos y no las compartas por correo ni chat sin cifrar. Para comprobarlas, entra en la aplicación con una cuenta real del gateway: si la clave o la dirección están mal, el acceso responde «El servicio no está disponible.» (502, 503 o 504). |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | El proveedor de correo (Amazon SES, SendGrid, Mailgun, Google Workspace, un servidor propio…) | En el panel del proveedor, sección SMTP: servidor, puerto (587 con `SMTP_SECURE=false`, 465 con `true`), usuario y contraseña SMTP (en algunos proveedores se crea una «credencial SMTP» o una «contraseña de aplicación» aparte de la de la cuenta). Para probarlo, activa el método de correo en **Perfil** (`/profile`): debe llegar el código. |
 | `SMTP_FROM` | TI, sobre un dominio propio | Un remitente de un dominio que controlen y tenga SPF y DKIM configurados en el proveedor (por ejemplo `Ruteando <no-reply@ejemplo.com>`). |
 | `SMS_PROVIDER`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | La cuenta de Twilio de la empresa | `twilio` y los tres datos de la consola de Twilio; paso a paso en [Configurar Twilio](#configurar-twilio-sms-real). |
-| `SSO_GOOGLE_CLIENT_ID`, `SSO_GOOGLE_CLIENT_SECRET` | Google Cloud Console | APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth → **Aplicación web**. URI de redireccionamiento autorizado: `<SITE_URL>/gateway/sso/google/callback`. |
+| `SSO_GOOGLE_CLIENT_ID`, `SSO_GOOGLE_CLIENT_SECRET` | Google Cloud Console | APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth → **Aplicación web**. URI de redireccionamiento autorizado: `<SITE_URL>/gateway/sso/google/callback`. Paso a paso: [Conseguir las credenciales del SSO](#conseguir-las-credenciales-del-sso-paso-a-paso). |
 | `SSO_GITHUB_CLIENT_ID`, `SSO_GITHUB_CLIENT_SECRET` | GitHub | Settings → Developer settings → OAuth Apps → New OAuth App. *Authorization callback URL*: `<SITE_URL>/gateway/sso/github/callback`. El secreto se genera en la misma pantalla (Generate a new client secret). |
 | `SSO_APPLE_CLIENT_ID`, `SSO_APPLE_TEAM_ID`, `SSO_APPLE_KEY_ID`, `SSO_APPLE_PRIVATE_KEY` | Apple Developer | *Services ID* de «Sign in with Apple» con la dirección de regreso `<SITE_URL>/gateway/sso/apple/callback` (es el `CLIENT_ID`); *Team ID* en Membership; una *Key* con «Sign in with Apple» da el `KEY_ID` y un archivo `.p8` (la `PRIVATE_KEY`, en una sola línea con `\n`). |
 | `SSO_ENABLED_PROVIDERS` | Decisión del negocio | Lista separada por comas de los proveedores que se ofrecen: `google`, `github`, `apple`, `enterprise`. |
