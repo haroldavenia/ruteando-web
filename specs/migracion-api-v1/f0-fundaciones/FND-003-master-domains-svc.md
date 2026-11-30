@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Borrador |
+| Estado | Lista |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | F0-03 · `MASTER-DOMAINS-SVC` |
 | Depende de | FND-002 |
-| Issue | #<n> (pendiente) |
-| Rama | `feat/<n>-master-domains-svc` |
+| Issue | #85 |
+| Rama | `feat/<n>-master-domains-units` |
 | Pull Request | #<n> (pendiente) |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
 | Endpoints `/api/v1` | `GET /master-domains`, `GET /master-domains/{code}`, `GET /master-domains/{code}/values`, `GET /units` |
@@ -151,3 +151,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-20 | Implementación propuesta de F0 a petición del usuario (alcance «Arnés + F0 implementado»), antes de la aprobación formal de la spec: los gates G0 (Lista) y G5 (merge) siguen pendientes de una persona. | Pedido explícito del usuario 2026-11-20 | pendiente |
 | 2026-11-20 | `Units` (GET /units y conversiones) vive en `units.js`, compartido con FND-004. | Una sola fuente de conversión | pendiente |
 | 2026-11-20 | Fixture `get__master-domains.json` anterior al contrato v3 (Role en mayúsculas): CA-7 se prueba con datos del contrato v3 y la sonda API lo verifica en vivo; recaptura pendiente. | contract-gaps.md | pendiente |
+| 2026-11-30 | Estado → Lista | — | Harold Avenia |
