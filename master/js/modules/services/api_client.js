@@ -9,17 +9,30 @@
   App.factory('ApiClient', ['$http', '$q', 'apiConfig', 'ApiError', function ($http, $q, apiConfig, ApiError) {
 
     function url(path) {
-      if (/^https?:\/\//i.test(path) || path.indexOf(apiConfig.baseUrl + '/') === 0) {
-        throw ApiError.client('INVALID_PATH', 'Usa rutas relativas a ' + apiConfig.baseUrl + ': ' + path);
+      if (typeof path !== 'string') {
+        throw ApiError.client('INVALID_PATH', 'La ruta debe ser un texto relativo a ' + apiConfig.baseUrl);
       }
-      return apiConfig.baseUrl + (path.charAt(0) === '/' ? path : '/' + path);
+      var relative = path.charAt(0) === '/' ? path : '/' + path;
+      var base = apiConfig.baseUrl;
+      var repeatsBase = relative === base || /^[/?#]/.test(relative.slice(base.length)) && relative.indexOf(base) === 0;
+      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(path) || repeatsBase) {
+        throw ApiError.client('INVALID_PATH', 'Usa rutas relativas a ' + base + ': ' + path);
+      }
+      return base + relative;
     }
 
     function request(method, path, options) {
       options = options || {};
+      var target;
+      try {
+        target = url(path);
+      } catch (e) {
+        // Mismo contrato que el resto de errores: la promesa se rechaza, nunca se lanza.
+        return $q.reject(e);
+      }
       var config = {
         method: method,
-        url: url(path),
+        url: target,
         params: options.params,
         data: options.data,
         headers: options.headers,
@@ -36,6 +49,10 @@
     }
 
     function normalizePage(body) {
+      if (Array.isArray(body)) {
+        // Listado no paginado (p. ej. /zones): una sola página con todos los elementos.
+        return { items: body, total: body.length, page: 0, size: body.length, totalPages: 1 };
+      }
       body = body || {};
       var items = body.content || [];
       var page = body.page !== undefined ? body.page : (body.number !== undefined ? body.number : 0);
@@ -51,7 +68,7 @@
     /** Valida `campo` o `campo,asc|desc` contra la lista blanca del listado. */
     function sortParam(resource, sort) {
       if (!sort) { return undefined; }
-      var allowed = apiConfig.sortable[resource];
+      var allowed = Object.prototype.hasOwnProperty.call(apiConfig.sortable, resource) ? apiConfig.sortable[resource] : null;
       var parts = String(sort).split(',');
       var dirOk = parts.length === 1 || (parts.length === 2 && /^(asc|desc)$/.test(parts[1]));
       if (!allowed || allowed.indexOf(parts[0]) < 0 || !dirOk) {
@@ -89,7 +106,8 @@
         return page(path, { page: index, size: size, sort: options.sort, params: options.params }).then(function (result) {
           items = items.concat(result.items);
           if (items.length >= max) {
-            return { items: items.slice(0, max), total: result.total, truncated: result.total > max };
+            // truncated también si se descartan elementos leídos aunque totalElements no supere el tope.
+            return { items: items.slice(0, max), total: result.total, truncated: items.length > max || result.total > max };
           }
           if (index + 1 >= result.totalPages || result.items.length === 0) {
             return { items: items, total: result.total, truncated: false };
@@ -100,9 +118,13 @@
       return next(0);
     }
 
-    /** Ejecuta fn(id) para cada id con concurrencia limitada; nunca rechaza. */
+    /**
+     * Ejecuta fn(id) para cada id con concurrencia limitada; nunca rechaza.
+     * Una concurrencia no numérica o < 1 usa apiConfig.bulkConcurrency; una decimal se trunca.
+     */
     function runBulk(ids, fn, options) {
-      var concurrency = (options && options.concurrency) || apiConfig.bulkConcurrency;
+      var requested = Math.floor(Number(options && options.concurrency));
+      var concurrency = requested >= 1 ? requested : apiConfig.bulkConcurrency;
       var queue = ids.slice();
       var ok = [];
       var failed = [];
@@ -135,9 +157,19 @@
 
     /**
      * Borrado por lote (M1): POST /{recurso}/batch-delete en bloques de apiConfig.batchMax, en orden.
-     * Resuelve { results, deleted, notFound, conflicts:[{id, error:ApiError}] }; un 4xx/5xx de un bloque rechaza.
+     * Resuelve { results, deleted, notFound, conflicts:[{id, error:ApiError}] }; un 4xx/5xx de un bloque rechaza
+     * con su ApiError y `error.partial` = lo ya resuelto + `pending` (ids del bloque fallido y siguientes).
+     * Recurso (con o sin barras) e ids inválidos rechazan con ApiError INVALID_ARGUMENT sin pedir.
      */
     function batchDelete(resource, ids) {
+      var name = typeof resource === 'string' ? resource.replace(/^\/+|\/+$/g, '') : '';
+      if (!/^[a-z0-9][a-z0-9-]*$/i.test(name)) {
+        return $q.reject(ApiError.client('INVALID_ARGUMENT', 'Recurso no válido para batch-delete: ' + resource));
+      }
+      var validIds = Array.isArray(ids) && ids.every(function (id) { return typeof id === 'string' && id !== ''; });
+      if (!validIds) {
+        return $q.reject(ApiError.client('INVALID_ARGUMENT', 'ids debe ser un arreglo de textos no vacíos'));
+      }
       var chunks = [];
       for (var i = 0; i < ids.length; i += apiConfig.batchMax) {
         chunks.push(ids.slice(i, i + apiConfig.batchMax));
@@ -146,7 +178,7 @@
 
       function next(index) {
         if (index >= chunks.length) { return $q.when(summary); }
-        return request('POST', '/' + resource + '/batch-delete', { data: { ids: chunks[index] } }).then(function (body) {
+        return request('POST', '/' + name + '/batch-delete', { data: { ids: chunks[index] } }).then(function (body) {
           ((body && body.results) || []).forEach(function (r) {
             summary.results.push(r);
             if (r.status === 'deleted') { summary.deleted.push(r.id); }
@@ -157,6 +189,9 @@
             }
           });
           return next(index + 1);
+        }, function (error) {
+          error.partial = angular.extend({ pending: ids.slice(index * apiConfig.batchMax) }, summary);
+          return $q.reject(error);
         });
       }
       return next(0);
