@@ -6,25 +6,25 @@ Permite configurar cómo se planifican las jornadas: topología de la ruta, rest
 ## Requirements
 
 ### Requirement: Rutas y permisos de configuraciones
-Las pantallas de configuraciones SHALL estar bajo `/configuraciones` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin` o `super_admin`.
+Las pantallas de configuraciones SHALL estar bajo `/settings` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin` o `super_admin`.
 
 #### Scenario: Rutas disponibles
-- **WHEN** un administrador abre `/configuraciones`, `/configuraciones/nuevo` o `/configuraciones/:id`
+- **WHEN** un administrador abre `/settings`, `/settings/new` o `/settings/:id`
 - **THEN** ve el listado, el formulario de alta o el de edición
 
 #### Scenario: Rol sin permiso
-- **WHEN** un usuario con rol `agent` o `driver` abre una ruta de `/configuraciones`
+- **WHEN** un usuario con rol `agent` o `driver` abre una ruta de `/settings`
 - **THEN** es llevado a `/sin-permiso`
 
 #### Scenario: Sin sesión
-- **WHEN** un usuario anónimo abre una ruta de `/configuraciones`
-- **THEN** es llevado a `/acceso` con la ruta pedida como destino posterior
+- **WHEN** un usuario anónimo abre una ruta de `/settings`
+- **THEN** es llevado a `/access` con la ruta pedida como destino posterior
 
 ### Requirement: Listado de configuraciones
 El listado SHALL mostrar descripción, topología, tipo de restricción, lugar de salida, número de vehículos y estado de cada configuración, paginado desde el servidor y con los valores de dominio en español.
 
 #### Scenario: Columnas
-- **WHEN** el administrador abre `/configuraciones`
+- **WHEN** el administrador abre `/settings`
 - **THEN** ve la descripción, la topología ("Ida y vuelta"), el tipo de restricción ("Rutas fijas"), el nombre del lugar de salida, la cantidad de vehículos y "Activa" o "Inactiva"
 
 #### Scenario: Valor de dominio desconocido
@@ -52,14 +52,14 @@ La aplicación SHALL permitir crear y editar una configuración con descripción
 
 #### Scenario: Sin lugares o sin vehículos
 - **WHEN** el tenant no tiene lugares o no tiene vehículos
-- **THEN** el formulario lo explica y enlaza a `/lugares/nuevo` o a `/flota/vehiculos/nuevo`
+- **THEN** el formulario lo explica y enlaza a `/places/new` o a `/fleet/vehicles/nuevo`
 
 #### Scenario: Llegada igual a salida
 - **WHEN** no elige un lugar de llegada
 - **THEN** no se envía y el gateway usa el de salida
 
 #### Scenario: Edición
-- **WHEN** abre `/configuraciones/:id` de una configuración existente
+- **WHEN** abre `/settings/:id` de una configuración existente
 - **THEN** el formulario se rellena con sus datos, incluidos los vehículos seleccionados
 
 #### Scenario: Configuración inexistente

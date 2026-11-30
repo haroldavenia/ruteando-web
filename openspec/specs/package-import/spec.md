@@ -6,19 +6,19 @@ Permite cargar muchos paquetes de una vez desde un archivo CSV: la aplicación l
 ## Requirements
 
 ### Requirement: Ruta y permisos de la importación
-La pantalla de importación SHALL estar en `/paquetes/importar` y SHALL ser accesible solo con sesión iniciada y rol `tenant_admin`, `super_admin` o `agent`.
+La pantalla de importación SHALL estar en `/packages/import` y SHALL ser accesible solo con sesión iniciada y rol `tenant_admin`, `super_admin` o `agent`.
 
 #### Scenario: Acceso desde el listado
-- **WHEN** el usuario pulsa «Importar CSV» en `/paquetes`
-- **THEN** se abre `/paquetes/importar`
+- **WHEN** el usuario pulsa «Importar CSV» en `/packages`
+- **THEN** se abre `/packages/import`
 
 #### Scenario: Rol sin permiso
-- **WHEN** un usuario con rol `driver` abre `/paquetes/importar`
+- **WHEN** un usuario con rol `driver` abre `/packages/import`
 - **THEN** es llevado a `/sin-permiso`
 
 #### Scenario: Sin sesión
-- **WHEN** un usuario anónimo abre `/paquetes/importar`
-- **THEN** es llevado a `/acceso` con la ruta pedida como destino posterior
+- **WHEN** un usuario anónimo abre `/packages/import`
+- **THEN** es llevado a `/access` con la ruta pedida como destino posterior
 
 ### Requirement: Plantilla y guía de campos
 La pantalla SHALL ofrecer una plantilla CSV descargable y explicar cada columna.
@@ -160,7 +160,7 @@ La aplicación SHALL mostrar el resultado de la importación y SHALL permitir re
 
 #### Scenario: Ir al listado
 - **WHEN** termina la importación con paquetes creados
-- **THEN** hay un enlace «Ver los paquetes» que lleva a `/paquetes`
+- **THEN** hay un enlace «Ver los paquetes» que lleva a `/packages`
 
 ### Requirement: Accesibilidad de la importación
 La pantalla SHALL poder usarse con teclado y lector de pantalla.

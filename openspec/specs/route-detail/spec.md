@@ -6,10 +6,10 @@ Muestra una ruta de una jornada por separado: su resumen, su recorrido en el map
 ## Requirements
 
 ### Requirement: Ruta y permisos del detalle de ruta
-La pantalla SHALL estar en `/jornadas/:id/rutas/:routeIndex` y SHALL ser accesible con los mismos roles y la misma sesión que el resto de `/jornadas`.
+La pantalla SHALL estar en `/journeys/:id/routes/:routeIndex` y SHALL ser accesible con los mismos roles y la misma sesión que el resto de `/journeys`.
 
 #### Scenario: Abrir una ruta
-- **WHEN** un usuario con rol `tenant_admin`, `super_admin` o `agent` abre `/jornadas/:id/rutas/:routeIndex`
+- **WHEN** un usuario con rol `tenant_admin`, `super_admin` o `agent` abre `/journeys/:id/routes/:routeIndex`
 - **THEN** ve el detalle de esa ruta
 
 #### Scenario: Rol sin permiso
@@ -29,7 +29,7 @@ El detalle SHALL mostrar el nombre de la ruta, su vehículo, distancia, duració
 
 #### Scenario: Volver a la jornada
 - **WHEN** pulsa el enlace de retorno
-- **THEN** vuelve a `/jornadas/:id`
+- **THEN** vuelve a `/journeys/:id`
 
 ### Requirement: Mapa de la ruta
 El detalle SHALL mostrar solo esa ruta en el mapa, con sus paradas numeradas y depósitos.

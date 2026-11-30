@@ -6,25 +6,25 @@ Permite a quien administra la empresa gestionar su flota desde la aplicación: t
 ## Requirements
 
 ### Requirement: Rutas y permisos de la flota
-Las pantallas de flota SHALL estar bajo `/flota` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin` o `super_admin`.
+Las pantallas de flota SHALL estar bajo `/fleet` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin` o `super_admin`.
 
 #### Scenario: Rutas disponibles
-- **WHEN** un administrador abre `/flota/tipos`, `/flota/vehiculos` o `/flota/conductores`
-- **THEN** cada una muestra su listado, y `/flota` lleva a `/flota/vehiculos`
+- **WHEN** un administrador abre `/fleet/types`, `/fleet/vehicles` o `/fleet/drivers`
+- **THEN** cada una muestra su listado, y `/fleet` lleva a `/fleet/vehicles`
 
 #### Scenario: Rol sin permiso
-- **WHEN** un usuario con rol `agent` o `driver` abre cualquier ruta de `/flota`
+- **WHEN** un usuario con rol `agent` o `driver` abre cualquier ruta de `/fleet`
 - **THEN** es llevado a `/sin-permiso`
 
 #### Scenario: Sin sesión
-- **WHEN** un usuario anónimo abre una ruta de `/flota`
-- **THEN** es llevado a `/acceso` con la ruta pedida como destino posterior
+- **WHEN** un usuario anónimo abre una ruta de `/fleet`
+- **THEN** es llevado a `/access` con la ruta pedida como destino posterior
 
 ### Requirement: Gestión de tipos de vehículo
 La aplicación SHALL permitir listar, crear, editar y eliminar tipos de vehículo con nombre, categoría, perfil de ruteo y consumo de combustible opcional.
 
 #### Scenario: Listado
-- **WHEN** el administrador abre `/flota/tipos`
+- **WHEN** el administrador abre `/fleet/types`
 - **THEN** ve nombre, categoría y perfil de ruteo de cada tipo, con el perfil mostrado por su etiqueta en español
 
 #### Scenario: Alta válida
@@ -43,7 +43,7 @@ La aplicación SHALL permitir listar, crear, editar y eliminar tipos de vehícul
 La aplicación SHALL permitir listar, crear, editar y eliminar vehículos con nombre, matrícula opcional, tipo, depósito, inicio de turno, duración del turno, duración del descanso y cantidad.
 
 #### Scenario: Listado
-- **WHEN** el administrador abre `/flota/vehiculos`
+- **WHEN** el administrador abre `/fleet/vehicles`
 - **THEN** ve nombre, matrícula, tipo y conductor asignado de cada vehículo
 
 #### Scenario: Selección de tipo y depósito
@@ -52,7 +52,7 @@ La aplicación SHALL permitir listar, crear, editar y eliminar vehículos con no
 
 #### Scenario: Sin tipos creados
 - **WHEN** no existe ningún tipo de vehículo
-- **THEN** el formulario explica que primero hay que crear un tipo y enlaza a `/flota/tipos`
+- **THEN** el formulario explica que primero hay que crear un tipo y enlaza a `/fleet/types`
 
 #### Scenario: Turno
 - **WHEN** introduce el inicio del turno y las duraciones
@@ -79,13 +79,13 @@ La aplicación SHALL permitir asignar un conductor a un vehículo y retirarlo, e
 
 #### Scenario: Sin conductores
 - **WHEN** no hay conductores creados
-- **THEN** la lista de selección está vacía y enlaza a `/flota/conductores`
+- **THEN** la lista de selección está vacía y enlaza a `/fleet/drivers`
 
 ### Requirement: Gestión de conductores
 La aplicación SHALL permitir listar, crear, editar y eliminar conductores, que son usuarios con rol `driver`, y enviarles un enlace para restablecer su contraseña.
 
 #### Scenario: Listado
-- **WHEN** el administrador abre `/flota/conductores`
+- **WHEN** el administrador abre `/fleet/drivers`
 - **THEN** ve nombre, correo, teléfono y estado de cada conductor
 
 #### Scenario: Alta de conductor
@@ -124,7 +124,7 @@ Cuando no exista ningún lugar que elegir como depósito, el formulario de vehí
 
 #### Scenario: Sin lugares
 - **WHEN** el administrador abre el formulario de un vehículo y el tenant no tiene lugares
-- **THEN** se muestra "Todavía no hay lugares que usar como depósito" con un enlace a `/lugares/nuevo`
+- **THEN** se muestra "Todavía no hay lugares que usar como depósito" con un enlace a `/places/new`
 
 #### Scenario: Con lugares
 - **WHEN** el tenant tiene lugares

@@ -6,25 +6,25 @@ Permite gestionar los paquetes o servicios a atender (en el legacy, el itinerari
 ## Requirements
 
 ### Requirement: Rutas y permisos de paquetes
-Las pantallas de paquetes SHALL estar bajo `/paquetes` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin`, `super_admin` o `agent`.
+Las pantallas de paquetes SHALL estar bajo `/packages` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin`, `super_admin` o `agent`.
 
 #### Scenario: Rutas disponibles
-- **WHEN** un usuario con alguno de esos roles abre `/paquetes`, `/paquetes/nuevo` o `/paquetes/:id`
+- **WHEN** un usuario con alguno de esos roles abre `/packages`, `/packages/new` o `/packages/:id`
 - **THEN** ve el listado, el formulario de alta o el de edición
 
 #### Scenario: Rol sin permiso
-- **WHEN** un usuario con rol `driver` abre una ruta de `/paquetes`
+- **WHEN** un usuario con rol `driver` abre una ruta de `/packages`
 - **THEN** es llevado a `/sin-permiso`
 
 #### Scenario: Sin sesión
-- **WHEN** un usuario anónimo abre una ruta de `/paquetes`
-- **THEN** es llevado a `/acceso` con la ruta pedida como destino posterior
+- **WHEN** un usuario anónimo abre una ruta de `/packages`
+- **THEN** es llevado a `/access` con la ruta pedida como destino posterior
 
 ### Requirement: Listado de paquetes
 El listado SHALL mostrar guía, nombre, tipo de servicio, dirección, estado y ubicación de cada paquete, paginado desde el servidor, con los valores de dominio en español.
 
 #### Scenario: Columnas
-- **WHEN** el usuario abre `/paquetes`
+- **WHEN** el usuario abre `/packages`
 - **THEN** ve la guía (vacía si no tiene), el nombre, el tipo de servicio ("Entrega", "Recogida" o "Mixto"), la dirección, el estado ("Pendiente", "Atendido", "No atendido", "Cancelado" o "Devuelto") y la latitud y longitud con cinco decimales
 
 #### Scenario: Valor de dominio desconocido
@@ -135,8 +135,8 @@ La aplicación SHALL exportar todos los paquetes del tenant a un fichero CSV leg
 El listado de paquetes SHALL ofrecer la acción de importar paquetes desde un CSV.
 
 #### Scenario: Botón de importación
-- **WHEN** el usuario abre `/paquetes`
-- **THEN** ve el botón «Importar CSV» junto a «Exportar CSV» y «Nuevo paquete», que lleva a `/paquetes/importar`
+- **WHEN** el usuario abre `/packages`
+- **THEN** ve el botón «Importar CSV» junto a «Exportar CSV» y «Nuevo paquete», que lleva a `/packages/import`
 
 #### Scenario: Lista vacía
 - **WHEN** el tenant no tiene paquetes

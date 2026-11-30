@@ -53,15 +53,15 @@ La aplicación SHALL permitir crear una cuenta con nombre, apellidos, nombre de 
 La aplicación SHALL permitir fijar una contraseña nueva, que cumpla la política del gateway y con la misma lista de requisitos que el registro, a partir del enlace con `token` recibido por correo, y SHALL distinguir un enlace no válido de una contraseña rechazada.
 
 #### Scenario: Restablecimiento correcto
-- **WHEN** el usuario abre `/acceso/restablecer?token=T`, escribe y confirma una contraseña válida y envía
-- **THEN** se cambia la contraseña con ese token, el usuario es llevado a `/acceso` con el aviso "Contraseña actualizada, ya puedes iniciar sesión" y no se inicia sesión automáticamente
+- **WHEN** el usuario abre `/access/reset?token=T`, escribe y confirma una contraseña válida y envía
+- **THEN** se cambia la contraseña con ese token, el usuario es llevado a `/access` con el aviso "Contraseña actualizada, ya puedes iniciar sesión" y no se inicia sesión automáticamente
 
 #### Scenario: Enlace no válido o caducado
 - **WHEN** el gateway rechaza el token al enviar
 - **THEN** se muestra "El enlace no es válido o ha caducado" con un enlace para solicitar otro
 
 #### Scenario: Sin token
-- **WHEN** el usuario abre `/acceso/restablecer` sin `token`
+- **WHEN** el usuario abre `/access/reset` sin `token`
 - **THEN** se muestra el mensaje de enlace no válido con el enlace para solicitar otro y no se muestra el formulario
 
 #### Scenario: Contraseñas no válidas
@@ -69,7 +69,7 @@ La aplicación SHALL permitir fijar una contraseña nueva, que cumpla la políti
 - **THEN** se muestra el error del campo y no se envía nada, y los requisitos que faltan quedan marcados como no cumplidos
 
 #### Scenario: Los requisitos aparecen al enfocar la contraseña nueva
-- **WHEN** el usuario enfoca el campo de contraseña nueva en `/acceso/restablecer?token=T`
+- **WHEN** el usuario enfoca el campo de contraseña nueva en `/access/reset?token=T`
 - **THEN** aparece la misma lista de requisitos que en el registro y se marca punto por punto al escribir
 
 #### Scenario: Contraseña rechazada con un enlace válido

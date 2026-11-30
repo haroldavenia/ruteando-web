@@ -1,27 +1,19 @@
 # access-screens Specification
 
 ## Purpose
-Define las pantallas con las que una persona entra en la aplicación: iniciar sesión, crear una cuenta, verificar su correo y recuperar o restablecer su contraseña, con validación, mensajes en español, redirección segura y accesibilidad.
+Define las pantallas con las que una persona entra en la aplicación: iniciar sesión, crear una cuenta, verificar su correo y recuperar o restablecer su contraseña, con validación, mensajes en el idioma elegido, redirección segura y accesibilidad.
 
 ## Requirements
 
 ### Requirement: Rutas de acceso
-La aplicación SHALL ofrecer las pantallas de acceso en rutas propias y SHALL llevar a la página de inicio a quien ya tenga sesión cuando abra las pantallas pensadas para visitantes.
+La aplicación SHALL ofrecer las pantallas de acceso en rutas propias.
 
 #### Scenario: Rutas disponibles
-- **WHEN** se abren `/acceso`, `/acceso/registro`, `/acceso/recuperar`, `/acceso/verificar-email` y `/acceso/restablecer`
+- **WHEN** se abren `/access`, `/access/register`, `/access/recover`, `/access/verify-email` y `/access/reset`
 - **THEN** cada una muestra su pantalla: inicio de sesión, crear cuenta, recuperar contraseña, verificar correo y restablecer contraseña
 
-#### Scenario: Visitante con sesión iniciada
-- **WHEN** un usuario con sesión abre `/acceso`, `/acceso/registro` o `/acceso/recuperar`
-- **THEN** es llevado a la página de inicio
-
-#### Scenario: Enlaces de correo con sesión iniciada
-- **WHEN** un usuario con sesión abre `/acceso/verificar-email` o `/acceso/restablecer` desde un enlace de correo
-- **THEN** la pantalla se muestra igualmente y no se le redirige
-
 ### Requirement: Inicio de sesión
-La aplicación SHALL permitir iniciar sesión con correo y contraseña, validar los campos antes de enviar y explicar el resultado con mensajes en español.
+La aplicación SHALL permitir iniciar sesión con correo y contraseña, validar los campos antes de enviar y explicar el resultado con mensajes en el idioma elegido.
 
 #### Scenario: Credenciales correctas
 - **WHEN** el usuario introduce un correo y una contraseña válidos y envía el formulario
@@ -40,7 +32,7 @@ La aplicación SHALL permitir iniciar sesión con correo y contraseña, validar 
 - **THEN** el botón queda desactivado con un indicador de progreso y no se puede enviar una segunda vez
 
 #### Scenario: Sin credenciales precargadas
-- **WHEN** se abre `/acceso`
+- **WHEN** se abre `/access`
 - **THEN** los campos de correo y contraseña están vacíos
 
 #### Scenario: Fallo del servicio
@@ -55,11 +47,11 @@ La aplicación SHALL permitir iniciar sesión con correo y contraseña, validar 
 La aplicación SHALL llevar al usuario tras iniciar sesión solo a rutas internas de la propia aplicación indicadas en `returnUrl`.
 
 #### Scenario: Ruta interna
-- **WHEN** el usuario inicia sesión desde `/acceso?returnUrl=%2Fjourneys%3Fpage%3D2`
+- **WHEN** el usuario inicia sesión desde `/access?returnUrl=%2Fjourneys%3Fpage%3D2`
 - **THEN** es llevado a `/journeys?page=2`
 
 #### Scenario: Sin destino
-- **WHEN** el usuario inicia sesión desde `/acceso` sin `returnUrl`
+- **WHEN** el usuario inicia sesión desde `/access` sin `returnUrl`
 - **THEN** es llevado a la página de inicio
 
 #### Scenario: Destino externo
@@ -67,11 +59,11 @@ La aplicación SHALL llevar al usuario tras iniciar sesión solo a rutas interna
 - **THEN** se ignora y el usuario es llevado a la página de inicio
 
 #### Scenario: Destino que vuelve al acceso
-- **WHEN** `returnUrl` apunta a una ruta de `/acceso`
+- **WHEN** `returnUrl` apunta a una ruta de `/access`
 - **THEN** se ignora y el usuario es llevado a la página de inicio
 
 ### Requirement: Creación de cuenta
-La aplicación SHALL permitir crear una cuenta con nombre, apellidos, nombre de la empresa, correo y contraseña confirmada, y SHALL indicar al usuario que debe verificar su correo.
+La aplicación SHALL permitir crear una cuenta con nombre, apellidos, nombre de la empresa, correo y contraseña confirmada, SHALL exigir una contraseña que cumpla la política del gateway, SHALL mostrar sus requisitos como una lista que se marca punto por punto al escribir y SHALL indicar que debe verificar su correo.
 
 #### Scenario: Registro correcto
 - **WHEN** el usuario envía el formulario con datos válidos
@@ -81,9 +73,29 @@ La aplicación SHALL permitir crear una cuenta con nombre, apellidos, nombre de 
 - **WHEN** la confirmación es distinta de la contraseña
 - **THEN** se muestra "Las contraseñas no coinciden" en el campo de confirmación y no se envía nada
 
+#### Scenario: Los requisitos aparecen al enfocar la contraseña
+- **WHEN** el usuario enfoca el campo de contraseña
+- **THEN** aparece una lista con cinco requisitos (al menos 16 caracteres, una mayúscula, una minúscula, un número y un símbolo de `@$!%*?&`), todos pendientes, y los lectores de pantalla la reciben como descripción del campo
+
+#### Scenario: Los requisitos se marcan al escribir
+- **WHEN** el usuario escribe en el campo de contraseña
+- **THEN** cada requisito pasa a cumplido en cuanto se satisface y vuelve a pendiente si deja de cumplirse, sin esperar al envío, y su estado se indica con un icono y un texto además del color
+
+#### Scenario: La lista se oculta al cumplirlos todos
+- **WHEN** el campo pierde el foco con los cinco requisitos cumplidos
+- **THEN** la lista se oculta, y si queda algún requisito sin cumplir permanece visible
+
 #### Scenario: Contraseña demasiado corta
-- **WHEN** la contraseña tiene menos de 8 caracteres
-- **THEN** se muestra "Usa al menos 8 caracteres" y no se envía nada
+- **WHEN** el usuario envía con una contraseña de menos de 16 caracteres
+- **THEN** no se envía nada, el campo muestra "La contraseña no cumple los requisitos" y la lista queda visible con "Al menos 16 caracteres" marcado como no cumplido
+
+#### Scenario: Contraseña sin los tipos de carácter exigidos
+- **WHEN** el usuario envía con una contraseña de 16 caracteres o más a la que le falta una mayúscula, una minúscula, un número o un símbolo de `@$!%*?&`
+- **THEN** no se envía nada, el campo muestra "La contraseña no cumple los requisitos" y los requisitos que faltan quedan marcados como no cumplidos
+
+#### Scenario: Contraseña rechazada por el gateway
+- **WHEN** el gateway responde que la contraseña incumple su política
+- **THEN** se muestra la regla de la contraseña en lugar del mensaje genérico, el formulario conserva los datos escritos, salvo las contraseñas, y el foco pasa al campo de contraseña
 
 #### Scenario: Campos obligatorios
 - **WHEN** el usuario envía con algún campo obligatorio vacío o con un correo no válido
@@ -101,7 +113,7 @@ La aplicación SHALL permitir crear una cuenta con nombre, apellidos, nombre de 
 La aplicación SHALL verificar el correo a partir del enlace con `token`, iniciar sesión con el resultado y avisar al usuario.
 
 #### Scenario: Enlace válido
-- **WHEN** el usuario abre `/acceso/verificar-email?token=T` con un token válido
+- **WHEN** el usuario abre `/access/verify-email?token=T` con un token válido
 - **THEN** el token se envía una sola vez, se inicia sesión, se muestra "Correo verificado" y el usuario es llevado a la página de inicio
 
 #### Scenario: Enlace no válido o caducado
@@ -109,7 +121,7 @@ La aplicación SHALL verificar el correo a partir del enlace con `token`, inicia
 - **THEN** se muestra "El enlace no es válido o ha caducado" con un campo de correo para reenviar la verificación y un enlace a iniciar sesión
 
 #### Scenario: Sin token
-- **WHEN** el usuario abre `/acceso/verificar-email` sin `token`
+- **WHEN** el usuario abre `/access/verify-email` sin `token`
 - **THEN** se muestra el mismo mensaje de enlace no válido sin llamar al gateway
 
 #### Scenario: El token no queda en el historial
@@ -136,23 +148,31 @@ La aplicación SHALL permitir pedir un enlace para restablecer la contraseña si
 - **THEN** dispone de un enlace para volver a iniciar sesión
 
 ### Requirement: Restablecimiento de contraseña
-La aplicación SHALL permitir fijar una contraseña nueva a partir del enlace con `token` recibido por correo.
+La aplicación SHALL permitir fijar una contraseña nueva, que cumpla la política del gateway y con la misma lista de requisitos que el registro, a partir del enlace con `token` recibido por correo, y SHALL distinguir un enlace no válido de una contraseña rechazada.
 
 #### Scenario: Restablecimiento correcto
-- **WHEN** el usuario abre `/acceso/restablecer?token=T`, escribe y confirma una contraseña válida y envía
-- **THEN** se cambia la contraseña con ese token, el usuario es llevado a `/acceso` con el aviso "Contraseña actualizada, ya puedes iniciar sesión" y no se inicia sesión automáticamente
+- **WHEN** el usuario abre `/access/reset?token=T`, escribe y confirma una contraseña válida y envía
+- **THEN** se cambia la contraseña con ese token, el usuario es llevado a `/access` con el aviso "Contraseña actualizada, ya puedes iniciar sesión" y no se inicia sesión automáticamente
 
 #### Scenario: Enlace no válido o caducado
 - **WHEN** el gateway rechaza el token al enviar
 - **THEN** se muestra "El enlace no es válido o ha caducado" con un enlace para solicitar otro
 
 #### Scenario: Sin token
-- **WHEN** el usuario abre `/acceso/restablecer` sin `token`
+- **WHEN** el usuario abre `/access/reset` sin `token`
 - **THEN** se muestra el mensaje de enlace no válido con el enlace para solicitar otro y no se muestra el formulario
 
 #### Scenario: Contraseñas no válidas
-- **WHEN** la confirmación no coincide o la contraseña tiene menos de 8 caracteres
-- **THEN** se muestra el error del campo y no se envía nada
+- **WHEN** la confirmación no coincide o la contraseña no cumple los requisitos
+- **THEN** se muestra el error del campo y no se envía nada, y los requisitos que faltan quedan marcados como no cumplidos
+
+#### Scenario: Los requisitos aparecen al enfocar la contraseña nueva
+- **WHEN** el usuario enfoca el campo de contraseña nueva en `/access/reset?token=T`
+- **THEN** aparece la misma lista de requisitos que en el registro y se marca punto por punto al escribir
+
+#### Scenario: Contraseña rechazada con un enlace válido
+- **WHEN** el gateway responde que la contraseña incumple su política, y no que el token sea inválido
+- **THEN** se mantiene el formulario, se muestra la regla de la contraseña, se vacían los dos campos de contraseña, el enlace sigue siendo utilizable sin pedir otro y el foco pasa al campo de contraseña nueva
 
 #### Scenario: El token no queda en el historial
 - **WHEN** la pantalla ha leído el token
@@ -179,7 +199,7 @@ Las pantallas de acceso SHALL usar un diseño propio sin barra ni menú lateral,
 
 #### Scenario: Mostrar u ocultar la contraseña
 - **WHEN** el usuario activa el botón de mostrar contraseña de un campo de contraseña
-- **THEN** el texto pasa a verse y el botón expone una etiqueta descriptiva en español que indica su estado
+- **THEN** el texto pasa a verse y el botón expone una etiqueta descriptiva en el idioma elegido que indica su estado
 
 #### Scenario: Autocompletado del navegador
 - **WHEN** el navegador o un gestor de contraseñas inspecciona los formularios
@@ -191,22 +211,7 @@ Las pantallas de acceso SHALL usar un diseño propio sin barra ni menú lateral,
 
 #### Scenario: Idioma
 - **WHEN** se muestra cualquier texto de las pantallas de acceso
-- **THEN** está en español
-
-### Requirement: Carga diferida de las pantallas de acceso
-Las pantallas de acceso SHALL cargarse bajo demanda sin aumentar el tamaño del bundle inicial.
-
-#### Scenario: Presupuesto del bundle inicial
-- **WHEN** se ejecuta el build de producción con las pantallas de acceso incluidas
-- **THEN** el bundle inicial no supera los 500kB y el build no emite avisos de presupuesto
-
-#### Scenario: Un fragmento por pantalla
-- **WHEN** se inspecciona la salida del build
-- **THEN** cada pantalla de acceso está en un fragmento diferido y no en el bundle inicial
-
-#### Scenario: Estilos de componente
-- **WHEN** se ejecuta el build de producción
-- **THEN** ningún estilo de componente de acceso supera el límite de error de 4kB
+- **THEN** está en el idioma elegido (español, inglés o portugués)
 
 ### Requirement: Marca de la aplicación
 Cada pantalla de acceso SHALL mostrar la marca de Ruteando, con su emblema y el nombre como texto real, con los colores del tema.
