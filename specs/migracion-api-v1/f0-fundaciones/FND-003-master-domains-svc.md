@@ -7,7 +7,7 @@
 | Clave anterior | F0-03 · `MASTER-DOMAINS-SVC` |
 | Depende de | FND-002 |
 | Issue | #85 |
-| Rama | `feat/<n>-master-domains-units` |
+| Rama | `feat/85-master-domains-units` |
 | Pull Request | #<n> (pendiente) |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
 | Endpoints `/api/v1` | `GET /master-domains`, `GET /master-domains/{code}`, `GET /master-domains/{code}/values`, `GET /units` |
@@ -65,6 +65,7 @@ Como usuario del panel, quiero ver catálogos y unidades coherentes con lo que v
 - `tests/unit/master-domains-svc/**`
 - `tests/integration/master-domains-svc/**`
 - `tests/api/master-domains-svc.api.test.mjs`
+- `tests/fixtures/api-v1/get__master-domains.json` (D3: recaptura con el contrato v3)
 - `specs/migracion-api-v1/f0-fundaciones/evidencia/FND-003/**`
 
 ## 4. Requisitos
@@ -96,7 +97,12 @@ Como usuario del panel, quiero ver catálogos y unidades coherentes con lo que v
 
 ## 6. Diseño y restricciones técnicas
 
-Crear `master/js/modules/services/master_domains.js`, `master/js/modules/filters/domain_label.js`. Modificar `modules/constants.js` (marcar constantes como fallback). Pruebas `tests/unit/core/master_domains.spec.js`, `tests/integration/core/master_domains.contract.spec.js`.
+Implementado (ver §11):
+
+- `master/js/modules/services/master_domains.js`: servicio `MasterDomains` (caché por sesión, valores activos, etiquetas incluidas las inactivas, invalidación al cerrar sesión o cambiar de tenant) y constante `MASTER_DOMAINS_FALLBACK` con el fallback local documentado. `modules/constants.js` no se modifica.
+- `master/js/modules/services/units.js`: servicio `Units` (`GET /units` una vez por sesión y conversiones g↔kg, cm³↔m³, cm↔m), compartido con FND-004 (D2).
+- `master/js/modules/filters/domain_label.js`: filtro de etiqueta de dominio.
+- Pruebas: `tests/unit/master-domains-svc/master_domains.spec.js`, `tests/unit/master-domains-svc/units.spec.js`, `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/api/master-domains-svc.api.test.mjs`.
 
 **Pantallas y flujos.** No aplica (servicio). Lo consumen F2–F6. Todo listado o acción implementa los estados cargando, vacío, error con «Reintentar» y éxito con aviso (`docs/ui/sistema-ui.md`).
 
@@ -122,7 +128,8 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 ## 9. Dependencias, riesgos y preguntas abiertas
 
-- Dependencias: FND-002.
+- Dependencias: FND-002 (Hecha).
+- Regularización: el código se integró en `angularjs-main` antes de aprobar la spec (commit `e72f50a7`, sin PR). Falta: revisión independiente (validador, contendiente, calidad-seguridad), recapturar `get__master-domains.json` con el contrato v3 (D3) y ejecutar `npm run test:api` contra el backend real.
 - Riesgos: D2 (valores inactivos en PackageStatus).
 - Pregunta no bloqueante: Códigos de dominio → Decisión propuesta: Resuelta: 12 de enum (solo lectura) + `audit_actions` (editable) + `MeasurementUnit` (solo lectura)
 - Pregunta no bloqueante: ¿Unidad de presentación? → Decisión propuesta: kg, m³ y m en pantalla; g, cm³ y cm hacia la API
@@ -131,13 +138,13 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 | CA | Prueba(s) | Commit(s) | Evidencia |
 | --- | --- | --- | --- |
-| CA-1 | `tests/unit/master-domains-svc/master_domains.spec.js` | sin commit (ADR-0001 pendiente) | `evidencia/FND-003/2026-11-20-implementador.md` |
-| CA-2 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/master-domains-svc/master_domains.spec.js` | sin commit (ADR-0001 pendiente) | `evidencia/FND-003/2026-11-20-implementador.md` |
-| CA-3 | `tests/unit/master-domains-svc/master_domains.spec.js` | sin commit (ADR-0001 pendiente) | `evidencia/FND-003/2026-11-20-implementador.md` |
-| CA-4 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/master-domains-svc/master_domains.spec.js` | sin commit (ADR-0001 pendiente) | `evidencia/FND-003/2026-11-20-implementador.md` |
-| CA-5 | `tests/unit/master-domains-svc/master_domains.spec.js` | sin commit (ADR-0001 pendiente) | `evidencia/FND-003/2026-11-20-implementador.md` |
-| CA-6 | `tests/api/master-domains-svc.api.test.mjs`, `tests/unit/master-domains-svc/units.spec.js` | sin commit (ADR-0001 pendiente) | `evidencia/FND-003/2026-11-20-implementador.md` |
-| CA-7 | `tests/api/master-domains-svc.api.test.mjs`, `tests/unit/master-domains-svc/master_domains.spec.js` | sin commit (ADR-0001 pendiente) | `evidencia/FND-003/2026-11-20-implementador.md` |
+| CA-1 | `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-003/2026-11-20-implementador.md` |
+| CA-2 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-003/2026-11-20-implementador.md` |
+| CA-3 | `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-003/2026-11-20-implementador.md` |
+| CA-4 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-003/2026-11-20-implementador.md` |
+| CA-5 | `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-003/2026-11-20-implementador.md` |
+| CA-6 | `tests/api/master-domains-svc.api.test.mjs`, `tests/unit/master-domains-svc/units.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-003/2026-11-20-implementador.md` |
+| CA-7 | `tests/api/master-domains-svc.api.test.mjs`, `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-003/2026-11-20-implementador.md` |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -148,7 +155,8 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-19 | v3: respuesta del backend 2026-11-19 (E5, D4, D6, B6) | Documentación del backend | — |
 | 2026-11-20 | v4: formato de la plantilla harness-engineering | Documentación del backend | — |
 | 2026-11-20 | Formato y claves de la plantilla harness-engineering | Adopción del arnés (HAR-001) | — |
-| 2026-11-20 | Implementación propuesta de F0 a petición del usuario (alcance «Arnés + F0 implementado»), antes de la aprobación formal de la spec: los gates G0 (Lista) y G5 (merge) siguen pendientes de una persona. | Pedido explícito del usuario 2026-11-20 | pendiente |
-| 2026-11-20 | `Units` (GET /units y conversiones) vive en `units.js`, compartido con FND-004. | Una sola fuente de conversión | pendiente |
-| 2026-11-20 | Fixture `get__master-domains.json` anterior al contrato v3 (Role en mayúsculas): CA-7 se prueba con datos del contrato v3 y la sonda API lo verifica en vivo; recaptura pendiente. | contract-gaps.md | pendiente |
+| 2026-11-20 | **[D1]** Implementación propuesta de F0 a petición del usuario (alcance «Arnés + F0 implementado»), antes de la aprobación formal de la spec: los gates G0 (Lista) y G5 (merge) siguen pendientes de una persona. | Pedido explícito del usuario 2026-11-20 | Harold Avenia (2026-11-30) |
+| 2026-11-20 | **[D2]** `Units` (GET /units y conversiones) vive en `units.js`, compartido con FND-004. | Una sola fuente de conversión | Harold Avenia (2026-11-30) |
+| 2026-11-20 | **[D3]** Fixture `get__master-domains.json` anterior al contrato v3 (Role en mayúsculas): CA-7 se prueba con datos del contrato v3 y la sonda API lo verifica en vivo; recaptura en esta historia (2026-11-30). | contract-gaps.md | Harold Avenia (2026-11-30) |
 | 2026-11-30 | Estado → Lista | — | Harold Avenia |
+| 2026-11-30 | Regularización: §6, §9 y §10 alineadas con lo implementado; la historia pasa por las puertas G1–G7 sobre el código ya integrado (`e72f50a7`). | El código entró en la base sin PR | — |
