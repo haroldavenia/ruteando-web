@@ -1,5 +1,5 @@
 /** Maquetas navegables (FND-005): cada pantalla se muestra por su ancla y el menú respeta el rol. */
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_base.mjs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
