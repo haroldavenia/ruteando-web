@@ -1,6 +1,6 @@
 # ADR-0002: Consumir `/api/v1` por un proxy del mismo origen
 
-- Estado: Propuesto (se aprueba con FND-002)
+- Estado: **Aceptado** — 2026-11-30, Harold Avenia (FND-002 Hecha, PR #81).
 - Fecha: 2026-11-17 (actualizado 2026-11-27)
 - Specs: FND-002
 
