@@ -185,6 +185,8 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 ## 9. Dependencias, riesgos y preguntas abiertas
 
+- Pruebas (hallazgo de calidad-seguridad de FND-001, 2026-11-25): en `tests/server/proxy.test.mjs` los servidores locales se cierran después de `await fetch(...)` sin `try/finally`; si `fetch` falla, el proceso queda colgado. Corregir al tocar esas pruebas.
+
 - Dependencias: FND-001.
 - Regularización: el código se integró en `angularjs-main` antes de aprobar la spec (commits `e72f50a7` y `c78fed16`, sin PR). Falta: revisión independiente (validador, contendiente, calidad-seguridad), fixture real de `post__places__batch-delete` (hoy es el ejemplo documentado) ejecución de `npm run test:api` contra el backend real, y ajuste de D7 en el código: valor por defecto de `server/proxy.js`, `.env.example` y ADR-0002 de 180 000 a 240 000 ms, con prueba del valor por defecto.
 - Riesgos: El servidor actual depende de MongoDB para Satellizer: arrancar sin Mongo debe seguir funcionando (proxy y estáticos no dependen de Mongo).
