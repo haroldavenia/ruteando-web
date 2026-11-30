@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Lista |
+| Estado | En progreso |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | F0-03 · `MASTER-DOMAINS-SVC` |
 | Depende de | FND-002 |
@@ -92,8 +92,9 @@ Como usuario del panel, quiero ver catálogos y unidades coherentes con lo que v
 - **CA-3** (RF-3) — Dado una clave inactiva, Cuando `label`, Entonces devuelve su etiqueta
 - **CA-4** (RF-4) — Dado un 500, Cuando `values('RestrictionType')`, Entonces devuelve el fallback y registra `console.warn`
 - **CA-5** (RF-5) — Dado el evento `session:ended`, Cuando vuelvo a pedir un dominio, Entonces se hace una nueva petición
-- **CA-6** (RF-6) — Dado 2 500 000 g y 12 000 000 cm³, Cuando `Units.display`, Entonces '2 500 kg' y '12 m³'; dado '2,5' kg capturado, Cuando `Units.toApi`, Entonces 2500 g (enteros, sin pérdida)
+- **CA-6** (RF-6) — Dado 2 500 000 g y 12 000 000 cm³, Cuando `Units.display`, Entonces '2500 kg' y '12 m³' (idioma es); dado '2,5' kg capturado, Cuando `Units.toApi`, Entonces 2500 g (enteros, sin pérdida)
 - **CA-7** (RF-6) — Dado el dominio `Role`, Entonces sus claves llegan en minúsculas y se usan tal cual (`tenant_admin`)
+- **CA-8** (RF-6) — Dado el idioma es, Cuando capturo '1,5' kg, Entonces toApi da 1500 g; y '1.5', '1.200' y '1.200,5' dan null. Dado el idioma en, '1.5' da 1500 g y '1,5' y '1,200.5' dan null. En ambos, '1200' da 1 200 000 g y display(1200500 g) muestra '1200,5 kg' (es) o '1200.5 kg' (en)
 
 ## 6. Diseño y restricciones técnicas
 
@@ -121,6 +122,7 @@ Implementado (ver §11):
 | T-9 | CA-6 | unitaria | `tests/unit/master-domains-svc/units.spec.js` |
 | T-10 | CA-7 | sonda API | `tests/api/master-domains-svc.api.test.mjs` |
 | T-11 | CA-7 | unitaria | `tests/unit/master-domains-svc/master_domains.spec.js` |
+| T-12 | CA-8 | unitaria | `tests/unit/master-domains-svc/units.spec.js` |
 
 ## 8. Excepciones de cobertura
 
@@ -131,6 +133,8 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 - Dependencias: FND-002 (Hecha).
 - Regularización: el código se integró en `angularjs-main` antes de aprobar la spec (commit `e72f50a7`, sin PR). Falta: revisión independiente (validador, contendiente, calidad-seguridad), recapturar `get__master-domains.json` con el contrato v3 (D3) y ejecutar `npm run test:api` contra el backend real.
 - Riesgos: D2 (valores inactivos en PackageStatus).
+- Riesgo: ambigüedad de '1.200' en la captura (¿mil doscientos o uno coma dos?) → mitigado por D4 (separador decimal del idioma activo, sin separador de miles; cualquier otro separador → entrada inválida). Los formularios de PAQ y JOR siguen mostrando la conversión al escribir.
+- FND-004 hereda D4: `formatNumber` sin separador de miles (p. ej. '1234567,89' en es_AR); su texto se alinea al prepararla para Lista.
 - Pregunta no bloqueante: Códigos de dominio → Decisión propuesta: Resuelta: 12 de enum (solo lectura) + `audit_actions` (editable) + `MeasurementUnit` (solo lectura)
 - Pregunta no bloqueante: ¿Unidad de presentación? → Decisión propuesta: kg, m³ y m en pantalla; g, cm³ y cm hacia la API
 
@@ -145,6 +149,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | CA-5 | `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-003/2026-11-20-implementador.md` |
 | CA-6 | `tests/api/master-domains-svc.api.test.mjs`, `tests/unit/master-domains-svc/units.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-003/2026-11-20-implementador.md` |
 | CA-7 | `tests/api/master-domains-svc.api.test.mjs`, `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-003/2026-11-20-implementador.md` |
+| CA-8 | `tests/unit/master-domains-svc/units.spec.js` | (se completa al cerrar) | (se completa al cerrar) |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -160,3 +165,5 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-20 | **[D3]** Fixture `get__master-domains.json` anterior al contrato v3 (Role en mayúsculas): CA-7 se prueba con datos del contrato v3 y la sonda API lo verifica en vivo; recaptura en esta historia (2026-11-30). | contract-gaps.md | Harold Avenia (2026-11-30) |
 | 2026-11-30 | Estado → Lista | — | Harold Avenia |
 | 2026-11-30 | Regularización: §6, §9 y §10 alineadas con lo implementado; la historia pasa por las puertas G1–G7 sobre el código ya integrado (`e72f50a7`). | El código entró en la base sin PR | — |
+| 2026-11-30 | **[D4]** Captura y visualización numérica según el idioma activo (`$translate.use()`: `es`→`es-CO`, `es_AR`→`es-AR`, `en`→`en-US`; símbolos de `Intl.NumberFormat.formatToParts`). Captura: solo dígitos, signo opcional y el separador decimal del idioma; sin separador de miles; cualquier otro separador → `null` (entrada inválida). Visualización: decimal del idioma y sin separador de miles. La API recibe siempre unidades base. Añade CA-8 y T-12. | Hallazgos H5 y P1 de la verificación del implementador | Harold Avenia (2026-11-30) |
+| 2026-11-30 | CA-6 alineado con D4: '2500 kg' y '12 m³' (idioma es), sin separador de miles. | Discrepancia D-1 de la verificación del implementador | Harold Avenia (2026-11-30) |
