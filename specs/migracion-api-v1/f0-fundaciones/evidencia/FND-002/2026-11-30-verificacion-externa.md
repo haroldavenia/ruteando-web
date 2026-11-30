@@ -214,3 +214,21 @@ successCount, errorCount, errors} (10.801ms)
 | `server/proxy.js` | 71 | 71 | s├¡ |
 
 ## Cobertura de líneas por archivo de la §3 (coverage/lcov.info)
+
+## Adenda (2026-11-30): cobertura de líneas por archivo de la §3
+
+Las dos secciones anteriores con este título quedaron vacías: el comando buscaba rutas con `/` y el LCOV de Windows usa `\`. Datos de `coverage/lcov.info` (generado por `coverage:unit`, `coverage:server` y `coverage:merge` sobre el mismo commit). La sección `coverage:diff` aparece dos veces porque el bloque se ejecutó dos veces; ambas dan el mismo resultado. Los caracteres raros (`Γ£ö`, `├¡`) son de la codificación de la consola de Windows, no del contenido.
+
+| Archivo | Líneas cubiertas | Total | % |
+| --- | ---: | ---: | ---: |
+| `master/js/modules/services/api_client.js` | 104 | 104 | 100.0 % |
+| `master/js/modules/services/api_config.js` | 2 | 2 | 100.0 % |
+| `master/js/modules/services/api_error.js` | 41 | 41 | 100.0 % |
+| `master/js/modules/services/error_messages.js` | 28 | 28 | 100.0 % |
+| `master/js/modules/services/authResponseInterceptor.js` | 14 | 26 | 53.8 % (líneas legacy; lo sustituye ACC-001, D15) |
+| `server/app.js` | 62 | 62 | 100.0 % |
+| `server/proxy.js` | 170 | 170 | 100.0 % |
+
+`server/server.js` (arranque) y `server/legacy-satellizer.js` (se retira en CIE-001) no se instrumentan (D15).
+
+Resumen de esta verificación: npm test 62/0 · test:unit --spec FND-002 40 SUCCESS · test:integration 17 SUCCESS · test:server 31/0 (1 omitida por falta de openssl en Windows; se ejecuta en CI) · test:e2e 7 passed · coverage:diff 100 % (136/136) PASA.
