@@ -18,7 +18,9 @@
     GeocodingStatus: ['match', 'mean', 'unmatch', 'manual', 'unprocessed'],
     JourneyStatus: ['planning', 'in_progress', 'completed', 'failed', 'cancelled'],
     PlaceType: ['depot', 'warehouse', 'store', 'office', 'custom'],
-    Role: ['super_admin', 'tenant_admin', 'agent', 'driver']
+    Role: ['super_admin', 'tenant_admin', 'agent', 'driver'],
+    IdentifierType: ['citizen_id', 'itin', 'plate', 'code', 'license'],
+    MeasurementUnit: ['g', 'cm3', 'cm', 'm', 's']
   });
 
   App.factory('MasterDomains', ['ApiClient', '$q', '$rootScope', '$log', 'MASTER_DOMAINS_FALLBACK',
@@ -42,9 +44,10 @@
       /** Todos los valores (activos e inactivos), ordenados. Una petición por código y sesión. */
       function values(code) {
         if (!cache[code]) {
-          cache[code] = ApiClient.get('/master-domains/' + encodeURIComponent(code) + '/values').then(sort, function (error) {
+          var request = cache[code] = ApiClient.get('/master-domains/' + encodeURIComponent(code) + '/values').then(sort, function (error) {
             $log.warn('[MasterDomains] ' + code + ': usando fallback local (' + (error && error.code) + ')');
-            delete cache[code];
+            // Solo se descarta la propia petición: tras invalidar puede haber otra en vuelo.
+            if (cache[code] === request) { delete cache[code]; }
             return sort(fallback(code));
           });
         }
@@ -71,9 +74,10 @@
       var resolved = {};
       function labelNow(code, key) {
         if (!resolved[code]) {
-          resolved[code] = {};
+          // Se rellena el mapa de esta sesión: una respuesta que llega tras invalidar no toca el nuevo.
+          var target = resolved[code] = {};
           values(code).then(function (list) {
-            list.forEach(function (v) { resolved[code][v.key] = v.label; });
+            list.forEach(function (v) { target[v.key] = v.label; });
           });
         }
         return resolved[code][key] || key;
