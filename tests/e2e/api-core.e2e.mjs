@@ -1,5 +1,5 @@
 /** Capa API en el navegador (FND-002). */
-import { test, expect } from '@playwright/test';
+import { test, expect } from './_base.mjs';
 
 test('[FND-002 CA-14] el enlace del correo /verify-email?token= abre la SPA con el token', async ({ page }) => {
   const response = await page.goto('/verify-email?token=abc');
