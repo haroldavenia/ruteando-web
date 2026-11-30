@@ -99,7 +99,7 @@ La aplicación SHALL aportar el `tenantId` del usuario actual en las peticiones 
 - **THEN** la petición no se envía y se devuelve un error genérico de sesión no válida
 
 ### Requirement: Registro de cuenta
-La aplicación SHALL poder crear una cuenta y un tenant con `POST /auth/register` sin iniciar sesión.
+La aplicación SHALL poder crear una cuenta y un tenant con `POST /auth/register` sin iniciar sesión, e identificar el motivo de un rechazo por el código de error del gateway.
 
 #### Scenario: Registro correcto
 - **WHEN** se registra una cuenta con correo, contraseña, nombre, apellidos y nombre de empresa
@@ -108,6 +108,14 @@ La aplicación SHALL poder crear una cuenta y un tenant con `POST /auth/register
 #### Scenario: Correo duplicado
 - **WHEN** el gateway responde 409 porque el correo ya existe
 - **THEN** el error lleva el mensaje "Ya existe una cuenta con ese correo"
+
+#### Scenario: Contraseña que incumple la política
+- **WHEN** el gateway responde 400 con el código `PASSWORD_POLICY_VIOLATION`
+- **THEN** el error lleva el mensaje con la regla de la contraseña y no el genérico "Revisa los datos e inténtalo de nuevo"
+
+#### Scenario: Otros datos no válidos
+- **WHEN** el gateway responde 400 con otro código, como `VALIDATION_ERROR`
+- **THEN** el error lleva el mensaje "Revisa los datos e inténtalo de nuevo"
 
 ### Requirement: Verificación del correo con inicio de sesión
 La aplicación SHALL verificar el correo con `POST /auth/verify-email` y, como el gateway devuelve una sesión, iniciar sesión igual que con el login.
@@ -121,7 +129,7 @@ La aplicación SHALL verificar el correo con `POST /auth/verify-email` y, como e
 - **THEN** no se guarda ninguna sesión y el error lleva el mensaje "El enlace no es válido o ha caducado"
 
 ### Requirement: Reenvío de verificación y recuperación de contraseña
-La aplicación SHALL poder reenviar la verificación del correo, solicitar la recuperación de contraseña y restablecerla, sin iniciar sesión en ningún caso.
+La aplicación SHALL poder reenviar la verificación del correo, solicitar la recuperación de contraseña y restablecerla, sin iniciar sesión en ningún caso, y SHALL distinguir en el restablecimiento un token no válido de una contraseña rechazada.
 
 #### Scenario: Reenvío de la verificación
 - **WHEN** se solicita el reenvío para un correo
@@ -136,8 +144,16 @@ La aplicación SHALL poder reenviar la verificación del correo, solicitar la re
 - **THEN** se llama a `POST /auth/reset-password` con `{ token, newPassword }` y no se guarda ninguna sesión
 
 #### Scenario: Token de restablecimiento no válido
-- **WHEN** el gateway rechaza el token de restablecimiento
+- **WHEN** el gateway rechaza el token de restablecimiento, con el código `INVALID_TOKEN` o con los estados 401, 404 o 410
 - **THEN** el error lleva el mensaje "El enlace no es válido o ha caducado"
+
+#### Scenario: Contraseña de restablecimiento que incumple la política
+- **WHEN** el gateway responde 400 con el código `PASSWORD_POLICY_VIOLATION`
+- **THEN** el error lleva el mensaje con la regla de la contraseña y no el de enlace no válido
+
+#### Scenario: Otros datos no válidos al restablecer
+- **WHEN** el gateway responde 400 con el código `VALIDATION_ERROR`
+- **THEN** el error lleva el mensaje "Revisa los datos e inténtalo de nuevo" y no el de enlace no válido
 
 ### Requirement: Mensaje propio del inicio de sesión rechazado
 La aplicación SHALL distinguir un inicio de sesión rechazado de una sesión caducada.
