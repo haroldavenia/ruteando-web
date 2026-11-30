@@ -3,6 +3,7 @@
  * Unidades fijas de la plataforma (GET /units): g, cm³, cm, m, s.
  * El backend nunca convierte: se convierte para mostrar y antes de enviar.
  =========================================================*/
+/* global Intl */ // API estándar del navegador (D4); la config de ESLint para ES5 no la declara.
 (function () {
   'use strict';
 
