@@ -88,6 +88,8 @@
         size: options.size || apiConfig.pageSize
       });
       try {
+        // La ruta se valida antes que el orden: una ruta no textual o absoluta rechaza con INVALID_PATH.
+        url(path);
         params.sort = sortParam(resourceOf(path), options.sort);
       } catch (e) {
         return $q.reject(e);
@@ -95,10 +97,19 @@
       return request('GET', path, { params: params }).then(normalizePage);
     }
 
-    /** Recorre páginas hasta `max` elementos; `truncated` avisa si quedó información fuera. */
+    /** Entero >= 1 o, si el valor es negativo, cero, no numérico o infinito, el valor por defecto (decimal → truncado). */
+    function positiveInt(value, fallback) {
+      var n = Math.floor(Number(value));
+      return isFinite(n) && n >= 1 ? n : fallback;
+    }
+
+    /**
+     * Recorre páginas hasta `max` elementos; `truncated` avisa si quedó información fuera (elementos descartados,
+     * totalElements mayor que el tope o páginas sin leer). Un `max` no válido usa apiConfig.listAllMax.
+     */
     function listAll(path, options) {
       options = options || {};
-      var max = options.max || apiConfig.listAllMax;
+      var max = positiveInt(options.max, apiConfig.listAllMax);
       var size = options.pageSize || 100;
       var items = [];
 
@@ -106,8 +117,9 @@
         return page(path, { page: index, size: size, sort: options.sort, params: options.params }).then(function (result) {
           items = items.concat(result.items);
           if (items.length >= max) {
-            // truncated también si se descartan elementos leídos aunque totalElements no supere el tope.
-            return { items: items.slice(0, max), total: result.total, truncated: items.length > max || result.total > max };
+            // truncated también si se descartan elementos o quedan páginas aunque totalElements no supere el tope.
+            var truncated = items.length > max || result.total > max || index + 1 < result.totalPages;
+            return { items: items.slice(0, max), total: result.total, truncated: truncated };
           }
           if (index + 1 >= result.totalPages || result.items.length === 0) {
             return { items: items, total: result.total, truncated: false };
@@ -119,12 +131,15 @@
     }
 
     /**
-     * Ejecuta fn(id) para cada id con concurrencia limitada; nunca rechaza.
+     * Ejecuta fn(id) para cada id con concurrencia limitada; no rechaza por los fallos de fn (van a `failed`).
+     * Solo rechaza, con ApiError INVALID_ARGUMENT y sin llamar a fn, si `ids` no es un arreglo.
      * Una concurrencia no numérica o < 1 usa apiConfig.bulkConcurrency; una decimal se trunca.
      */
     function runBulk(ids, fn, options) {
-      var requested = Math.floor(Number(options && options.concurrency));
-      var concurrency = requested >= 1 ? requested : apiConfig.bulkConcurrency;
+      if (!Array.isArray(ids)) {
+        return $q.reject(ApiError.client('INVALID_ARGUMENT', 'ids debe ser un arreglo'));
+      }
+      var concurrency = positiveInt(options && options.concurrency, apiConfig.bulkConcurrency);
       var queue = ids.slice();
       var ok = [];
       var failed = [];

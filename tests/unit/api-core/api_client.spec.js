@@ -215,6 +215,60 @@ describe('ApiClient (FND-002)', function () {
     expect(result.truncated).toBe(true);
   });
 
+  it('[FND-002 CA-8] listAll marca truncated si corta antes de la última página aunque totalElements no supere el tope', function () {
+    // 3 páginas anunciadas, totalElements 195 (borrados concurrentes) y max 200: la página 2 queda sin leer.
+    var requested = [];
+    $httpBackend.whenGET(/\/api\/v1\/places\?page=\d&size=100/).respond(function (m, url) {
+      var n = Number(/page=(\d)/.exec(url)[1]);
+      requested.push(n);
+      var content = [];
+      for (var i = 0; i < 100; i++) { content.push({ id: n * 100 + i }); }
+      return [200, { content: content, totalElements: 195, totalPages: 3, page: n, size: 100 }];
+    });
+    var result;
+    ApiClient.listAll('/places', { max: 200 }).then(function (r) { result = r; });
+    $httpBackend.flush();
+    expect(requested).toEqual([0, 1]);
+    expect(result.items.length).toBe(200);
+    expect(result.total).toBe(195);
+    expect(result.truncated).toBe(true);
+  });
+
+  it('[FND-002 CA-8] listAll con max negativo, cero, no numérico o infinito usa el tope por defecto; un decimal se trunca', inject(function (apiConfig) {
+    var original = apiConfig.listAllMax;
+    apiConfig.listAllMax = 4;
+    try {
+      $httpBackend.whenGET('/api/v1/places?page=0&size=100').respond(200, {
+        content: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }, { id: 6 }], totalElements: 6, totalPages: 1, page: 0, size: 100
+      });
+      var seen = [];
+      [-5, '-1', 0, 'abc', NaN, null, Infinity].forEach(function (max) {
+        ApiClient.listAll('/places', { max: max }).then(function (r) { seen.push([String(max), r.items.length, r.truncated]); });
+      });
+      ApiClient.listAll('/places', { max: 2.7 }).then(function (r) { seen.push(['2.7', r.items.length, r.truncated]); });
+      $httpBackend.flush();
+      expect(seen).toEqual([
+        ['-5', 4, true], ['-1', 4, true], ['0', 4, true], ['abc', 4, true], ['NaN', 4, true], ['null', 4, true], ['Infinity', 4, true],
+        ['2.7', 2, true]
+      ]);
+    } finally {
+      apiConfig.listAllMax = original;
+    }
+  }));
+
+  it('[FND-002 CA-1] page() y listAll() con una ruta no textual o absoluta rechazan con ApiError INVALID_PATH (no TypeError) y no piden', function () {
+    var codes = [];
+    function collect(e) { codes.push(e instanceof ApiError ? e.code : String(e)); }
+    [null, undefined, 42, {}, 'http://hanoit:9000/places'].forEach(function (p) {
+      var promise;
+      expect(function () { promise = ApiClient.page(p, { sort: 'name' }); }).not.toThrow();
+      promise.catch(collect);
+    });
+    expect(function () { ApiClient.listAll(null).catch(collect); }).not.toThrow();
+    $rootScope.$digest();
+    expect(codes).toEqual(['INVALID_PATH', 'INVALID_PATH', 'INVALID_PATH', 'INVALID_PATH', 'INVALID_PATH', 'INVALID_PATH']);
+  });
+
   it('[FND-002 CA-9] runBulk informa éxitos y fallos y nunca supera la concurrencia', function () {
     var inFlight = 0;
     var maxInFlight = 0;
@@ -294,6 +348,20 @@ describe('ApiClient (FND-002)', function () {
     });
     expect(report.failed[0].error.message).toBe('local bug');
     expect(ApiError.fromResponse(0).code).toBe('NETWORK_ERROR');
+  });
+
+  it('[FND-002 CA-9] runBulk con ids que no son un arreglo rechaza con ApiError INVALID_ARGUMENT (no lanza) y no llama a fn', function () {
+    var calls = 0;
+    var codes = [];
+    [null, undefined, 'id1', 42, { length: 2 }].forEach(function (ids) {
+      var promise;
+      expect(function () { promise = ApiClient.runBulk(ids, function () { calls++; return $q.when(); }); }).not.toThrow();
+      promise.then(function () { codes.push('RESOLVED'); }, function (e) { codes.push(e instanceof ApiError ? [e.code, e.client] : String(e)); });
+    });
+    $rootScope.$digest();
+    expect(calls).toBe(0);
+    expect(codes.length).toBe(5);
+    codes.forEach(function (c) { expect(c).toEqual(['INVALID_ARGUMENT', true]); });
   });
 });
 
