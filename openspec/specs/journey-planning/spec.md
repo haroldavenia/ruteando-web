@@ -6,25 +6,25 @@ Permite planificar jornadas de reparto a partir de una configuración y de paque
 ## Requirements
 
 ### Requirement: Rutas y permisos de jornadas
-Las pantallas de jornadas SHALL estar bajo `/jornadas` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin`, `super_admin` o `agent`.
+Las pantallas de jornadas SHALL estar bajo `/journeys` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin`, `super_admin` o `agent`.
 
 #### Scenario: Rutas disponibles
-- **WHEN** un usuario con alguno de esos roles abre `/jornadas`, `/jornadas/nueva` o `/jornadas/:id`
+- **WHEN** un usuario con alguno de esos roles abre `/journeys`, `/journeys/new` o `/journeys/:id`
 - **THEN** ve el listado, el formulario de planificación o el detalle
 
 #### Scenario: Rol sin permiso
-- **WHEN** un usuario con rol `driver` abre una ruta de `/jornadas`
+- **WHEN** un usuario con rol `driver` abre una ruta de `/journeys`
 - **THEN** es llevado a `/sin-permiso`
 
 #### Scenario: Sin sesión
-- **WHEN** un usuario anónimo abre una ruta de `/jornadas`
-- **THEN** es llevado a `/acceso` con la ruta pedida como destino posterior
+- **WHEN** un usuario anónimo abre una ruta de `/journeys`
+- **THEN** es llevado a `/access` con la ruta pedida como destino posterior
 
 ### Requirement: Listado de jornadas
 El listado SHALL mostrar nombre, estado, configuración, número de servicios, número de vehículos y fecha de creación de cada jornada, paginado desde el servidor.
 
 #### Scenario: Columnas
-- **WHEN** el usuario abre `/jornadas`
+- **WHEN** el usuario abre `/journeys`
 - **THEN** ve el nombre, el estado con etiqueta en español ("Planificada", "Completada"...), el nombre de la configuración, los servicios y vehículos (vacíos si el gateway no los informa) y la fecha
 
 #### Scenario: Estado desconocido
@@ -56,11 +56,11 @@ La aplicación SHALL permitir planificar una jornada indicando un nombre, una co
 
 #### Scenario: Sin configuraciones
 - **WHEN** el tenant no tiene configuraciones
-- **THEN** el formulario lo explica y enlaza a `/configuraciones/nuevo`
+- **THEN** el formulario lo explica y enlaza a `/settings/new`
 
 #### Scenario: Sin paquetes
 - **WHEN** el tenant no tiene paquetes pendientes
-- **THEN** el formulario lo explica y enlaza a `/paquetes/nuevo`
+- **THEN** el formulario lo explica y enlaza a `/packages/new`
 
 ### Requirement: Selección de paquetes
 La aplicación SHALL permitir elegir los paquetes de la jornada en una tabla paginada que conserve la selección entre páginas.
@@ -108,7 +108,7 @@ La aplicación SHALL explicar por qué falla una planificación y SHALL permitir
 El detalle SHALL mostrar el resumen de la jornada, el mapa de sus rutas, sus rutas y paradas, un enlace al detalle de cada ruta y los paquetes que no se pudieron planificar.
 
 #### Scenario: Resumen
-- **WHEN** abre `/jornadas/:id`
+- **WHEN** abre `/journeys/:id`
 - **THEN** ve el nombre, el estado, la configuración, los totales de servicios, vehículos y zonas, y los tiempos mínimo, medio y máximo en formato de horas y minutos
 
 #### Scenario: Rutas
@@ -129,7 +129,7 @@ El detalle SHALL mostrar el resumen de la jornada, el mapa de sus rutas, sus rut
 
 #### Scenario: Abrir una ruta
 - **WHEN** pulsa «Ver ruta» en una ruta de la tabla
-- **THEN** va a `/jornadas/:id/rutas/:routeIndex` y el enlace nombra la ruta para lectores de pantalla
+- **THEN** va a `/journeys/:id/routes/:routeIndex` y el enlace nombra la ruta para lectores de pantalla
 
 #### Scenario: Paquetes no planificables
 - **WHEN** el gateway informa de paquetes que no entraron en ninguna ruta

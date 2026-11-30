@@ -6,25 +6,25 @@ Permite gestionar las zonas de la empresa (áreas geográficas con nombre, códi
 ## Requirements
 
 ### Requirement: Rutas y permisos de zonas
-Las pantallas de zonas SHALL estar bajo `/zonas` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin` o `super_admin`.
+Las pantallas de zonas SHALL estar bajo `/zones` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin` o `super_admin`.
 
 #### Scenario: Rutas disponibles
-- **WHEN** un administrador abre `/zonas`, `/zonas/nueva` o `/zonas/:id`
+- **WHEN** un administrador abre `/zones`, `/zones/new` o `/zones/:id`
 - **THEN** ve el listado, el formulario de alta o el de edición
 
 #### Scenario: Rol sin permiso
-- **WHEN** un usuario con rol `agent` o `driver` abre una ruta de `/zonas`
+- **WHEN** un usuario con rol `agent` o `driver` abre una ruta de `/zones`
 - **THEN** es llevado a `/sin-permiso`
 
 #### Scenario: Sin sesión
-- **WHEN** un usuario anónimo abre una ruta de `/zonas`
-- **THEN** es llevado a `/acceso` con la ruta pedida como destino posterior
+- **WHEN** un usuario anónimo abre una ruta de `/zones`
+- **THEN** es llevado a `/access` con la ruta pedida como destino posterior
 
 ### Requirement: Listado de zonas
 El listado SHALL mostrar color, nombre, código, número de vértices y estado de cada zona.
 
 #### Scenario: Columnas
-- **WHEN** el administrador abre `/zonas`
+- **WHEN** el administrador abre `/zones`
 - **THEN** ve una muestra del color de cada zona (o «Sin color»), su nombre, su código, el número de vértices del polígono y «Activa» o «Inactiva»
 
 #### Scenario: Sin zonas
@@ -59,7 +59,7 @@ La aplicación SHALL permitir crear y editar una zona con nombre, código y pol�
 - **THEN** se muestra «Ya existe una zona con ese código» y se conservan los datos escritos
 
 #### Scenario: Edición
-- **WHEN** abre `/zonas/:id` de una zona existente
+- **WHEN** abre `/zones/:id` de una zona existente
 - **THEN** el formulario se rellena y el polígono aparece dibujado y en la tabla de vértices
 
 #### Scenario: Zona inexistente

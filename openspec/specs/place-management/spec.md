@@ -6,25 +6,25 @@ Permite gestionar los lugares de la empresa (depósitos, almacenes, tiendas y of
 ## Requirements
 
 ### Requirement: Rutas y permisos de lugares
-Las pantallas de lugares SHALL estar bajo `/lugares` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin` o `super_admin`.
+Las pantallas de lugares SHALL estar bajo `/places` y SHALL ser accesibles solo con sesión iniciada y rol `tenant_admin` o `super_admin`.
 
 #### Scenario: Rutas disponibles
-- **WHEN** un administrador abre `/lugares`, `/lugares/nuevo` o `/lugares/:id`
+- **WHEN** un administrador abre `/places`, `/places/new` o `/places/:id`
 - **THEN** ve el listado, el formulario de alta o el de edición
 
 #### Scenario: Rol sin permiso
-- **WHEN** un usuario con rol `agent` o `driver` abre una ruta de `/lugares`
+- **WHEN** un usuario con rol `agent` o `driver` abre una ruta de `/places`
 - **THEN** es llevado a `/sin-permiso`
 
 #### Scenario: Sin sesión
-- **WHEN** un usuario anónimo abre una ruta de `/lugares`
-- **THEN** es llevado a `/acceso` con la ruta pedida como destino posterior
+- **WHEN** un usuario anónimo abre una ruta de `/places`
+- **THEN** es llevado a `/access` con la ruta pedida como destino posterior
 
 ### Requirement: Listado de lugares
 El listado SHALL mostrar nombre, tipo, dirección, teléfono y ubicación de cada lugar, paginado desde el servidor, con el tipo en español.
 
 #### Scenario: Columnas
-- **WHEN** el administrador abre `/lugares`
+- **WHEN** el administrador abre `/places`
 - **THEN** ve el nombre, el tipo con su etiqueta en español (por ejemplo "Depósito" para `depot`), la dirección, el teléfono y la latitud y longitud con cinco decimales
 
 #### Scenario: Sin lugares
@@ -51,7 +51,7 @@ La aplicación SHALL permitir crear y editar un lugar con nombre, tipo y ubicaci
 - **THEN** se muestra el error y no se envía nada
 
 #### Scenario: Edición
-- **WHEN** abre `/lugares/:id` de un lugar existente
+- **WHEN** abre `/places/:id` de un lugar existente
 - **THEN** el formulario se rellena con sus datos y el marcador aparece en su ubicación
 
 #### Scenario: Lugar inexistente

@@ -25,11 +25,11 @@ La página de inicio SHALL mostrar un acceso a cada área de la aplicación que 
 - **THEN** la página de inicio refleja el mismo cambio sin editarse aparte
 
 ### Requirement: Últimas jornadas
-La página de inicio SHALL mostrar las cinco jornadas más recientes a quienes pueden abrir `/jornadas`, con enlace a su detalle y otro al listado completo.
+La página de inicio SHALL mostrar las cinco jornadas más recientes a quienes pueden abrir `/journeys`, con enlace a su detalle y otro al listado completo.
 
 #### Scenario: Con jornadas
 - **WHEN** un agente o administrador abre `/` y el gateway devuelve jornadas
-- **THEN** ve, por jornada, el nombre, el estado en español y la fecha de creación en hora local, con un enlace a `/jornadas/:id`, y un enlace «Ver todas las jornadas»
+- **THEN** ve, por jornada, el nombre, el estado en español y la fecha de creación en hora local, con un enlace a `/journeys/:id`, y un enlace «Ver todas las jornadas»
 
 #### Scenario: Sin jornadas
 - **WHEN** el gateway no devuelve jornadas
@@ -44,7 +44,7 @@ La página de inicio SHALL mostrar las cinco jornadas más recientes a quienes p
 - **THEN** ve el mensaje del error con un botón «Reintentar» y los accesos siguen funcionando
 
 #### Scenario: Rol sin acceso a jornadas
-- **WHEN** quien abre `/` no puede abrir `/jornadas`
+- **WHEN** quien abre `/` no puede abrir `/journeys`
 - **THEN** no se pide ninguna jornada al gateway
 
 ### Requirement: Inicio accesible
@@ -70,7 +70,7 @@ La página de inicio SHALL presentar un saludo, los accesos como mosaicos con ic
 - **THEN** cada acceso se muestra como un mosaico con icono y nombre, que es un enlace operable con teclado y con indicador de foco visible
 
 #### Scenario: Últimas jornadas en tarjeta
-- **WHEN** el rol puede abrir `/jornadas`
+- **WHEN** el rol puede abrir `/journeys`
 - **THEN** las últimas jornadas se muestran en una tarjeta con la etiqueta de estado de cada una
 
 #### Scenario: Comportamiento intacto
@@ -94,4 +94,4 @@ Las jornadas de la página de inicio SHALL ordenarse de la más reciente a la m�
 
 #### Scenario: Enlace al listado completo
 - **WHEN** hay más jornadas de las que se muestran
-- **THEN** el enlace «Ver todas las jornadas» lleva a `/jornadas`, donde están todas
+- **THEN** el enlace «Ver todas las jornadas» lleva a `/journeys`, donde están todas
