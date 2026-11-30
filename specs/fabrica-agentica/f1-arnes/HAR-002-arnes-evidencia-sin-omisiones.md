@@ -75,6 +75,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 - Pregunta no bloqueante: ¿frecuencia del job de sondas? → Decisión propuesta: diario y manual.
 - **Nota diferida desde FND-002 (D13):** `npm audit` en CI sin `--omit=dev` y bloqueante. Hoy `.github/workflows/security.yml:60` usa `--omit=dev` y no bloquea, así que no audita `express` ni las dependencias legacy de `devDependencies` (revisión calidad-seguridad de FND-002, 2026-11-28, H-2).
 - **Nota diferida desde FND-002 (D13):** las skills de revisión (`validar-spec`, `revision-contendiente`, `revision-calidad-seguridad`) deben crear los scripts temporales en el directorio temporal del sistema, nunca en el repositorio (incidencia `.val-bearer.mjs` del validador en el ciclo 2 de FND-002, 2026-11-30).
+- **Nota diferida desde FND-002 (D13, D16):** `node tools/specs.mjs dod` debe aceptar el veredicto en negrita (`**PASS WITH GAPS**`) y validar los informes contra la plantilla `specs/_templates/informe-rol.md`. Hoy la expresión de `tools/specs.mjs` solo reconoce el texto plano, y el informe del validador de FND-002 (ciclo 2) dio «sin veredicto» (2026-11-30).
 
 ## 10. Trazabilidad (se completa al cerrar)
 

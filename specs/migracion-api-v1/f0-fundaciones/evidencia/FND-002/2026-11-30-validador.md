@@ -6,7 +6,7 @@
 - CI citada: `evidencia/FND-002/2026-11-30-ci-fd16ef28.md`. `git diff fd16ef28..HEAD --stat` devuelve solo ese archivo (1 archivo, +15), así que la CI corresponde al código de HEAD. **En ese registro, `test-and-coverage` y `e2e` figuran como `pending`, no como `pass`** (ver hallazgo N-1).
 
 ## Veredicto
-**PASS WITH GAPS**
+PASS WITH GAPS
 
 Estado de los hallazgos del ciclo 1:
 - Los de código y pruebas están **corregidos**. La única excepción es H-7 (4)-(5) de calidad-seguridad, que queda parcial.

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | En progreso |
+| Estado | En revisión |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | F0-02 · `API-CORE` |
 | Depende de | FND-001 |
@@ -241,3 +241,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-28 | **[D13]** Alcance: se autoriza la §9 de ACC-001, ACC-002 y HAR-002 solo para registrar notas diferidas: ACC-001 (obligatoria) sin sesión no se envía `Authorization: Bearer undefined` (contendiente H-2); ACC-002 texto propio para `PASSWORD_POLICY_VIOLATION` (contendiente H-1); HAR-002 `npm audit` en CI sin `--omit=dev` y bloqueante (calidad-seguridad H-2). | Hallazgos del ciclo 1 fuera de la §3 | Harold Avenia (2026-11-28) |
 | 2026-11-30 | **[D14]** `INVALID_PATH` e `INVALID_ARGUMENT` (errores locales del cliente) no tienen texto propio: FND-002 da el mecanismo (caen al texto por estado) y el texto específico lo añade la historia cuya pantalla lo muestre. | Hallazgo N-2 del validador, ciclo 2 | Harold Avenia (2026-11-30) |
 | 2026-11-30 | **[D15]** Cobertura de código legacy: `authResponseInterceptor.js` lo sustituye ACC-001 (L3); `server/legacy-satellizer.js` se retira en CIE-001; `server/server.js` es solo arranque (la lógica está en `server/app.js` y `server/proxy.js`, al 100 %); `master/gulpfile.js` queda excluido de `coverage:diff` por configuración. | H-7 (4)-(5) de calidad-seguridad (ciclo 1) y N-3 del validador / H-5 de calidad-seguridad (ciclo 2) | Harold Avenia (2026-11-30) |
+| 2026-11-30 | **[D16]** En `evidencia/FND-002/2026-11-30-validador.md`, bajo «## Veredicto», `**PASS WITH GAPS**` pasa a `PASS WITH GAPS`: solo cambia el formato, no el veredicto, para que `node tools/specs.mjs dod` lo lea. Que `dod` acepte la negrita queda como nota en HAR-002 §9. | `dod FND-002` daba «veredicto de validador: sin veredicto» | Harold Avenia (2026-11-30) |
