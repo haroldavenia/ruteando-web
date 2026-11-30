@@ -88,7 +88,7 @@ Twilio es quien genera, envía y comprueba el código. El número de teléfono s
 7. **HTTPS** delante del servidor, con `X-Forwarded-Proto: https` (activa HSTS). Prueba el acceso **a través del proxy real**, no solo contra el puerto de la aplicación.
 8. **Gateway**: `GATEWAY_MODE=real` con `GATEWAY_URL` y `GATEWAY_API_KEY`. Si usas el simulado en un servidor accesible desde fuera, define `MOCK_GATEWAY_PASSWORD` (si no, cualquiera entra con `demo1234`).
 9. **CSP**: empieza con `CSP_MODE=report-only`; pasa a `enforce` solo tras recorrer la aplicación sin violaciones.
-10. **Comprobación final**: con una sesión iniciada, `GET /gateway/mfa/status` debe mostrar `methods.sms.available: true` (y el de correo también). Activa un método con una persona real de cada país objetivo antes de exigirlo en **Seguridad**.
+10. **Comprobación final**: con una sesión iniciada, `GET /middleware/mfa/status` debe mostrar `methods.sms.available: true` (y el de correo también). Activa un método con una persona real de cada país objetivo antes de exigirlo en **Seguridad**.
 
 ## Inicio de sesión único (opcional)
 
@@ -140,7 +140,7 @@ Con `pnpm start` y «Continuar con Google» el proveedor simulado pide un correo
 | Variable | Obligatoria | Valor | Notas |
 |---|---|---|---|
 | `SESSION_SECRET` | **Sí** | `openssl rand -base64 32` (32 caracteres o más) | Firma la cookie de sesión. Sin ella el servidor **no arranca** (sale con código 1). Cambiarla cierra todas las sesiones. |
-| `SITE_URL` | **Sí** | `https://tu-dominio` (sin barra final) | Direcciones absolutas del manifiesto, `sitemap.xml`, `robots.txt` y datos estructurados. Sin ella, `http://localhost:3000`. |
+| `SITE_URL` | **Sí** en producción | `https://tu-dominio` (sin barra final) | Dirección pública. Da las direcciones absolutas del manifiesto, `sitemap.xml`, `robots.txt` y datos estructurados, y decide si el servidor se considera público (el modo `mock` lo exige). El servidor **arranca** sin ella, pero usa `http://localhost:3000` y todo eso queda mal. `NEXT_PUBLIC_SITE_URL` es un alias que se admite si `SITE_URL` no está. |
 | `GATEWAY_MODE` | **Sí** | `real` (por defecto) o `mock` | `mock` usa el gateway simulado (datos ficticios, se pierden al reiniciar). Cualquier otro valor impide arrancar. |
 | `GATEWAY_URL`, `GATEWAY_API_KEY` | Con `real` | Dirección base y clave del HanoIT Gateway | La clave es un **secreto**: solo en la plataforma, nunca en git ni en el navegador. |
 | `GATEWAY_TIMEOUT_MS` | No | `30000` | Súbelo si planificar jornadas agota el tiempo. |
@@ -154,8 +154,34 @@ Con `pnpm start` y «Continuar con Google» el proveedor simulado pide un correo
 | `TRUSTED_PROXY_HOPS` | No | `1` (por defecto) | Proxys de confianza delante, para la IP del cliente (límites de intentos). `0` = no confiar en `X-Forwarded-For`. |
 | `COOKIE_SECURE` | No | vacío | Las cookies son `Secure` en producción; solo se pone `false` en local con `http://`. |
 | `PORT`, `HOSTNAME` | No | `3000`, `0.0.0.0` | La imagen de Docker ya los fija; Render define `PORT` solo. |
+| `NODE_ENV` | No | `production` | La imagen de Docker y `next start` (`pnpm start`) ya lo fijan. Solo en producción se validan `SESSION_SECRET`, `GATEWAY_MODE` y el modo `mock`, y las cookies son `Secure`. |
+| `ALLOW_LOGIN_WITHOUT_MFA` | No | vacío | `true` deja entrar sin segundo factor cuando falta `MFA_SECRET_KEY`. Solo para pruebas: no lo definas si el 2FA debe cumplirse. |
 
 **Nunca en un despliegue**: `SSO_ALLOW_INSECURE=true` (el servidor no arranca: desactiva la defensa contra SSRF), `SSO_GOOGLE_ISSUER` (proveedor simulado) ni `ALLOW_LOGIN_WITHOUT_MFA=true` si el 2FA debe cumplirse. Los secretos (`SESSION_SECRET`, `GATEWAY_API_KEY`, `MFA_SECRET_KEY`, `SMTP_PASS`, `TWILIO_AUTH_TOKEN`, `SSO_*_SECRET`) solo viven en la plataforma.
+
+**Solo desarrollo** (no las definas en un servidor): `MOCK_GATEWAY_HOST`, `MOCK_GATEWAY_LATENCY_MS` y `MOCK_GATEWAY_PORT` (gateway simulado), `MOCK_IDP_PORT` (proveedor OIDC simulado), `SSO_ALLOW_INSECURE`, `SSO_GOOGLE_ISSUER` y `SSO_GITHUB_BASE` (SSO contra proveedores simulados).
+
+### De dónde sale cada valor
+
+Para quien despliega (TI): qué variable pide cada dato, quién lo da y cómo conseguirlo. Las que solo se necesitan si se activa una función (2FA, SMS, SSO) se pueden dejar vacías.
+
+| Variable(s) | Quién lo da | Cómo se obtiene |
+|---|---|---|
+| `SESSION_SECRET` | Lo genera TI; no lo da nadie | `openssl rand -base64 32`. Guárdalo en el gestor de secretos de la plataforma. Cambiarlo cierra todas las sesiones. |
+| `MFA_SECRET_KEY` | Lo genera TI | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Guárdala aparte además de en la plataforma: si se pierde o cambia, los TOTP activados dejan de valer. |
+| `SITE_URL`, `SSO_REDIRECT_BASE_URL` | El dominio público que TI asigna (DNS) | La dirección final con `https://` y sin barra final, igual en las dos (`https://ruteando.ejemplo.com`). |
+| `GATEWAY_URL`, `GATEWAY_API_KEY` | El equipo que administra el HanoIT Gateway | Pedirles, para ese entorno, la dirección base (sin `/api/v1` ni barra final: la aplicación añade `/api/v1`) y la clave de API (se envía como `X-Api-Key`). Es un secreto y es distinta por entorno. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | El proveedor de correo (Amazon SES, SendGrid, Mailgun, Google Workspace, un servidor propio…) | En el panel del proveedor, sección SMTP: servidor, puerto (587 con `SMTP_SECURE=false`, 465 con `true`), usuario y contraseña SMTP. |
+| `SMTP_FROM` | TI, sobre un dominio propio | Un remitente de un dominio que controlen y tenga SPF y DKIM configurados en el proveedor (por ejemplo `Ruteando <no-reply@ejemplo.com>`). |
+| `SMS_PROVIDER`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | La cuenta de Twilio de la empresa | `twilio` y los tres datos de la consola de Twilio; paso a paso en [Configurar Twilio](#configurar-twilio-sms-real). |
+| `SSO_GOOGLE_CLIENT_ID`, `SSO_GOOGLE_CLIENT_SECRET` | Google Cloud Console | APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth → **Aplicación web**. URI de redireccionamiento autorizado: `<SITE_URL>/gateway/sso/google/callback`. |
+| `SSO_GITHUB_CLIENT_ID`, `SSO_GITHUB_CLIENT_SECRET` | GitHub | Settings → Developer settings → OAuth Apps → New OAuth App. *Authorization callback URL*: `<SITE_URL>/gateway/sso/github/callback`. El secreto se genera en la misma pantalla (Generate a new client secret). |
+| `SSO_APPLE_CLIENT_ID`, `SSO_APPLE_TEAM_ID`, `SSO_APPLE_KEY_ID`, `SSO_APPLE_PRIVATE_KEY` | Apple Developer | *Services ID* de «Sign in with Apple» con la dirección de regreso `<SITE_URL>/gateway/sso/apple/callback` (es el `CLIENT_ID`); *Team ID* en Membership; una *Key* con «Sign in with Apple» da el `KEY_ID` y un archivo `.p8` (la `PRIVATE_KEY`, en una sola línea con `\n`). |
+| `SSO_ENABLED_PROVIDERS` | Decisión del negocio | Lista separada por comas de los proveedores que se ofrecen: `google`, `github`, `apple`, `enterprise`. |
+| `MFA_DB_PATH`, `SSO_DB_PATH` | TI | Una ruta dentro de un volumen persistente (`/data/…` en Docker, `/var/data/…` en un disco de Render). |
+| `TRUSTED_PROXY_HOPS` | La topología de red | Cuántos proxys hay delante de la aplicación: `1` con uno solo (Render, nginx, Caddy, Traefik de Coolify), `2` si además hay Cloudflare u otro CDN. |
+| `CSP_MODE` | Decisión de seguridad | `report-only` al principio; `enforce` cuando no haya violaciones. |
+| `MOCK_GATEWAY_PASSWORD` | Se inventa | Solo con `GATEWAY_MODE=mock`: una contraseña propia y larga. |
 
 ### Render (Node, sin Docker)
 
@@ -183,14 +209,110 @@ docker build -f next-ruteando/Dockerfile -t ruteando-next .          # desde la 
 docker run -d --name ruteando -p 3000:3000 -v ruteando-data:/data --env-file next-ruteando/.env.local ruteando-next
 ```
 
-El contenedor corre sin root, trae su propio `HEALTHCHECK` (`/healthCheck`) y guarda las bases SQLite del 2FA y del SSO en el volumen `/data` (`MFA_DB_PATH` y `SSO_DB_PATH` ya apuntan allí): **sin volumen se pierden al recrearlo**. Con `GATEWAY_MODE=mock` el contenedor levanta además el gateway simulado en `127.0.0.1` (`MOCK_GATEWAY_PASSWORD` es obligatoria con un `SITE_URL` público). En Coolify u otro orquestador: construir con ese `Dockerfile` (contexto = raíz), puerto 3000, volumen en `/data`, las variables de la tabla y el *health check* en `/healthCheck`.
+El contenedor corre sin root, trae su propio `HEALTHCHECK` (`/healthCheck`) y guarda las bases SQLite del 2FA y del SSO en el volumen `/data` (`MFA_DB_PATH` y `SSO_DB_PATH` ya apuntan allí): **sin volumen se pierden al recrearlo**. Con `GATEWAY_MODE=mock` el contenedor levanta además el gateway simulado en `127.0.0.1` (`MOCK_GATEWAY_PASSWORD` es obligatoria con un `SITE_URL` público). En un VPS o en Coolify, ver las dos secciones siguientes.
+
+### VPS (Docker detrás de un proxy inverso)
+
+Un servidor Linux propio con Docker, un dominio y HTTPS. Una sola instancia del contenedor.
+
+1. **Preparar el servidor**: Docker instalado, un registro DNS `A` del dominio apuntando al VPS y el cortafuegos abierto solo en 80 y 443 (el 3000 no debe ser accesible desde fuera).
+2. **Variables**: un archivo fuera del repositorio, por ejemplo `/etc/ruteando/ruteando.env`, con permisos `600` y formato `CLAVE=valor` (sin comillas, un valor por línea). Mínimo:
+   ```
+   SESSION_SECRET=...
+   SITE_URL=https://ruteando.ejemplo.com
+   GATEWAY_MODE=real
+   GATEWAY_URL=...
+   GATEWAY_API_KEY=...
+   MFA_SECRET_KEY=...
+   TRUSTED_PROXY_HOPS=1
+   ```
+   Añade `SMTP_*`, `TWILIO_*` y `SSO_*` según lo que se active (de dónde sale cada valor: [tabla de arriba](#de-dónde-sale-cada-valor)).
+3. **Construir y arrancar**:
+   ```
+   git clone <repositorio> ruteando-web && cd ruteando-web
+   docker build -f next-ruteando/Dockerfile -t ruteando-next .
+   docker run -d --name ruteando --restart unless-stopped -p 127.0.0.1:3000:3000 \
+     -v ruteando-data:/data --env-file /etc/ruteando/ruteando.env ruteando-next
+   ```
+   `127.0.0.1:3000` deja el puerto solo para el proxy local. El volumen `ruteando-data` guarda las bases del 2FA y del SSO.
+4. **Proxy inverso con HTTPS** (la aplicación no habla HTTPS por sí sola). Con **Caddy** (certificado automático) basta:
+   ```
+   ruteando.ejemplo.com {
+       request_body {
+           max_size 10MB
+       }
+       reverse_proxy 127.0.0.1:3000
+   }
+   ```
+   Con **nginx** (certificado con certbot):
+   ```
+   server {
+       listen 443 ssl;
+       server_name ruteando.ejemplo.com;
+       client_max_body_size 10m;      # el valor por defecto (1 MB) rechazaría importaciones; la aplicación admite hasta 10 MB
+       location / {
+           proxy_pass http://127.0.0.1:3000;
+           proxy_set_header Host $host;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
+   El proxy debe conservar `Host` y `Origin` (la protección CSRF los compara) y enviar `X-Forwarded-Proto: https` (activa HSTS) y `X-Forwarded-For` (límites de intentos por IP). `TRUSTED_PROXY_HOPS` es el número de proxys delante.
+5. **Actualizar**: `git pull`, repetir el `docker build`, `docker rm -f ruteando` y el `docker run` del paso 3. El volumen se conserva.
+6. **Copia de seguridad**: `docker run --rm -v ruteando-data:/data -v "$PWD":/backup alpine tar czf /backup/ruteando-data.tgz -C /data .` Contiene teléfonos y secretos TOTP cifrados: trátala como dato personal y guarda `MFA_SECRET_KEY` por separado.
+7. **Comprobar**: [Antes de dar el sitio por bueno](#antes-de-dar-el-sitio-por-bueno), siempre a través del proxy.
+
+**Sin Docker** (Node en el propio VPS): instala Node (`engines`) y pnpm, y ejecuta `pnpm install --frozen-lockfile && pnpm run build`. Para dejarlo como servicio, una unidad de systemd:
+
+```
+# /etc/systemd/system/ruteando.service
+[Unit]
+Description=ruteando-web
+After=network.target
+
+[Service]
+User=ruteando
+WorkingDirectory=/opt/ruteando-web
+EnvironmentFile=/etc/ruteando/ruteando.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node scripts/start.mjs
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+En ese archivo de variables define también `MFA_DB_PATH=/var/lib/ruteando/mfa.sqlite` y `SSO_DB_PATH=/var/lib/ruteando/sso.sqlite` (rutas absolutas, de un directorio del usuario del servicio con copia de seguridad). El proxy es el mismo. Cierra el puerto 3000 en el cortafuegos.
+
+### Coolify
+
+Coolify (v4) construye la imagen con el `Dockerfile` del repositorio y pone delante su proxy (Traefik) con HTTPS. Los nombres exactos de los menús pueden variar según la versión.
+
+1. **Recurso nuevo**: Project → *New Resource* → el repositorio (por GitHub App, o público/privado) → *Build Pack*: **Dockerfile**.
+2. **Ajustes de la aplicación**:
+
+   | Ajuste | Valor |
+   |---|---|
+   | Branch | `main` |
+   | Base Directory | `/` (la raíz: el `pnpm-lock.yaml` es único para todo el workspace) |
+   | Dockerfile Location | `/next-ruteando/Dockerfile` |
+   | Ports Exposes | `3000` |
+   | Domains | `https://ruteando.ejemplo.com` (Coolify pide el certificado y lo renueva) |
+   | Health Check | activado, `GET`, ruta `/healthCheck`, puerto `3000`, respuesta `200` |
+
+3. **Variables** (*Environment Variables*): las de la [tabla de variables](#variables-2) (de dónde sale cada valor: [tabla de arriba](#de-dónde-sale-cada-valor)). Mínimo: `SESSION_SECRET`, `SITE_URL`, `GATEWAY_MODE`, `GATEWAY_URL`, `GATEWAY_API_KEY`, `MFA_SECRET_KEY` y `TRUSTED_PROXY_HOPS=1`. Las variables solo se necesitan en ejecución: desmarca *Available at Buildtime* en los secretos, para que no queden en los registros ni en los argumentos de la construcción. `PORT`, `HOSTNAME`, `MFA_DB_PATH` y `SSO_DB_PATH` ya los fija la imagen.
+4. **Almacenamiento persistente** (*Persistent Storage*): un volumen con destino `/data`. Sin él, las bases del 2FA y del SSO se pierden en cada despliegue y todo el mundo tiene que volver a activar sus métodos.
+5. **Una sola instancia**: no escales a varias réplicas (los retos del 2FA y los flujos del SSO viven en memoria).
+6. **Proxy**: el Traefik de Coolify ya conserva `Host` y `Origin` y envía `X-Forwarded-Proto` y `X-Forwarded-For`, así que `TRUSTED_PROXY_HOPS=1`. Si pones un CDN delante (Cloudflare), sube a `2`.
+7. **Desplegar** (*Deploy*) y seguir [Antes de dar el sitio por bueno](#antes-de-dar-el-sitio-por-bueno). Si los despliegues automáticos por commit no se disparan, lánzalo a mano.
 
 ### Antes de dar el sitio por bueno
 
 1. `curl -i https://<dominio>/healthCheck` → `200` con `{"status":"ok"}` (y no pide sesión).
 2. `curl -i https://<dominio>/robots.txt` y `/sitemap.xml` muestran el dominio de `SITE_URL`, no `localhost`.
 3. En el registro del arranque no aparece «Configuración no válida» (si falta `SESSION_SECRET` o `GATEWAY_MODE` es inválido, el servidor sale con código 1 y lo dice).
-4. Entrar con una persona real: el acceso pide el segundo factor (si `MFA_SECRET_KEY` está definida) y, con una sesión, `GET /gateway/mfa/status` muestra los métodos disponibles (correo y SMS en `available: true` si están configurados).
+4. Entrar con una persona real: el acceso pide el segundo factor (si `MFA_SECRET_KEY` está definida) y, con una sesión, `GET /middleware/mfa/status` muestra los métodos disponibles (correo y SMS en `available: true` si están configurados).
 5. Una pantalla con mapa (Lugares o Zonas) carga las teselas y la consola del navegador no muestra violaciones de la CSP (con `CSP_MODE=report-only` solo se anotan).
 6. Todo detrás del proxy real y por HTTPS: el service worker de la PWA solo se registra con HTTPS y las cookies de sesión son `Secure`.
 

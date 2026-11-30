@@ -59,6 +59,16 @@ services:
         sync: false
       - key: TWILIO_VERIFY_SERVICE_SID
         sync: false
+      # --- Inicio de sesión único (SSO). Apagado sin SSO_ENABLED_PROVIDERS, SSO_REDIRECT_BASE_URL y MFA_SECRET_KEY.
+      #     De dónde sale cada valor: README, «Despliegue» → «De dónde sale cada valor».
+      # - key: SSO_ENABLED_PROVIDERS # google, github, apple, enterprise (separados por comas)
+      #   value: google
+      # - key: SSO_REDIRECT_BASE_URL # igual que SITE_URL
+      #   sync: false
+      # - key: SSO_GOOGLE_CLIENT_ID
+      #   sync: false
+      # - key: SSO_GOOGLE_CLIENT_SECRET
+      #   sync: false
       # --- Seguridad y red
       - key: CSP_MODE # report-only (por defecto) o enforce
         value: report-only
