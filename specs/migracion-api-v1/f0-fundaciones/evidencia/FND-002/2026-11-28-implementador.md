@@ -220,3 +220,89 @@ Salidas completas (fuera del repo): `C:\Users\harol\.gemini\antigravity\brain\c7
 ### Tabla de hallazgos y commits
 - Actualicé la tabla de hallazgos: Con H-4 X-Forwarded-For, Val 4 y una fila nueva para la forma del upload. También actualicé las Decisiones 1, 7 y 9, la fila de `tests/mock-api/server.mjs` en «Archivos modificados» y la línea de pendientes de «Limitaciones».
 - La división en commits no cambia. `server/proxy.js` y `tests/server/proxy.test.mjs` siguen en el commit 1 (o en el 1+2+3 recomendado), y `tests/mock-api/server.mjs` en el commit 3. La prueba nueva del upload está en `tests/server/proxy.test.mjs` y depende del mock, lo que refuerza la recomendación de confirmar 1+2+3 juntos.
+
+## Correcciones de cierre (2026-11-30)
+Encargo del orquestador tras el ciclo 2 de revisión, con las decisiones de Harold Avenia del 2026-11-30. Rama `feat/80-api-core`, base `angularjs-main`. Partí de HEAD `c6531880` y dejé los cambios **sin confirmar**. No usé `BypassSandbox` y no toqué los archivos ya preparados en el índice: la spec FND-002, HAR-002 y los informes `2026-11-30-*.md`. Todos los archivos tocados están en la §3. No cambié ningún CA. D11–D15 quedan fuera de alcance.
+
+### Hallazgo → corrección → prueba
+| Hallazgo | Corrección (archivo:línea) | Prueba | Rojo | Verde |
+| --- | --- | --- | --- | --- |
+| Con H-1 (Media): 5 timers reales de 60 000 ms sin limpiar retienen `node --test` | `tests/server/proxy.test.mjs:453-454` y `:508`: `t.mock.timers.enable({ apis: ['setTimeout'] })` en `[FND-002 CA-2] X-Forwarded-For …` y `[FND-002 CA-3] no reenvía transfer-encoding …`. `t.mock` se restaura al acabar cada prueba y descarta los timers simulados. Las aserciones no cambian. | Las mismas dos pruebas. Medido con el tiempo de ejecución y con `process.getActiveResourcesInfo()` (sonda temporal) | `robustez del proxy`: 10/10 en **60,5 s**. La sonda a 1 s ve **5 `Timeout`** activos. `test:server` (en proceso): 30/30 en **62 s** | `robustez del proxy`: 11/11 en **0,5 s**. El proceso sale antes de la sonda de 1 s y al salir hay **0 `Timeout`**. `test:server` (en proceso): 31/31 en **2,1 s** |
+| Con H-3 (1), C-S H-2: `page(null)` rechazaba con `TypeError` | `master/js/modules/services/api_client.js:92`: `page()` valida la ruta con `url(path)` antes de calcular el recurso del `sort`. Una ruta no textual o absoluta rechaza con `ApiError` `INVALID_PATH`, también si se pasa `sort`. | `tests/unit/api-core/api_client.spec.js:259` `[FND-002 CA-1] page() y listAll() con una ruta no textual o absoluta rechazan con ApiError INVALID_PATH (no TypeError) y no piden` | `Expected $[0] = 'TypeError: Cannot read properties of null (reading 'replace')' to equal 'INVALID_PATH'.` | ✔ |
+| Con H-3 (2): `listAll` con `max: -5` devolvía 1 elemento | `api_client.js:100-104` (`positiveInt`) y `:112`. **Decisión:** un `max` negativo, cero, no numérico o infinito usa `apiConfig.listAllMax`, y un decimal se trunca. Es el mismo criterio que ya seguía `runBulk` con `concurrency` y que sigue `server/proxy.js` con los timeouts: valor por defecto, no rechazo. `runBulk` reutiliza `positiveInt` (`:142`); el único efecto nuevo es que `concurrency: Infinity` también pasa a usar el valor por defecto. | `api_client.spec.js:237` `[FND-002 CA-8] listAll con max negativo, cero, no numérico o infinito usa el tope por defecto; un decimal se trunca` | `Expected $[0][1] = 1 to equal 4.` | ✔ |
+| C-S H-3: `truncated: false` aunque quedaran páginas sin leer | `api_client.js:121`: `truncated = items.length > max \|\| result.total > max \|\| index + 1 < result.totalPages` | `api_client.spec.js:218` `[FND-002 CA-8] listAll marca truncated si corta antes de la última página aunque totalElements no supere el tope` (3 páginas, `totalElements` 195, `max` 200; solo se piden las páginas 0 y 1) | `Expected false to be true.` | ✔ |
+| Con H-3 (3), C-S H-4, Val N-4: `runBulk(null)` lanzaba un `TypeError` síncrono | `api_client.js:139-141`: si `ids` no es un arreglo, rechaza con `ApiError.client('INVALID_ARGUMENT', …)` (igual que `batchDelete`), sin lanzar y sin llamar a `fn`. JSDoc actualizado (`:134-137`). | `api_client.spec.js:353` `[FND-002 CA-9] runBulk con ids que no son un arreglo rechaza con ApiError INVALID_ARGUMENT (no lanza) y no llama a fn` (`null`, `undefined`, `'id1'`, `42`, `{length:2}`) | `Expected function not to throw, but it threw TypeError: Cannot read properties of null (reading 'slice').` | ✔ |
+| Con H-4 (b): `res.req.headers` daba 500 al probar sin socket | `tests/mock-api/server.mjs:114,118`: `batchDelete(req, res, …)` lee `req.headers['x-mock-conflict-ids']`, y la llamada de `:101` pasa `req` | `tests/server/proxy.test.mjs:485` `[FND-002 CA-17] mock-api: batch-delete lee x-mock-conflict-ids de la petición (sin socket) y una subruta extra responde 404` | `not ok 8 … expected: 200 actual: 500` | ✔ |
+| Con H-4 (a): `POST /places/batch-delete/extra` llegaba a `batchDelete` | `tests/mock-api/server.mjs:101`: se exige `rest.length === 0`, así que la subruta extra sigue al 404 de «Sin fixture» | La misma prueba (`…/batch-delete/extra` y `…/batch-delete/a/b`) | Con solo la parte (b) corregida: `not ok 8 … expected: 404 actual: 200` | ✔ `ok 8`; 11/11 |
+
+### Comandos (literal, salida resumida)
+```
+# Con H-1: tiempo y temporizadores (sonda temporal probe-timers.mjs, fuera del repo)
+node --test --test-name-pattern="robustez del proxy" tests/server/proxy.test.mjs        (HEAD)  -> exit 0, 61,6 s
+node --test --test-isolation=none --import file:///<tmp>/probe-timers.mjs --test-reporter=tap --test-name-pattern="robustez del proxy" tests/server/proxy.test.mjs
+   antes:   tests 10, pass 10, duration_ms 60363; total 60,5 s; [sonda 1s] Timeout activos: 5; [sonda exit] Timeout activos: 0
+   después: tests 11, pass 11, duration_ms 343;   total 0,5 s;  sin sonda de 1 s (el proceso ya salió); [sonda exit] Timeout activos: 0
+node --test --test-name-pattern="robustez del proxy" tests/server/proxy.test.mjs        (después) -> exit 0, 0,7 s
+
+# test:server (= node --test "tests/server/*.test.mjs") antes y después
+#   con sockets nativos (en el sandbox: 15 fallan por 'fetch failed' / EACCES, igual antes y después)
+antes  (copia de HEAD con git archive en <tmp>/head):  tests 30, pass 15, fail 15, 61,1 s (duration_ms 60854)
+después (árbol de trabajo):                             tests 31, pass 16, fail 15, 1,1 s  (duration_ms 846)
+#   con transporte en memoria (NODE_OPTIONS=--import=file:///<tmp>/inproc-net.mjs), sin puertos
+antes  (HEAD):    tests 30, pass 30, fail 0, 62 s  (duration_ms 61806)
+después (árbol):  tests 31, pass 31, fail 0, 2,1 s (duration_ms 1934)
+
+# coverage:server en proceso (mismos --test-coverage-include que package.json, más el mock)
+node --test --test-timeout=8000 --experimental-test-coverage --test-coverage-include="server/app.js" --test-coverage-include="server/proxy.js" --test-coverage-include="tests/mock-api/server.mjs" "tests/server/*.test.mjs"
+   -> 31/31; app.js 100 % líneas / 95,45 % ramas; proxy.js 100 % / 91,43 %; mock server.mjs 92,31 % (líneas cambiadas 101, 114, 118 cubiertas)
+
+# Karma en proceso (utilidad temporal karma-node.cjs, fuera del repo; ver «No verificado»)
+node <tmp>/karma-node.cjs . unit "[FND-002 " api-core   (línea base, antes de las pruebas nuevas) -> 36 SUCCESS, 0 FAILED
+node <tmp>/karma-node.cjs . unit "[FND-002 " api-core   (pruebas nuevas, código de HEAD)          -> 40: 36 SUCCESS, 4 FAILED  [rojo]
+node <tmp>/karma-node.cjs . unit "[FND-002 " api-core   (con las correcciones)                    -> 40: 40 SUCCESS, 0 FAILED  [verde]
+node <tmp>/karma-node.cjs . unit                         -> 67: 57 SUCCESS, 10 FAILED (las 10 son FND-005 rw-*, que necesitan un DOM real; no tocan FND-002; igual que en el ciclo 2)
+node <tmp>/karma-node.cjs . integration                  -> 17 SUCCESS, 0 FAILED
+
+# Cobertura de diff de api_client.js (lcov de la ejecución anterior con --experimental-test-coverage)
+node <tmp>/diff-coverage-worktree.mjs --lcov <tmp>/unit.lcov --base angularjs-main --include "master/js/modules/services/api_client\.js$"
+   -> 100 % (62/62 líneas) PASA            [api_client.js: 100 % líneas / 99,14 % ramas]
+node <tmp>/diff-coverage-worktree.mjs --lcov <tmp>/unit.lcov --base HEAD --include "master/js/modules/services/api_client\.js$"
+   -> 100 % (22/22 líneas) PASA            (solo lo de este encargo)
+   (diff-coverage-worktree.mjs = main() de tools/diff-coverage.mjs con `git diff <base>` del árbol en lugar de `<base>...HEAD`, porque no hay commits)
+
+npm test                                                 -> tests 62, pass 62, fail 0 (3,1 s)
+node <npx-cache>/eslint/bin/eslint.js (v10.15.0) -f json -o .tmp/eslint.json master/js/modules/services/api_client.js tests/unit/api-core/api_client.spec.js tests/server/proxy.test.mjs tests/mock-api/server.mjs -> exit 0 (0 problemas)
+node tools/lint-diff.mjs --report .tmp/eslint.json --base angularjs-main -> 0 problema(s) en líneas cambiadas
+node tools/specs.mjs legacy-scan --id FND-002            -> Total 0; bloqueantes 0
+node tools/specs.mjs lint FND-002                        -> PASS
+node tools/validate-harness.mjs .                        -> ✔ Configuración de Antigravity válida
+```
+Salidas completas (fuera del repo): `%TEMP%\fnd002-cierre\{antes-robustez,rojo-mock,rojo-mock-subruta,verde-robustez,antes-test-server,despues-test-server,inproc-antes-test-server,inproc-test-server,rojo-unit,verde-unit,verde-unit-todo,verde-integration,cov-unit,cov-server,npm-test}.txt`.
+
+### No verificado
+- **Utilidades temporales** (en `%TEMP%\fnd002-cierre`, fuera del repo y sin proponerlas para commit). Las rehíce porque las del ciclo 2 estaban en otra conversación:
+  - `karma-node.cjs`: angular 1.3.15, angular-mocks 1.3.15 y jasmine-core 4.6.1 de `node_modules`, con un DOM mínimo.
+  - `inproc-net.mjs`: `listen` y `connect` en memoria con `duplexPair`.
+  - `probe-timers.mjs`: la sonda de recursos activos.
+  - `diff-coverage-worktree.mjs`: la cobertura de diff sobre el árbol de trabajo.
+- Hay que ejecutar fuera del sandbox o en la CI:
+  - `npm run test:unit -- --spec FND-002`, `npm run test:integration` y `npm run coverage:unit`. Necesitan ChromeHeadless, que no arranca en el sandbox.
+  - `npm run test:server` y `npm run coverage:server` con sockets reales. Se espera que terminen en pocos segundos, no en unos 60.
+  - Después de los commits: `npm run coverage:merge && node tools/diff-coverage.mjs --lcov coverage/lcov.info --base angularjs-main`.
+- `npm run test:e2e -- --grep FND-002` no aplica, porque no toqué vistas ni el E2E.
+
+### División en commits propuesta (cada commit deja sus pruebas en verde)
+1. `test(FND-002): las pruebas de robustez del proxy no dejan timers reales colgados (#80)`
+   - Archivo: `tests/server/proxy.test.mjs`, solo los hunks `@@ +453,2` y `@@ +508`.
+   - Hace falta `git add -p`, porque en el mismo archivo está la prueba del commit 2.
+   - Cuerpo: `Spec: FND-002` / `Refs: #80`.
+2. `fix(FND-002): mock-api lee las cabeceras de req y responde 404 a subrutas de batch-delete (#80)`
+   - Archivos: `tests/mock-api/server.mjs` y el resto de `tests/server/proxy.test.mjs` (la prueba `[FND-002 CA-17] mock-api: batch-delete …`).
+   - Cuerpo: `Spec: FND-002` / `Refs: #80`.
+   - Si no se quiere usar `add -p`, se pueden unir 1 y 2 en un solo commit `fix(FND-002): pruebas de servidor sin timers colgados y mock-api de batch-delete sin falsos positivos (#80)`.
+3. `fix(FND-002): ApiClient rechaza con ApiError rutas e ids no válidos y valida max en listAll (#80)`
+   - Archivos: `master/js/modules/services/api_client.js` y `tests/unit/api-core/api_client.spec.js`.
+   - Cuerpo: `Spec: FND-002` / `Refs: #80`.
+4. `docs(FND-002): informe del implementador, correcciones de cierre (#80)`
+   - Archivo: `specs/migracion-api-v1/f0-fundaciones/evidencia/FND-002/2026-11-28-implementador.md`.
+   - Cuerpo: `Spec: FND-002` / `Refs: #80`.
