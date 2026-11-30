@@ -1,7 +1,6 @@
 # ADR-0004: `ApiClient` único, servicios por entidad y sesión JWT
 
-- Estado: Propuesto (FND-002 implementa la capa API; ACC-001 la sesión)
-- Fecha: 2026-11-17 (actualizado 2026-11-20)
+- Estado: **Aceptado** — 2026-11-30, Harold Avenia (capa API implementada en FND-002, PR #81; la sesión la implementa ACC-001).
 
 ## Decisión
 1. `ApiClient` (`master/js/modules/services/api_client.js`) sobre `$http`, base `apiConfig.baseUrl = '/api/v1'`: resuelve con el cuerpo (201/202/204 sin cuerpo → `null`) y rechaza con `ApiError {status, code, message, details, path, retryAfter}`. `page()` normaliza `{content,totalElements,totalPages,page|number,size}` → `{items,total,page,size,totalPages}` y valida `sort` contra la lista blanca del contrato antes de enviar. `listAll()` con tope y `truncated`; `runBulk()` con concurrencia 4 e informe de éxitos/fallos (sustituye los `DELETE ?ids=`).
