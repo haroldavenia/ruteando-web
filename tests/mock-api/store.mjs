@@ -52,6 +52,9 @@ export function createStore(fixtures) {
   return {
     list: collection,
     page(name, page = 0, size = 20, q = '') {
+      // Límites del mock (el contrato no documenta el caso): page < 0 o no numérica → 0; size < 1 o no numérico → 20.
+      page = Number.isFinite(page) && page > 0 ? Math.floor(page) : 0;
+      size = Number.isFinite(size) && size >= 1 ? Math.floor(size) : 20;
       const match = (x) => ['guideNumber', 'name', 'address'].some((k) => String(x[k] ?? '').toLowerCase().includes(q));
       const all = q ? collection(name).filter(match) : collection(name);
       return { content: all.slice(page * size, page * size + size), totalElements: all.length, totalPages: Math.ceil(all.length / size), page, size };

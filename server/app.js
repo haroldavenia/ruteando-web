@@ -17,9 +17,13 @@ const EMAIL_REDIRECTS = {
 };
 
 function emailRedirect(req, res, next) {
-  const target = EMAIL_REDIRECTS[req.path];
+  // `/verify-email/` ≡ `/verify-email` (barra final añadida por algunos clientes de correo).
+  const route = req.path.length > 1 ? req.path.replace(/\/+$/, '') : req.path;
+  const target = Object.prototype.hasOwnProperty.call(EMAIL_REDIRECTS, route) ? EMAIL_REDIRECTS[route] : null;
   if (!target || req.method !== 'GET') return next();
-  const token = typeof req.query.token === 'string' ? req.query.token : '';
+  // Con el parámetro repetido (?token=a&token=b) se usa el primer token no vacío; objetos (?token[a]=) se ignoran.
+  const values = [].concat(req.query.token);
+  const token = values.find((v) => typeof v === 'string' && v !== '') || '';
   res.redirect(302, token ? `${target}?token=${encodeURIComponent(token)}` : target);
 }
 

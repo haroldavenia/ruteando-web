@@ -38,6 +38,37 @@ describe('ErrorMessages (FND-002)', function () {
     expect(ErrorMessages.fieldErrors(locked)).toEqual({});
     expect(ErrorMessages.KNOWN).toContain('SEAT_LIMIT_EXCEEDED');
   });
+
+  it('[FND-002 CA-10] sin Retry-After (o con 0) usa el texto de respaldo sin segundos, sin huecos', function () {
+    expect(ErrorMessages.resolve(new ApiError(429, 'RATE_LIMIT_EXCEEDED', 'x')).key).toBe('errors.fallback.RATE_LIMIT_EXCEEDED');
+    expect(ErrorMessages.resolve(new ApiError(429, 'RATE_LIMIT_EXCEEDED', 'x', { retryAfter: 0 })).key).toBe('errors.fallback.RATE_LIMIT_EXCEEDED');
+    expect(ErrorMessages.resolve(new ApiError(429, 'RATE_LIMIT_EXCEEDED', 'x', { retryAfter: 30 })).key).toBe('errors.code.RATE_LIMIT_EXCEEDED');
+  });
+
+  it('[FND-002 CA-11] ACCOUNT_LOCKED e INVALID_OTP sin details usan su texto de respaldo; el override sigue ganando', function () {
+    expect(ErrorMessages.resolve(new ApiError(423, 'ACCOUNT_LOCKED', 'x')).key).toBe('errors.fallback.ACCOUNT_LOCKED');
+    expect(ErrorMessages.resolve(new ApiError(400, 'INVALID_OTP', 'x', { details: {} })).key).toBe('errors.fallback.INVALID_OTP');
+    expect(ErrorMessages.resolve(new ApiError(400, 'INVALID_OTP', 'x', { details: { attemptsRemaining: 0 } })).key).toBe('errors.code.INVALID_OTP');
+    expect(ErrorMessages.resolve(new ApiError(423, 'ACCOUNT_LOCKED', 'x'), { ACCOUNT_LOCKED: 'login.locked' }).key).toBe('login.locked');
+  });
+
+  it('[FND-002 CA-11] expone ids, field, value y readOnlyCodes de details', function () {
+    var p = ErrorMessages.resolve(new ApiError(409, 'CONFLICT', 'x', { details: { referencedBy: 'journeys', ids: ['j1'], field: 'guideNumber', value: 'G1', readOnlyCodes: ['A'] } })).params;
+    expect([p.referencedBy, p.ids, p.field, p.value, p.readOnlyCodes]).toEqual(['journeys', ['j1'], 'guideNumber', 'G1', ['A']]);
+  });
+
+  it('[FND-002 CA-11] los códigos y overrides ignoran las propiedades del prototipo', function () {
+    var asStatus = ErrorMessages.resolve({ code: 'toString', status: 400 }, {});
+    expect(asStatus.key).toBe('errors.status.400');
+    expect(ErrorMessages.resolve({ code: 'constructor' }, {}).key).toBe('errors.unknown');
+    expect(ErrorMessages.resolve({ code: 'hasOwnProperty', status: 409 }).key).toBe('errors.status.409');
+    expect(typeof ErrorMessages.for({ code: 'valueOf' }, {})).toBe('string');
+  });
+
+  it('[FND-002 CA-11] fieldErrors con details en arreglo devuelve {} y un error local inesperado usa el texto genérico', function () {
+    expect(ErrorMessages.fieldErrors(new ApiError(400, 'VALIDATION_ERROR', 'x', { details: ['err1'] }))).toEqual({});
+    expect(ErrorMessages.resolve(ApiError.fromResponse(new Error('local bug'))).key).toBe('errors.unknown');
+  });
 });
 
 describe('ErrorMessages sin $translate (FND-002)', function () {

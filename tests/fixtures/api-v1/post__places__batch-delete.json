@@ -1,0 +1,28 @@
+{
+  "name": "POST /api/v1/places/batch-delete",
+  "request": {
+    "method": "POST",
+    "url": "/api/v1/places/batch-delete",
+    "body": {
+      "ids": [
+        "000000000000000000000000",
+        "000000000000000000000001"
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "results": [
+        {
+          "id": "000000000000000000000000",
+          "status": "not_found"
+        },
+        {
+          "id": "000000000000000000000001",
+          "status": "not_found"
+        }
+      ]
+    }
+  }
+}

@@ -810,6 +810,11 @@
       "503": "Servicio no disponible.",
       "504": "Tiempo de espera agotado."
     },
+    "fallback": {
+      "RATE_LIMIT_EXCEEDED": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+      "ACCOUNT_LOCKED": "La cuenta está bloqueada temporalmente.",
+      "INVALID_OTP": "Código incorrecto."
+    },
     "unknown": "Ocurrió un error."
   },
   "ui": {
