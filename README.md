@@ -268,4 +268,4 @@ Dependabot propone cada semana las actualizaciones de las dependencias (ecosiste
 
 ## Más información
 
-`CLAUDE.md` describe la arquitectura, y las decisiones y requisitos están en `openspec/`. La aplicación anterior (frontend Angular y servidor Express) se retiró al migrar a Next.js: sigue en el historial de git (último commit que la contiene: `75d5dc78`).
+`CLAUDE.md` describe la arquitectura, y las decisiones y requisitos están en `openspec/`. La aplicación anterior (frontend Angular y servidor Express) se retiró al migrar a Next.js: sigue en el historial de git (último commit que la contiene: `75d5dc78`). La línea AngularJS de Hanoit (`master/`, `tests/`, `specs/`, `docs/`…) tampoco está en `main`: vive en la rama `angularjs-main`. En este repositorio solo queda el código de Next.js (`next-ruteando/`), `openspec/`, `scripts/` y la configuración de despliegue.
