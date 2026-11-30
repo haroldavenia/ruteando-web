@@ -41,13 +41,33 @@ describe('MasterDomains (FND-003)', function () {
   });
 
   it('[FND-003 CA-3] label resuelve también claves inactivas y devuelve la clave si no existe', function () {
-    $httpBackend.whenGET(URL).respond(200, packageStatus());
-    var inactive, missing;
+    var values = packageStatus().concat([
+      { key: 'returned', label: 'Returned', description: null, active: false, sortOrder: 5 }
+    ]);
+    $httpBackend.whenGET(URL).respond(200, values);
+    var inactive, missing, activeKeys;
     MasterDomains.label('PackageStatus', 'returned').then(function (l) { inactive = l; });
     MasterDomains.label('PackageStatus', 'nope').then(function (l) { missing = l; });
+    MasterDomains.activeValues('PackageStatus').then(function (v) { activeKeys = v.map(function (x) { return x.key; }); });
     $httpBackend.flush();
     expect(inactive).toBe('Returned');
     expect(missing).toBe('nope');
+    expect(activeKeys).not.toContain('returned');
+  });
+
+  it('[FND-003 CA-3] label resuelve cada clave activa del fixture real a su etiqueta', function () {
+    var fixture = packageStatus();
+    var activos = fixture.filter(function (v) { return v.active; });
+    expect(activos.length).toBeGreaterThan(0);
+    $httpBackend.whenGET(URL).respond(200, fixture);
+    var resueltas = {};
+    activos.forEach(function (v) {
+      MasterDomains.label('PackageStatus', v.key).then(function (l) { resueltas[v.key] = l; });
+    });
+    $httpBackend.flush();
+    activos.forEach(function (v) {
+      expect(resueltas[v.key]).toBe(v.label);
+    });
   });
 
   it('[FND-003 CA-4] con un 500 usa el fallback local y avisa en consola', function () {
