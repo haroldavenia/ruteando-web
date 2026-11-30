@@ -98,7 +98,7 @@ export function createMockApi({ fixtures = loadFixtures() } = {}) {
       try { body = JSON.parse(raw.toString('utf8')); } catch { return send(res, 400, errorJson(400, p, 'JSON mal formado')); }
     }
     const [name, id, ...rest] = p.replace('/api/v1/', '').split('/');
-    if (BATCH_DELETE.has(name) && id === 'batch-delete' && req.method === 'POST') return batchDelete(res, name, body, p);
+    if (BATCH_DELETE.has(name) && id === 'batch-delete' && rest.length === 0 && req.method === 'POST') return batchDelete(req, res, name, body, p);
     if (name === 'packages' && id === 'status' && req.method === 'PATCH') return packagesStatus(res, body, p);
     if (COLLECTIONS.has(name) && rest.length === 0) {
       const crud = crudFor(req.method, name, id, body, url);
@@ -111,11 +111,11 @@ export function createMockApi({ fixtures = loadFixtures() } = {}) {
   }
 
   // M1: POST /{recurso}/batch-delete {ids} (máx. 100). x-mock-conflict-ids: "a,b" fuerza conflict.
-  function batchDelete(res, name, body, path) {
+  function batchDelete(req, res, name, body, path) {
     if (!body || !isIdList(body.ids)) return send(res, 400, errorJson(400, path, 'ids debe ser un arreglo de strings'));
     const ids = body.ids;
     if (ids.length > 100) return send(res, 422, errorJson(422, path, 'Máximo 100 ids'));
-    const conflicts = new Set(String(res.req.headers['x-mock-conflict-ids'] || '').split(',').filter(Boolean));
+    const conflicts = new Set(String(req.headers['x-mock-conflict-ids'] || '').split(',').filter(Boolean));
     const results = ids.map((id) => {
       if (conflicts.has(id)) return { id, status: 'conflict', error: { code: 'CONFLICT', message: 'Resource in use', details: { referencedBy: 'journeys', ids: ['j1'] } } };
       return { id, status: store.remove(name, id) ? 'deleted' : 'not_found' };

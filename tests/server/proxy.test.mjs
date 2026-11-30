@@ -450,6 +450,8 @@ describe('robustez del proxy (en proceso, sin sockets)', () => {
 
   test('[FND-002 CA-2] X-Forwarded-For se sustituye por la IP real del socket (nunca reenvía el valor del cliente)', (t) => {
     const calls = mockUpstream(t);
+    // Reloj simulado: el timer de 60 000 ms de cada petición sin respuesta no retiene el proceso de node --test.
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     const proxy = createProxy({ backendUrl: BACKEND });
     proxy(fakeReq('GET', '/api/v1/places', { 'x-forwarded-for': '9.9.9.9, 8.8.8.8' }, '10.0.0.5'), fakeRes());
     proxy(fakeReq('GET', '/api/v1/places', {}, '10.0.0.6'), fakeRes());
@@ -480,8 +482,30 @@ describe('robustez del proxy (en proceso, sin sockets)', () => {
     assert.equal(JSON.parse(bad.body).error, 'BAD_REQUEST');
   });
 
+  test('[FND-002 CA-17] mock-api: batch-delete lee x-mock-conflict-ids de la petición (sin socket) y una subruta extra responde 404', async () => {
+    const { server } = createMockApi();
+    const call = (url, headers = {}) => new Promise((resolve) => {
+      const req = fakeReq('POST', url, { authorization: 'Bearer test-token', 'content-type': 'application/json', ...headers });
+      const res = fakeRes(); // sin res.req: como al emitir 'request' en proceso
+      res.end = function (b) { this.body = b; this.writableEnded = true; resolve(this); };
+      server.emit('request', req, res);
+      req.end(Buffer.from(JSON.stringify({ ids: ['p1', 'p2'] })));
+    });
+    const ok = await call('/api/v1/places/batch-delete', { 'x-mock-conflict-ids': 'p2' });
+    assert.equal(ok.status, 200, ok.body);
+    const results = JSON.parse(ok.body).results;
+    assert.deepEqual(results.map((r) => [r.id, r.status]), [['p1', results[0].status], ['p2', 'conflict']]);
+    assert.ok(['deleted', 'not_found'].includes(results[0].status));
+    for (const extra of ['/api/v1/places/batch-delete/extra', '/api/v1/places/batch-delete/a/b']) {
+      const notFound = await call(extra);
+      assert.equal(notFound.status, 404, `${extra} → ${notFound.status}`);
+      assert.equal(JSON.parse(notFound.body).error, 'NOT_FOUND');
+    }
+  });
+
   test('[FND-002 CA-3] no reenvía transfer-encoding (hop-by-hop) ni las demás cabeceras de conexión', (t) => {
     const calls = mockUpstream(t);
+    t.mock.timers.enable({ apis: ['setTimeout'] }); // sin timer real de 60 000 ms colgado
     const proxy = createProxy({ backendUrl: BACKEND });
     proxy(fakeReq('POST', '/api/v1/packages/upload', { 'transfer-encoding': 'chunked', connection: 'keep-alive', te: 'trailers', 'content-type': 'multipart/form-data; boundary=x' }), fakeRes());
     const sent = calls[0].opts.headers;
