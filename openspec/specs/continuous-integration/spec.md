@@ -25,22 +25,22 @@ El repositorio SHALL ejecutar la verificación automática en cada pull request,
 - **THEN** solo termina la ejecución del último y las anteriores se cancelan, y un push a una rama de trabajo con pull request abierto no lanza una segunda ejecución
 
 ### Requirement: Comprobaciones que se ejecutan
-La verificación SHALL ejecutar el lint (ESLint) y la comprobación de formato (Prettier), las pruebas y la compilación del frontend, las pruebas del servidor, la validación estricta de las specs y la auditoría de dependencias de producción, y SHALL fallar si cualquiera de ellas falla.
+La verificación SHALL ejecutar, sobre `next-ruteando`, el lint (ESLint), la comprobación de formato (Prettier), la de tipos (TypeScript), las pruebas con cobertura mínima del 80 %, la compilación de producción y la construcción de la imagen, además de la validación estricta de las specs y la auditoría de dependencias de producción, y SHALL fallar si cualquiera de ellas falla.
 
 #### Scenario: Lint o formato incumplidos
-- **WHEN** `pnpm lint` encuentra un error o un aviso, o `pnpm format` encuentra un fichero sin formatear
+- **WHEN** `pnpm --filter next-ruteando run lint` encuentra un error o un aviso, o `format` encuentra un fichero sin formatear
 - **THEN** la verificación termina en fallo
 
-#### Scenario: Prueba del frontend que falla
-- **WHEN** una prueba del frontend falla
+#### Scenario: Prueba que falla o cobertura insuficiente
+- **WHEN** una prueba falla o la cobertura de sentencias, ramas, funciones o líneas baja del 80 %
 - **THEN** la verificación termina en fallo y el pull request no puede fusionarse
 
 #### Scenario: Compilación rota
-- **WHEN** la compilación de producción del frontend falla o emite un error
+- **WHEN** la compilación de producción falla o emite un error
 - **THEN** la verificación termina en fallo
 
-#### Scenario: Prueba del servidor que falla
-- **WHEN** una prueba del servidor falla
+#### Scenario: Tipos o imagen rotos
+- **WHEN** la comprobación de tipos falla o la imagen de producción (`next-ruteando/Dockerfile`) no se construye
 - **THEN** la verificación termina en fallo
 
 #### Scenario: Spec inválida
@@ -48,7 +48,7 @@ La verificación SHALL ejecutar el lint (ESLint) y la comprobación de formato (
 - **THEN** la verificación termina en fallo
 
 #### Scenario: Vulnerabilidad alta o crítica
-- **WHEN** las dependencias de producción de la raíz o del frontend tienen una vulnerabilidad alta o crítica
+- **WHEN** las dependencias de producción del workspace tienen una vulnerabilidad alta o crítica
 - **THEN** la verificación termina en fallo, y las vulnerabilidades de dependencias de desarrollo no la hacen fallar
 
 #### Scenario: Una sola comprobación obligatoria
@@ -60,10 +60,10 @@ La verificación SHALL usar la versión de Node del repositorio, instalar las de
 
 #### Scenario: Versión de Node
 - **WHEN** se ejecuta la verificación
-- **THEN** usa la versión de Node de `ng-ruteando/.nvmrc` y la versión de pnpm del campo `packageManager`
+- **THEN** usa la versión de Node de `.nvmrc` y la versión de pnpm del campo `packageManager`
 
 #### Scenario: Dependencias exactas
-- **WHEN** se instalan las dependencias de la raíz y del frontend (un solo workspace)
+- **WHEN** se instalan las dependencias del workspace (un solo `pnpm-lock.yaml`)
 - **THEN** se hace con `pnpm install --frozen-lockfile` y falla si `pnpm-lock.yaml` no coincide con los `package.json`
 
 #### Scenario: Sin secretos
@@ -90,14 +90,14 @@ El flujo de trabajo SHALL tener permisos de solo lectura sobre el contenido, SHA
 - **THEN** se corta por su tiempo máximo y la verificación falla
 
 ### Requirement: Dependencias vigiladas
-El repositorio SHALL revisar cada semana las actualizaciones de las dependencias de la raíz y del frontend (pnpm) y de las acciones del flujo de trabajo.
+El repositorio SHALL revisar cada semana las actualizaciones de las dependencias del workspace (pnpm) y de las acciones del flujo de trabajo.
 
 #### Scenario: Actualizaciones semanales
 - **WHEN** hay una versión nueva de una dependencia o de una acción
 - **THEN** se abre un pull request de actualización, agrupado por tipo cuando proceda y con un máximo de pull requests abiertos, que pasa por la misma verificación
 
 #### Scenario: Dependencias sin uso
-- **WHEN** se inspeccionan las dependencias de producción de la raíz y del frontend
+- **WHEN** se inspeccionan las dependencias de producción del workspace
 - **THEN** ninguna está declarada sin que algún fichero del proyecto la use
 
 ### Requirement: Rama principal protegida
@@ -110,7 +110,3 @@ La rama `main` SHALL aceptar cambios solo mediante pull request con la comprobac
 #### Scenario: Push directo
 - **WHEN** alguien intenta subir commits directamente a `main`
 - **THEN** GitHub lo rechaza
-
-#### Scenario: Revisión
-- **WHEN** un pull request tiene la verificación en verde pero ninguna aprobación
-- **THEN** no puede fusionarse hasta que alguien lo apruebe

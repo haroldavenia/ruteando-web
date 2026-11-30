@@ -1,80 +1,49 @@
 # api-client-core Specification
 
 ## Purpose
-Define la capa común con la que el frontend consume el gateway: URL base, autenticación por token, refresco de sesión, errores con mensajes genéricos personalizables, respuestas sin cuerpo, paginación y datos de prueba saneados.
+Define la capa común con la que el frontend consume el gateway a través del BFF: URL base, sesión sin tokens en el navegador, errores con mensajes genéricos personalizables, respuestas sin cuerpo, paginación y datos de prueba saneados.
 
 ## Requirements
 
 ### Requirement: URL base única
-Toda petición al gateway SHALL dirigirse a la URL base de la API definida en el entorno, que es la ruta del proxy, y el código de la aplicación SHALL NOT contener el dominio del gateway.
+Toda petición del navegador al gateway SHALL dirigirse al proxy de datos del BFF, `/middleware/data/<recurso>`, en el origen de la aplicación, y el código del navegador SHALL NOT contener el dominio del gateway.
 
 #### Scenario: Petición a un recurso
 - **WHEN** un servicio de datos pide la lista de lugares
-- **THEN** la petición sale hacia `/gateway/places` en el origen de la aplicación
+- **THEN** la petición sale hacia `/middleware/data/places` en el origen de la aplicación
 
 #### Scenario: Sin dominio del gateway en el código
-- **WHEN** se busca el dominio del gateway en `ng-ruteando/src`
+- **WHEN** se busca el dominio del gateway en `next-ruteando/`
 - **THEN** solo aparece, si acaso, en documentación o en ficheros de prueba
 
-### Requirement: Token de acceso en las peticiones autenticadas
-La aplicación SHALL enviar `Authorization: Bearer <token>` en las peticiones al gateway, excepto en las rutas públicas.
+### Requirement: Sin tokens en el navegador
+El navegador SHALL NOT leer, guardar ni enviar tokens del gateway: la sesión viaja en cookies `httpOnly` y es el BFF quien añade `Authorization` y `X-Api-Key` al reenviar.
 
 #### Scenario: Petición autenticada
-- **WHEN** hay un token de acceso en memoria y se pide `GET /gateway/journeys`
-- **THEN** la petición lleva `Authorization: Bearer` con ese token
+- **WHEN** la aplicación pide `GET /middleware/data/journeys` con sesión iniciada
+- **THEN** la petición del navegador no lleva `Authorization` y el BFF añade el token al llamar al gateway
 
-#### Scenario: Ruta pública
-- **WHEN** se llama a `/auth/login`, `/auth/register`, `/auth/refresh`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email`, `/auth/resend-verification` o `/invitations/accept/*`
-- **THEN** la petición no lleva cabecera `Authorization`
+#### Scenario: Almacenamiento del navegador
+- **WHEN** se inspeccionan `localStorage` y `sessionStorage` tras iniciar sesión
+- **THEN** no contienen tokens del gateway
 
-#### Scenario: Sin token
-- **WHEN** no hay token de acceso y se pide una ruta no pública
-- **THEN** la petición no lleva `Authorization` y no se envía el texto `Bearer ` vacío
+### Requirement: Sesión caducada
+Ante un 401 del BFF, el cliente SHALL tratar la sesión como caducada y mostrar el mensaje «Tu sesión no es válida o ha caducado», sin reintentar por su cuenta: la renovación la hace el BFF (ver `gateway-proxy`).
 
-#### Scenario: Otros orígenes
-- **WHEN** la aplicación hace una petición a una URL que no es la base de la API
-- **THEN** no se le añade `Authorization`
-
-### Requirement: Refresco de sesión ante 401
-Ante un 401 en una petición autenticada, la aplicación SHALL renovar la sesión con una única petición de refresco compartida y SHALL reintentar cada petición afectada una sola vez.
-
-#### Scenario: Refresco correcto
-- **WHEN** una petición autenticada recibe 401 y existe un token de refresco válido
-- **THEN** se llama a `POST /auth/refresh`, se guardan los tokens nuevos y la petición original se repite con el token nuevo
-
-#### Scenario: Peticiones concurrentes
-- **WHEN** tres peticiones autenticadas reciben 401 a la vez
-- **THEN** se realiza una sola llamada a `POST /auth/refresh` y las tres se reintentan con el token nuevo
-
-#### Scenario: Refresco fallido
-- **WHEN** `POST /auth/refresh` falla o no hay token de refresco
-- **THEN** se borra la sesión, no se reintenta ninguna petición y se redirige a `/acceso` con la ruta de origen en `returnUrl`
-
-#### Scenario: Un solo reintento
-- **WHEN** la petición reintentada con el token nuevo vuelve a recibir 401
-- **THEN** no se vuelve a refrescar y se trata como sesión caducada
-
-#### Scenario: Rutas de autenticación
-- **WHEN** una petición a `/auth/login` o `/auth/refresh` recibe 401
-- **THEN** no se intenta refrescar la sesión
-
-### Requirement: Refresco anticipado
-La aplicación SHALL renovar el token de acceso antes de enviar una petición cuando le queden menos de 30 segundos de vida.
-
-#### Scenario: Token a punto de caducar
-- **WHEN** el token de acceso caduca en 10 segundos y se envía una petición autenticada
-- **THEN** primero se realiza el refresco y la petición se envía con el token nuevo, sin pasar por un 401
+#### Scenario: 401 del BFF
+- **WHEN** una petición a `/middleware/data/**` responde 401
+- **THEN** el cliente lanza un `ApiError` con estado 401 y ese mensaje, y no repite la petición
 
 ### Requirement: Errores con mensaje genérico en español
 La aplicación SHALL convertir los fallos HTTP en un error con estado, código, detalles y un mensaje legible en español, y SHALL usar mensajes genéricos por estado cuando no haya uno personalizado.
 
 #### Scenario: Mensajes por defecto
-- **WHEN** una petición falla con 400, 401, 403, 404, un 5xx o sin conexión (estado 0)
-- **THEN** el mensaje es, respectivamente: "La solicitud no es válida", "Tu sesión no es válida o ha caducado", "No tienes permiso para realizar esta acción", "No se encontró el recurso solicitado", "El servicio no está disponible, inténtalo más tarde" y "No hay conexión con el servidor"
+- **WHEN** una petición falla con 400, 401, 403, 404, 429, un 5xx o sin conexión (estado 0)
+- **THEN** el mensaje es, respectivamente: "No se pudo completar la solicitud", "Tu sesión no es válida o ha caducado", "No tienes permiso para realizar esta acción", "No se encontró el recurso solicitado", "Demasiados intentos. Espera unos minutos e inténtalo de nuevo", "El servicio no está disponible, inténtalo más tarde" y "No hay conexión con el servidor"
 
 #### Scenario: Cuerpo del servidor conservado, no mostrado
 - **WHEN** el gateway responde un error con un cuerpo que incluye un texto de mensaje
-- **THEN** ese texto queda disponible en los detalles del error, pero el mensaje que se muestra al usuario sigue siendo el genérico
+- **THEN** ese cuerpo queda disponible en los detalles del error, pero el mensaje que se muestra a la persona sigue siendo el genérico (los servicios propios del BFF, MFA y SSO, aportan un `code` y un mensaje ya redactado en español, que sí se muestra)
 
 #### Scenario: Cuerpo no interpretable
 - **WHEN** la respuesta de error tiene un cuerpo vacío, no JSON o con una forma desconocida
@@ -103,11 +72,11 @@ La aplicación SHALL permitir sustituir el mensaje genérico, sin modificar la c
 La aplicación SHALL tratar como éxito las respuestas 202 y 204, con o sin cuerpo.
 
 #### Scenario: Lista vacía con 202
-- **WHEN** `GET /gateway/positions` responde 202 con `[]`
+- **WHEN** `GET /middleware/data/positions` responde 202 con `[]`
 - **THEN** el servicio entrega una lista vacía
 
 #### Scenario: Borrado
-- **WHEN** `DELETE /gateway/places/{id}` responde 204 sin cuerpo
+- **WHEN** `DELETE /middleware/data/places/{id}` responde 204 sin cuerpo
 - **THEN** la operación se completa sin error
 
 ### Requirement: Paginación tipada
@@ -129,7 +98,7 @@ La aplicación SHALL representar las listas paginadas del gateway como páginas 
 Los datos de ejemplo del gateway usados en las pruebas SHALL NOT contener tokens, claves de API ni credenciales reales.
 
 #### Scenario: Búsqueda de secretos en los datos de prueba
-- **WHEN** se buscan en `ng-ruteando/src/testing/fixtures/gateway` las cadenas `accessToken` con valor no vacío, `refreshToken` con valor no vacío, `X-Api-Key`, `gateway_api_key` y la contraseña de la cuenta de pruebas
+- **WHEN** se buscan en `next-ruteando/test/fixtures/gateway` las cadenas `accessToken` con valor no vacío, `refreshToken` con valor no vacío, `X-Api-Key`, `gateway_api_key` y la contraseña de la cuenta de pruebas
 - **THEN** no aparece ningún valor real
 
 #### Scenario: Contrato verificado
