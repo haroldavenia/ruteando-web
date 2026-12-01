@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | En revisión |
+| Estado | Hecha |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | F0-03 · `MASTER-DOMAINS-SVC` |
 | Depende de | FND-002 |
@@ -173,3 +173,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-30 | **[D8]** `Units` no se invalida con `tenant:changed`: las unidades son fijas de la plataforma (Val·N-3, ciclo 2). | Revisión ciclo 2 (validador N-3) | Harold Avenia (2026-11-30) |
 | 2026-11-30 | **[D9]** El detalle y el bloqueo de `npm audit` en CI se difieren a PLT-002 (`.github/workflows/security.yml` fuera de la §3) (C-S·H-1). | Revisión ciclo 2 (calidad-seguridad H-1) | Harold Avenia (2026-11-30) |
 | 2026-11-30 | Verificación focalizada de cierre: la sesión principal y el contendiente fueron de la misma familia de modelo (Gemini); se acepta para una verificación acotada a 4 puntos, sin búsqueda de hallazgos nuevos. | Independencia de modelo (`.agents/agents/contendiente.md`) | Harold Avenia (2026-11-30) |
+| 2026-12-01 | Estado → Hecha | — | Harold Avenia |
