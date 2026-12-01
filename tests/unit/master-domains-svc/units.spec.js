@@ -164,6 +164,39 @@ describe('Units (FND-003, FND-004)', function () {
     expect(Units.formatNumber(1234567.891, 2, 'es_AR')).toBe('1234567,89');
   });
 
+  it('[FND-004 CA-4] sin dato (null, vacío, booleano, arreglo) se muestra «—», nunca 0:00 ni 0', function () {
+    // Duración null real del backend (waypoint de una jornada planificada).
+    var waypoint = fixtureBody('post__journeys__plan').routes[0].waypoints[0];
+    expect(waypoint.duration).toBeNull();
+    expect(Units.duration(waypoint.duration)).toBe('—');
+    expect(Units.display('duration', waypoint.duration)).toBe('—');
+    expect(Units.duration(null)).toBe('—');
+    expect(Units.duration('')).toBe('—');
+    expect(Units.duration('   ')).toBe('—');
+    expect(Units.duration(false)).toBe('—');
+    expect(Units.duration([])).toBe('—');
+    expect(Units.duration(undefined)).toBe('—');
+    expect(Units.duration('540')).toBe('0:09');
+    expect(Units.formatNumber(null, 2, 'es')).toBe('—');
+    expect(Units.formatNumber('', 2, 'es')).toBe('—');
+    expect(Units.formatNumber(true, 2, 'es')).toBe('—');
+    expect(Units.formatNumber('1,5', 2, 'es')).toBe('—');
+    expect(Units.formatNumber('1.5', 2, 'es')).toBe('1,5');
+    expect(Units.display('distance', '   ')).toBe('—');
+    expect(Units.display('distance', false)).toBe('—');
+    expect(Units.display('distance', [])).toBe('—');
+    expect(Units.display('duration', '   ')).toBe('—');
+    expect(Units.display('distance', '48200')).toBe('48,2 km');
+    expect(Units.display('weight', '')).toBe('');
+    // fromApi: misma validación de magnitud que display/toApi; sin dato → null.
+    expect(function () { Units.fromApi('temperature', 1); }).toThrowError('Magnitud desconocida: temperature');
+    expect(function () { Units.fromApi('toString', 1); }).toThrowError('Magnitud desconocida: toString');
+    expect(Units.fromApi('distance', '')).toBeNull();
+    expect(Units.fromApi('distance', 'abc')).toBeNull();
+    expect(Units.fromApi('duration', null)).toBeNull();
+    expect(Units.fromApi('distance', '48200')).toBe(48.2);
+  });
+
   it('[FND-003 CA-6] carga /units una vez por sesión y reintenta tras un error', function () {
     $httpBackend.expectGET('/api/v1/units').respond(500, {});
     var failed;

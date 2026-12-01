@@ -26,6 +26,20 @@
   }
 
   /**
+   * Única regla de «sin dato»: número finito (o texto numérico con punto, como lo envía la API) → número;
+   * null, undefined, '', espacios, booleanos, arreglos, objetos o texto no numérico → null. Evita la coerción
+   * de isFinite/Number (isFinite(null) === true, Number('') === 0), que mostraba '0:00' o '0' sin dato.
+   */
+  function toNumberOrNull(value) {
+    if (typeof value === 'number') { return isFinite(value) ? value : null; }
+    if (typeof value === 'string' && value.trim() !== '') {
+      var n = Number(value);
+      return isFinite(n) ? n : null;
+    }
+    return null;
+  }
+
+  /**
    * Número → texto decimal sin exponente ('0.0000005' para 5e-7), sin signo. String() da la representación
    * más corta que vuelve al mismo número; solo usa exponente con |x| < 1e-6 (se expande aquí) o |x| ≥ 1e21
    * (formatNumber ya lo descartó por superar Number.MAX_SAFE_INTEGER).
@@ -39,11 +53,12 @@
   /**
    * Formatea con el decimal del idioma y sin separador de miles, hasta `decimals` decimales sin ceros sobrantes.
    * Redondea sobre el texto (la mitad se aleja del cero, como toFixed sobre el valor absoluto) para no heredar
-   * la deriva binaria de toFixed ((1.005).toFixed(2) === '1.00'). No finito o |value| > MAX_SAFE_INTEGER → '—'.
+   * la deriva binaria de toFixed ((1.005).toFixed(2) === '1.00'). Sin dato (toNumberOrNull), no finito o
+   * |value| > MAX_SAFE_INTEGER → '—'.
    */
   function formatNumber(value, decimals, language) {
-    value = Number(value);
-    if (!isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) { return '—'; }
+    value = toNumberOrNull(value);
+    if (value === null || Math.abs(value) > Number.MAX_SAFE_INTEGER) { return '—'; }
     decimals = decimals > 0 ? Math.floor(decimals) : 0;
     var parts = plainText(value).split('.');
     var fraction = parts[1] || '';
@@ -127,10 +142,11 @@
   /**
    * Segundos → 'h:mm' (minutos redondeados). Un negativo lleva el signo delante y se redondea su magnitud
    * ('-0:01' para -60 s); lo que redondea a cero minutos se muestra '0:00', nunca '-0:00'.
-   * No finito o |seconds| > Number.MAX_SAFE_INTEGER → '—' (valor no representable).
+   * Sin dato (null, '', booleanos…; ver toNumberOrNull), no finito o |seconds| > Number.MAX_SAFE_INTEGER → '—'.
    */
   function duration(seconds) {
-    if (!isFinite(seconds) || Math.abs(seconds) > Number.MAX_SAFE_INTEGER) { return '—'; }
+    seconds = toNumberOrNull(seconds);
+    if (seconds === null || Math.abs(seconds) > Number.MAX_SAFE_INTEGER) { return '—'; }
     var total = Math.round(Math.abs(seconds) / 60);
     var hours = Math.floor(total / 60);
     var minutes = total % 60;
@@ -167,12 +183,13 @@
 
     /**
      * Valor de la API (g, cm³, cm, m, s) → texto para mostrar en el idioma activo (D4).
-     * '' → '' (campo vacío); null, undefined, NaN, ±Infinity y |valor| > Number.MAX_SAFE_INTEGER → '—'
+     * '' → '' (campo vacío); sin dato (toNumberOrNull), NaN, ±Infinity y |valor| > Number.MAX_SAFE_INTEGER → '—'
      * (valor ausente o no representable).
      */
     function display(kind, value, options) {
       if (value === '') { return ''; }
-      if (value === null || value === undefined || !isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) { return '—'; }
+      value = toNumberOrNull(value);
+      if (value === null || Math.abs(value) > Number.MAX_SAFE_INTEGER) { return '—'; }
       options = options || {};
       var language = options.locale || currentLanguage();
       if (kind === 'duration') { return duration(value); }
@@ -204,9 +221,11 @@
       return result === 0 ? 0 : result;
     }
 
-    /** Valor de la API → número en la unidad de pantalla (para precargar formularios). */
+    /** Valor de la API → número en la unidad de pantalla (para precargar formularios); sin dato → null. */
     function fromApi(kind, value) {
-      if (value === null || value === undefined) { return null; }
+      if (kind !== 'duration') { assertKind(kind); }
+      value = toNumberOrNull(value);
+      if (value === null) { return null; }
       return kind === 'duration' ? value / 60 : value / FACTORS[kind];
     }
 

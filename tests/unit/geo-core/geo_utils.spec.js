@@ -42,6 +42,40 @@ describe('GeoUtils y PolylineCodec (FND-004)', function () {
     expect(GeoUtils.line({ type: 'LineString', coordinates: [[-74, 4], [-74.1, 4.1]] })).toEqual([{ lat: 4, lng: -74 }, { lat: 4.1, lng: -74.1 }]);
     expect(GeoUtils.line(null)).toEqual([]);
     expect(function () { GeoUtils.line({ type: 'Polygon' }); }).toThrowError(TypeError);
+    // Sin precisión se usa 5 (Google/OSRM por defecto).
+    expect(PolylineCodec.decode('_p~iF~ps|U_ulLnnqC_mqNvxq`@')).toEqual(points);
+  });
+
+  it('[FND-004 CA-3] rechaza polilíneas inválidas en vez de devolver coordenadas imposibles', function () {
+    // Tipo y precisión: solo texto y precisión 5 o 6.
+    expect(function () { PolylineCodec.decode(123); }).toThrowError(TypeError);
+    expect(function () { PolylineCodec.decode('_p~iF~ps|U', 'abc'); }).toThrowError(RangeError);
+    expect(function () { PolylineCodec.decode('_p~iF~ps|U', 7); }).toThrowError(RangeError);
+    // Caracteres fuera del alfabeto (ASCII 63..126) y valores de más de 6 bloques.
+    expect(function () { PolylineCodec.decode('!!'); }).toThrowError(/inválida/);
+    expect(function () { PolylineCodec.decode('1234'); }).toThrowError(/inválida/);
+    expect(function () { PolylineCodec.decode('~~~~~~@~~~~~~@'); }).toThrowError(/inválida/);
+    // Una polyline6 leída con precisión 5 da longitudes imposibles: GeoUtils.line lo detecta.
+    var encoded6 = PolylineCodec.encode([{ lat: 4.60872, lng: -74.07728 }], 6);
+    expect(function () { GeoUtils.line(encoded6); }).toThrowError(RangeError);
+    expect(GeoUtils.line(encoded6, 6)).toEqual([{ lat: 4.60872, lng: -74.07728 }]);
+    // encode no convierte datos corruptos en (0,0).
+    expect(function () { PolylineCodec.encode([{ lat: NaN, lng: 0 }]); }).toThrowError(RangeError);
+    expect(function () { PolylineCodec.encode([{ lat: 0, lng: Infinity }]); }).toThrowError(RangeError);
+    expect(function () { PolylineCodec.encode([{ lat: 95, lng: 0 }]); }).toThrowError(RangeError);
+    expect(function () { PolylineCodec.encode(null); }).toThrowError(TypeError);
+    expect(function () { PolylineCodec.encode([null]); }).toThrowError(TypeError);
+  });
+
+  it('[FND-004 CA-1] entradas mal formadas lanzan TypeError del dominio, no errores del motor', function () {
+    expect(function () { GeoUtils.line({ type: 'LineString' }); }).toThrowError(TypeError, 'LineString sin coordenadas');
+    expect(function () { GeoUtils.line({ type: 'LineString', coordinates: null }); }).toThrowError(TypeError, 'LineString sin coordenadas');
+    expect(function () { GeoUtils.fromLonLat('45'); }).toThrowError(TypeError, 'Se esperaba [lon, lat]');
+    expect(function () { GeoUtils.toLonLat(null); }).toThrowError(TypeError, 'Se esperaba un punto {lat, lng}');
+    expect(function () { GeoUtils.toGeoJson(undefined); }).toThrowError(TypeError, 'Se esperaba un punto {lat, lng}');
+    expect(function () { GeoUtils.toWebMercator(null); }).toThrowError(TypeError, 'Se esperaba un punto {lat, lng}');
+    expect(function () { GeoUtils.fromWaypoint(null); }).toThrowError(TypeError, 'Se esperaba un waypoint');
+    expect(function () { GeoUtils.fromPosition(null); }).toThrowError(TypeError, 'Se esperaba una posición');
   });
 
   it('[FND-004 CA-5] proyecta a EPSG:3857 igual que ol.proj.fromLonLat', function () {
@@ -50,6 +84,10 @@ describe('GeoUtils y PolylineCodec (FND-004)', function () {
     expect(xy[0]).toBeCloseTo(-8246547.878, 2);
     expect(xy[1]).toBeCloseTo(518204.812, 2);
     expect(GeoUtils.toWebMercator({ lat: 89, lng: 0 })[1]).toBeCloseTo(GeoUtils.toWebMercator({ lat: 85.0511287798, lng: 0 })[1], 3);
+    // Recorte deliberado al límite de EPSG:3857 (ol.proj.EPSG3857.EXTENT): nunca ±Infinity en los polos.
+    expect(GeoUtils.toWebMercator({ lat: 90, lng: 180 })[0]).toBeCloseTo(20037508.342789244, 3);
+    expect(GeoUtils.toWebMercator({ lat: 90, lng: 0 })[1]).toBeCloseTo(20037508.342789244, 0);
+    expect(GeoUtils.toWebMercator({ lat: -90, lng: 0 })[1]).toBeCloseTo(-20037508.342789244, 0);
     expect(GeoUtils.toLonLat({ lat: 1, lng: 2 })).toEqual([2, 1]);
   });
 });

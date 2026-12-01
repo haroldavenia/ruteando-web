@@ -51,10 +51,10 @@ Como desarrollador del frontend, quiero conversiones geográficas, de polilínea
 
 - `master/js/modules/services/geo_utils.js`
 - `master/js/modules/services/polyline_codec.js`
-- `master/js/modules/services/units.js` (formatos, compartido con FND-003)
+- `master/js/modules/services/units.js` (formatos y regla de «sin dato», compartido con FND-003; D5)
 - `tests/helpers/sources.json`
 - `tests/unit/geo-core/**`
-- `tests/unit/master-domains-svc/units.spec.js` (solo la prueba `[FND-004 CA-4]`; D4)
+- `tests/unit/master-domains-svc/units.spec.js` (solo pruebas `[FND-004 CA-4]`; D4, D5)
 - `specs/migracion-api-v1/f0-fundaciones/evidencia/FND-004/**`
 
 ## 4. Requisitos
@@ -89,6 +89,10 @@ Implementado (ver §11):
 - `master/js/modules/services/polyline_codec.js`: servicio `PolylineCodec` (`decode`/`encode` con precisión 5 y 6).
 - `master/js/modules/services/units.js` (FND-003): `display('distance'|'duration')`, `duration`, `formatNumber` según D4 de FND-003 (decimal del idioma, sin separador de miles).
 - `toWebMercator` reproduce la fórmula de `ol.proj.fromLonLat` sin cargar OpenLayers en Karma; la prueba de CA-5 usa los valores de referencia de `ol.proj.fromLonLat([-74.08, 4.65])`. La API existe en `externModules/openLayer3/ol.js`.
+- Contrato de errores (D5): `TypeError` = forma incorrecta (entrada ausente, no arreglo, LineString sin coordenadas, polilínea que no es texto); `RangeError` = fuera de rango o precisión no soportada. Nunca un error crudo del motor.
+- `PolylineCodec` falla pronto (D5): solo precisión 5 (por defecto) o 6; alfabeto ASCII 63..126; máximo 6 bloques de 5 bits por valor; `encode` rechaza puntos ausentes, no finitos o fuera de rango. `GeoUtils.line(string)` valida cada punto decodificado: una polyline6 leída con precisión 5 lanza `RangeError` en vez de dibujarse mal.
+- `toWebMercator` recorta la latitud a ±85,0511287798° (límite de `ol.proj.EPSG3857.EXTENT`) para no producir ±Infinity; dentro de ese rango coincide con `ol.proj.fromLonLat` (D5).
+- `Units` (D5): una sola regla de «sin dato» (`toNumberOrNull`) para `display`, `duration`, `formatNumber` y `fromApi`: `null`, `''`, espacios, booleanos, arreglos u objetos → '—' (o `null` en `fromApi`), nunca '0:00' ni '0'. `display(kind, '')` sigue devolviendo '' (campo vacío, FND-003). `fromApi` valida la magnitud como `display` y `toApi`.
 - `mapsServices.js`, `decoder_services.js` y `pdf_exporter.js` no se tocan en esta historia (D3).
 - Pruebas: `tests/unit/geo-core/geo_utils.spec.js` (CA-1, CA-2, CA-3, CA-5) y `tests/unit/master-domains-svc/units.spec.js` (CA-4).
 
@@ -139,3 +143,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-20 | **[D3]** `mapsServices.js`, `decoder_services.js` y `pdf_exporter.js` se adaptan en las historias de mapa/exportación (MAE-005, JOR-003, JOR-005, JOR-007), no en F0. | Alcance mínimo de F0 | Harold Avenia (2026-12-01) |
 | 2026-12-01 | **[D4]** Alcance: se autoriza `tests/unit/master-domains-svc/units.spec.js` solo para la prueba `[FND-004 CA-4]`, y FND-004 pasa a depender de FND-003 (`Units`). Hereda D4 de FND-003 (números según el idioma, sin separador de miles). | La prueba de CA-4 vive junto a las de `Units` | Harold Avenia (2026-12-01) |
 | 2026-12-01 | Regularización: §3, §5 (CA-2), §6, §9 y §10 alineadas con lo implementado; la historia pasa por las puertas G0–G7 sobre el código ya integrado (`e72f50a7`). | El código entró en la base sin PR | — |
+| 2026-12-01 | **[D5]** Correcciones de cierre de las revisiones (validador, contendiente, calidad-seguridad): A) `PolylineCodec`/`GeoUtils.line` rechazan polilíneas inválidas y validan el rango; B) contrato de errores `TypeError`/`RangeError` en `GeoUtils`; C) `encode` rechaza `NaN`/`Infinity`/fuera de rango y se documenta el recorte de `toWebMercator`; D) `Units`: regla única de «sin dato» ('—' en vez de '0:00'/'0') y `fromApi` con `assertKind`. Se amplía la §3 a `units.js` (código de FND-003) para corregir D en este PR (opción 2). | Hallazgos medios H-1/H-2 (contendiente, calidad-seguridad) y H-4 (contendiente); los fixtures reales traen duraciones `null` | Harold Avenia (2026-12-01) |
