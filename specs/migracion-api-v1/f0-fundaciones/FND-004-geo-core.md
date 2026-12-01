@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Lista |
+| Estado | Hecha |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | F0-04 · `GEO-CORE` |
 | Depende de | FND-001, FND-003 |
@@ -125,11 +125,11 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 | CA | Prueba(s) | Commit(s) | Evidencia |
 | --- | --- | --- | --- |
-| CA-1 | `tests/unit/geo-core/geo_utils.spec.js` | `e72f50a7`, `6436d3d8` | `evidencia/FND-004/2026-12-01-implementador.md` (adendas 1 y 2), `2026-12-01-validador.md`, `2026-12-01-contendiente.md`, `2026-12-01-calidad-seguridad.md` (con verificación focalizada `6436d3d8`); CI PR #98 verde en `84c89e5d` |
-| CA-2 | `tests/unit/geo-core/geo_utils.spec.js` | `e72f50a7` | `evidencia/FND-004/2026-12-01-implementador.md` (adendas 1 y 2), `2026-12-01-validador.md`, `2026-12-01-contendiente.md`, `2026-12-01-calidad-seguridad.md` (con verificación focalizada `6436d3d8`); CI PR #98 verde en `84c89e5d` |
-| CA-3 | `tests/unit/geo-core/geo_utils.spec.js` | `e72f50a7`, `6436d3d8` | `evidencia/FND-004/2026-12-01-implementador.md` (adendas 1 y 2), `2026-12-01-validador.md`, `2026-12-01-contendiente.md`, `2026-12-01-calidad-seguridad.md` (con verificación focalizada `6436d3d8`); CI PR #98 verde en `84c89e5d` |
-| CA-4 | `tests/unit/master-domains-svc/units.spec.js` | `e72f50a7`, `6436d3d8` | `evidencia/FND-004/2026-12-01-implementador.md` (adendas 1 y 2), `2026-12-01-validador.md`, `2026-12-01-contendiente.md`, `2026-12-01-calidad-seguridad.md` (con verificación focalizada `6436d3d8`); CI PR #98 verde en `84c89e5d` |
-| CA-5 | `tests/unit/geo-core/geo_utils.spec.js` | `e72f50a7`, `6436d3d8` | `evidencia/FND-004/2026-12-01-implementador.md` (adendas 1 y 2), `2026-12-01-validador.md`, `2026-12-01-contendiente.md`, `2026-12-01-calidad-seguridad.md` (con verificación focalizada `6436d3d8`); CI PR #98 verde en `84c89e5d` |
+| CA-1 | `tests/unit/geo-core/geo_utils.spec.js` | `e72f50a7`, `6436d3d8`, `9767797f` | `evidencia/FND-004/2026-12-01-implementador.md` (adendas 1, 2 y 3), `2026-12-01-validador.md`, `2026-12-01-contendiente.md`, `2026-12-01-calidad-seguridad.md` (con verificación focalizada `6436d3d8`); CI PR #98 verde en `84c89e5d` y `9767797f` |
+| CA-2 | `tests/unit/geo-core/geo_utils.spec.js` | `e72f50a7` | `evidencia/FND-004/2026-12-01-implementador.md` (adendas 1, 2 y 3), `2026-12-01-validador.md`, `2026-12-01-contendiente.md`, `2026-12-01-calidad-seguridad.md` (con verificación focalizada `6436d3d8`); CI PR #98 verde en `84c89e5d` y `9767797f` |
+| CA-3 | `tests/unit/geo-core/geo_utils.spec.js` | `e72f50a7`, `6436d3d8` | `evidencia/FND-004/2026-12-01-implementador.md` (adendas 1, 2 y 3), `2026-12-01-validador.md`, `2026-12-01-contendiente.md`, `2026-12-01-calidad-seguridad.md` (con verificación focalizada `6436d3d8`); CI PR #98 verde en `84c89e5d` y `9767797f` |
+| CA-4 | `tests/unit/master-domains-svc/units.spec.js` | `e72f50a7`, `6436d3d8`, `9767797f` | `evidencia/FND-004/2026-12-01-implementador.md` (adendas 1, 2 y 3), `2026-12-01-validador.md`, `2026-12-01-contendiente.md`, `2026-12-01-calidad-seguridad.md` (con verificación focalizada `6436d3d8`); CI PR #98 verde en `84c89e5d` y `9767797f` |
+| CA-5 | `tests/unit/geo-core/geo_utils.spec.js` | `e72f50a7`, `6436d3d8` | `evidencia/FND-004/2026-12-01-implementador.md` (adendas 1, 2 y 3), `2026-12-01-validador.md`, `2026-12-01-contendiente.md`, `2026-12-01-calidad-seguridad.md` (con verificación focalizada `6436d3d8`); CI PR #98 verde en `84c89e5d` y `9767797f` |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -146,3 +146,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-01 | Regularización: §3, §5 (CA-2), §6, §9 y §10 alineadas con lo implementado; la historia pasa por las puertas G0–G7 sobre el código ya integrado (`e72f50a7`). | El código entró en la base sin PR | — |
 | 2026-12-01 | **[D5]** Correcciones de cierre de las revisiones (validador, contendiente, calidad-seguridad): A) `PolylineCodec`/`GeoUtils.line` rechazan polilíneas inválidas y validan el rango; B) contrato de errores `TypeError`/`RangeError` en `GeoUtils`; C) `encode` rechaza `NaN`/`Infinity`/fuera de rango y se documenta el recorte de `toWebMercator`; D) `Units`: regla única de «sin dato» ('—' en vez de '0:00'/'0') y `fromApi` con `assertKind`. Se amplía la §3 a `units.js` (código de FND-003) para corregir D en este PR (opción 2). | Hallazgos medios H-1/H-2 (contendiente, calidad-seguridad) y H-4 (contendiente); los fixtures reales traen duraciones `null` | Harold Avenia (2026-12-01) |
 | 2026-12-01 | **[D6]** Se corrigen ahora (no queda deuda) los 4 residuales de severidad Baja de la verificación focalizada del contendiente: 1) toda salida de `GeoUtils` normaliza `-0` a `0`; 2) un arreglo donde se espera un punto `{lat,lng}` lanza `TypeError` (como en OpenLayers: coordenadas = arreglos, dominio = objetos); 3) `Units.display` valida la magnitud antes que el valor; 4) `GeoUtils.line`: solo `null`/`undefined` = sin geometría, `''` = polilínea sin puntos (como `ol.format.Polyline#readGeometry('')`), `false`/`0`/arreglos → `TypeError`. | Pedido de Harold Avenia: mejor práctica, sin deuda | Harold Avenia (2026-12-01) |
+| 2026-12-01 | Estado → Hecha | — | true |
