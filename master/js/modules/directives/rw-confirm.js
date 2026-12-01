@@ -4,7 +4,8 @@
  * Usa $modal (ui.bootstrap) si existe; si no, $window.confirm. Los textos pasan por rwText: una clave i18n se
  * traduce y cualquier otro texto se muestra tal cual (nunca se evalúa).
  * Atributo: <button rw-confirm="places.confirmDelete" rw-confirm-action="vm.remove(p)" rw-confirm-danger="true">
- * - Un solo diálogo a la vez por botón (el doble clic no abre dos ni ejecuta dos veces).
+ * - Un solo diálogo a la vez: el doble clic no abre dos ni ejecuta dos veces, y otra llamada a ask() mientras
+ *   hay uno abierto devuelve el mismo.
  * - No ejecuta la acción si la pantalla (scope) se destruyó mientras el diálogo estaba abierto.
  * - Accesible (rw-dialog): role="dialog", aria-modal, título y mensaje anunciados, foco inicial en «Cancelar» (la opción
  *   segura), Tab atrapado dentro del diálogo y foco devuelto al botón que lo abrió.
@@ -16,7 +17,10 @@
   var FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
   App.factory('RwConfirm', ['$injector', '$q', '$window', 'rwText', function ($injector, $q, $window, rwText) {
+    var current = null;
+
     function ask(options) {
+      if (current) { return current; }
       options = options || {};
       var id = 'rw-confirm-' + (++seq);
       var view = {
@@ -35,14 +39,16 @@
             '<div class="modal-header"><h3 class="modal-title" id="{{ view.id }}-title">{{ view.title }}</h3></div>' +
             '<div class="modal-body"><p id="{{ view.id }}-message">{{ view.message }}</p></div>' +
             '<div class="modal-footer">' +
-            '  <button type="button" class="btn btn-default" ng-click="$dismiss(\'cancel\')" rw-autofocus>{{ view.cancelText }}</button>' +
+            '  <button type="button" class="btn btn-default" ng-click="$dismiss(\'cancel\')" autofocus rw-autofocus>{{ view.cancelText }}</button>' +
             '  <button type="button" class="btn" ng-class="view.danger ? \'btn-danger\' : \'btn-primary\'" ng-click="$close(true)">{{ view.confirmText }}</button>' +
             '</div></div>',
           controller: ['$scope', function ($scope) { $scope.view = view; }]
         }).result;
-        return result['finally'](function () {
+        current = result['finally'](function () {
+          current = null;
           if (opener && typeof opener.focus === 'function') { opener.focus(); }
         });
+        return current;
       }
       return $window.confirm(view.message) ? $q.when(true) : $q.reject('cancel');
     }
@@ -61,10 +67,7 @@
       link: function (scope, element, attrs) {
         attrs.$observe('rwDialog', function (id) {
           if (!id) { return; }
-          var target = element[0];
-          for (var node = element[0].parentNode; node && node.nodeType === 1; node = node.parentNode) {
-            if ((' ' + node.className + ' ').indexOf(' modal ') >= 0) { target = node; break; }
-          }
+          var target = modalWindow(element) || element[0];
           target.setAttribute('role', 'dialog');
           target.setAttribute('aria-modal', 'true');
           target.setAttribute('aria-labelledby', id + '-title');
@@ -74,7 +77,18 @@
     };
   }]);
 
-  /** Mantiene el foco con Tab / Mayús+Tab dentro del elemento (diálogos). */
+  /** Ventana .modal de ui-bootstrap que contiene el elemento, o null. */
+  function modalWindow(element) {
+    for (var node = element[0].parentNode; node && node.nodeType === 1; node = node.parentNode) {
+      if ((' ' + node.className + ' ').indexOf(' modal ') >= 0) { return node; }
+    }
+    return null;
+  }
+
+  /**
+   * Mantiene el foco con Tab / Mayús+Tab dentro del elemento (diálogos). Escucha en la ventana .modal si la
+   * hay, porque ui-bootstrap puede dejar el foco en la propia ventana (fuera del contenido).
+   */
   App.directive('rwFocusTrap', [function () {
     return {
       restrict: 'A',
@@ -94,13 +108,17 @@
             first.focus();
           }
         }
-        element.on('keydown', onKey);
-        scope.$on('$destroy', function () { element.off('keydown', onKey); });
+        var target = angular.element(modalWindow(element) || element[0]);
+        target.on('keydown', onKey);
+        scope.$on('$destroy', function () { target.off('keydown', onKey); });
       }
     };
   }]);
 
-  /** Foco inicial al abrir (tras el render del diálogo). */
+  /**
+   * Foco inicial al abrir (tras el render del diálogo). Va junto al atributo HTML autofocus: con él, la ventana de
+   * ui-bootstrap 0.12.1 no se enfoca a sí misma después y no quita el foco del botón.
+   */
   App.directive('rwAutofocus', ['$timeout', function ($timeout) {
     return {
       restrict: 'A',

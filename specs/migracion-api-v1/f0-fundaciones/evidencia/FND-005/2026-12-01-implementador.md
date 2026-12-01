@@ -134,3 +134,19 @@ Verificación externa (Harold Avenia, Windows, sobre `c59067cc`):
 | `npm run test:e2e -- --grep FND-005` | Gulp recompiló la app (estilos e i18n nuevos); 2 de 2 `[FND-005 CA-6]` |
 
 Pendiente: verificación focalizada (validador y contendiente) sobre `c59067cc`.
+
+## Adenda 3 2026-12-01 · correcciones del ciclo 2 (D8)
+
+Autor: Claude (Cowork), a petición de Harold Avenia. Sobre `c59067cc` y la verificación focalizada (validador APROBADO; contendiente RECHAZADO). TDD: 4 pruebas nuevas fallaban con `c59067cc` y pasan tras el cambio.
+
+| Hallazgo (contendiente, focalizada) | Corrección | Prueba `[FND-005 …]` |
+| --- | --- | --- |
+| Alta: ui-bootstrap 0.12.1 enfoca la ventana tras `rw-autofocus` y Mayús+Tab escapa | Atributo `autofocus` en «Cancelar» (la ventana ya no se enfoca a sí misma); `rw-focus-trap` escucha en la ventana `.modal` | CA-4 «con la ventana de ui-bootstrap el foco queda en Cancelar…» |
+| Alta: dos `ask()` directos apilan dos diálogos | `RwConfirm.ask` devuelve el diálogo abierto | CA-4 «con un diálogo abierto, otra llamada a ask()…» |
+| Media: ids `1` y `'1'` rompen `track by` | Unicidad por `String(id)` | CA-3 «filas sin id, duplicadas o nulas…» |
+| Media/Baja: la insignia no cambia de idioma | Escucha `$translateChangeSuccess` | CA-5 «la insignia se actualiza al cambiar de idioma» |
+| Baja: `driver` y estados por pantalla en maquetas | Fuera de alcance (D6) | — |
+
+Resultados (Chromium headless, Linux): Karma unit 144/144, integración 19/19; cobertura de líneas 100 % en las 7 `rw-*` (`rw-confirm.js` 66/66, `rw-status-badge.js` 25/25); ESLint 0. Comprobación adicional con **ui-bootstrap 0.12.1 real** (`master/bower_components/angular-bootstrap/ui-bootstrap-tpls.js`, Karma aparte, no versionada porque el CI no instala bower): foco en «Cancelar» tras abrir, Mayús+Tab desde la ventana vuelve al último botón, `aria-labelledby` en la ventana, mensaje `{{7*7}}` sin evaluar y `ask()` repetido devuelve el mismo diálogo.
+
+Pendiente: verificación externa en Windows y verificación focalizada del contendiente (ciclo 3 de 3).

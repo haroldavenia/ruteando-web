@@ -66,11 +66,12 @@
         // Filas válidas (objetos) y modo de rastreo: por id solo si todas tienen un id único.
         scope.$watchCollection('items', function (items) {
           vm.rows = (Array.isArray(items) ? items : []).filter(function (row) { return row !== null && typeof row === 'object'; });
+          // track by compara los ids como texto (1 y '1' chocan), así que la unicidad se comprueba igual.
           var seen = {};
           vm.byId = vm.rows.every(function (row) {
             var id = row[idField];
-            if (!isId(id) || Object.prototype.hasOwnProperty.call(seen, typeof id + ':' + id)) { return false; }
-            seen[typeof id + ':' + id] = true;
+            if (!isId(id) || Object.prototype.hasOwnProperty.call(seen, String(id))) { return false; }
+            seen[String(id)] = true;
             return true;
           });
         });

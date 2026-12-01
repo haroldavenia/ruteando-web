@@ -36,7 +36,7 @@
 
   function own(obj, key) { return obj !== null && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, key); }
 
-  App.directive('rwStatusBadge', ['MasterDomains', 'RW_STATUS_TONES', 'rwText', function (MasterDomains, TONES, rwText) {
+  App.directive('rwStatusBadge', ['MasterDomains', 'RW_STATUS_TONES', 'rwText', '$rootScope', function (MasterDomains, TONES, rwText, $rootScope) {
     return {
       restrict: 'E',
       scope: { domain: '@', key: '=', label: '@' },
@@ -66,6 +66,8 @@
         }
 
         scope.$watchGroup(['key', 'domain', 'label'], update);
+        // Al cambiar de idioma ($translate.use) se vuelve a resolver el texto.
+        scope.$on('$destroy', $rootScope.$on('$translateChangeSuccess', update));
       }
     };
   }]);

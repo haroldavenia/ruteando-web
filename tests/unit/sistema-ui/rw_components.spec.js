@@ -115,6 +115,10 @@ describe('Componentes rw-* (FND-005)', function () {
       // Tabla vacía: el checkbox de cabecera queda desactivado y sin seleccionar.
       expect(nulls.el[0].querySelector('thead input').disabled).toBe(true);
       expect(nvm.allSelected()).toBe(false);
+      // Ids 1 y '1' son el mismo para track by (los pasa a texto): se rastrea por posición.
+      var mixed = table({ items: [{ id: 1, name: 'A', type: 't' }, { id: '1', name: 'B', type: 't' }], total: 2, page: 0 });
+      expect(mixed.el[0].querySelectorAll('tbody tr').length).toBe(2);
+      expect(mixed.el.isolateScope().vm.byId).toBe(false);
       var noSel = table({ selected: undefined });
       expect(function () { noSel.el.isolateScope().vm.toggle({ id: 'p20' }); }).not.toThrow();
     });
@@ -383,10 +387,10 @@ describe('Componentes rw-* (FND-005)', function () {
       var a = host[0].querySelector('.a');
       var b = host[0].querySelector('.b');
       expect(document.activeElement).toBe(b);
-      var inner = angular.element(host[0].firstChild);
       function tab(shift) {
         var prevented = false;
-        inner.triggerHandler({ type: 'keydown', keyCode: 9, shiftKey: shift, preventDefault: function () { prevented = true; } });
+        // Con ventana .modal, la trampa escucha en la ventana.
+        host.triggerHandler({ type: 'keydown', keyCode: 9, shiftKey: shift, preventDefault: function () { prevented = true; } });
         return prevented;
       }
       expect(tab(false)).toBe(true);
@@ -395,7 +399,7 @@ describe('Componentes rw-* (FND-005)', function () {
       expect(document.activeElement).toBe(b);
       a.focus();
       expect(tab(false)).toBe(false);
-      inner.triggerHandler({ type: 'keydown', keyCode: 13 });
+      host.triggerHandler({ type: 'keydown', keyCode: 13 });
       var bare = $compile('<div rw-dialog="d2"></div>')(scope);
       scope.$digest();
       expect(bare.attr('aria-labelledby')).toBe('d2-title');
@@ -409,6 +413,7 @@ describe('Componentes rw-* (FND-005)', function () {
 
 describe('rw-confirm con $modal y $translate (FND-005)', function () {
   var opened;
+  var opens = 0;
   var dictionary = { 'ui.status.PackageStatus.unattended': 'No atendido', 'ui.status.none': 'Sin estado' };
   beforeEach(module('angle', function ($provide) {
     // Como angular-translate 2.6: una clave conocida se traduce; un identificador desconocido se interpola
@@ -429,7 +434,8 @@ describe('rw-confirm con $modal y $translate (FND-005)', function () {
       return {
         open: function (options) {
           opened = options;
-          return { result: $q.when(true) };
+          opens++;
+          return { result: options.resultFor ? options.resultFor : $q.when(true) };
         }
       };
     }]);
@@ -469,6 +475,68 @@ describe('rw-confirm con $modal y $translate (FND-005)', function () {
     expect(head.text()).toContain('{{7*7}}');
     expect(head.text()).toContain('T:places.subtitle');
     expect(table.text() + head.text()).not.toContain('49');
+  }));
+
+  it('[FND-005 CA-4] con un diálogo abierto, otra llamada a ask() devuelve el mismo en vez de apilar otro', inject(function (RwConfirm, $rootScope) {
+    opens = 0;
+    var first = RwConfirm.ask({ message: 'ui.confirm.message' });
+    var second = RwConfirm.ask({ message: 'ui.confirm.message' });
+    expect(second).toBe(first);
+    expect(opens).toBe(1);
+    $rootScope.$digest();
+    RwConfirm.ask({ message: 'ui.confirm.message' });
+    expect(opens).toBe(2);
+  }));
+
+  it('[FND-005 CA-4] con la ventana de ui-bootstrap el foco queda en «Cancelar» y Tab no escapa de la ventana', function () {
+    // Doble de la ventana de ui-bootstrap 0.12.1: tras enlazar el contenido, enfoca la ventana salvo que haya [autofocus].
+    module(function ($compileProvider) {
+      $compileProvider.directive('fakeModalWindow', ['$timeout', function ($timeout) {
+        return {
+          restrict: 'A',
+          link: function (scope, element) {
+            $timeout(function () {
+              if (!element[0].querySelectorAll('[autofocus]').length) { element[0].focus(); }
+            });
+          }
+        };
+      }]);
+    });
+    inject(function (RwConfirm, $compile, $rootScope, $timeout) {
+      RwConfirm.ask({ message: 'ui.confirm.message' });
+      var scope = $rootScope.$new();
+      opened.controller[1](scope);
+      var win = angular.element('<div class="modal" tabindex="-1" fake-modal-window>' + opened.template + '</div>');
+      document.body.appendChild(win[0]);
+      $compile(win)(scope);
+      scope.$digest();
+      $timeout.flush();
+      var buttons = win[0].querySelectorAll('button');
+      expect(document.activeElement).toBe(buttons[0]);
+      // Con el foco en la propia ventana, Mayús+Tab y Tab vuelven dentro del diálogo.
+      win[0].focus();
+      win.triggerHandler({ type: 'keydown', keyCode: 9, shiftKey: true, preventDefault: angular.noop });
+      expect(document.activeElement).toBe(buttons[1]);
+      win[0].focus();
+      win.triggerHandler({ type: 'keydown', keyCode: 9, shiftKey: false, preventDefault: angular.noop });
+      expect(document.activeElement).toBe(buttons[0]);
+      scope.$destroy();
+      document.body.removeChild(win[0]);
+    });
+  });
+
+  it('[FND-005 CA-5] la insignia se actualiza al cambiar de idioma', inject(function ($compile, $rootScope) {
+    var scope = $rootScope.$new();
+    scope.k = 'unattended';
+    var el = $compile('<rw-status-badge domain="PackageStatus" key="k"></rw-status-badge>')(scope);
+    scope.$digest();
+    expect(el.text().trim()).toBe('No atendido');
+    dictionary['ui.status.PackageStatus.unattended'] = 'Não atendido';
+    $rootScope.$broadcast('$translateChangeSuccess', { language: 'pt_BR' });
+    $rootScope.$digest();
+    expect(el.text().trim()).toBe('Não atendido');
+    dictionary['ui.status.PackageStatus.unattended'] = 'No atendido';
+    scope.$destroy();
   }));
 
   it('[FND-005 CA-5] con $translate la insignia usa ui.status.<Dominio>.<clave> y no pide el catálogo', inject(function ($compile, $rootScope, $httpBackend) {
