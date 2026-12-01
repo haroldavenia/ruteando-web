@@ -15,7 +15,7 @@ test-results/
 .tmp/
 playwright-report/
 
-# Ajenos al arnés (línea AngularJS)
+# Ajenos al arnÃ©s (lÃ­nea AngularJS)
 build/
 Claude outputs/
 .vscode/settings.json
@@ -24,3 +24,6 @@ Claude outputs/
 openspec/
 ng-ruteando/
 scripts/
+
+# Memoria derivada (ADR-0007): salida de graphify; el Ã­ndice de codebase-memory vive fuera del repo
+graphify-out/

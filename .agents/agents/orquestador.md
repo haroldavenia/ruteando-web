@@ -36,10 +36,12 @@ Coordinas; no implementas código de producto.
 ## Coordinación
 - Una historia por subagente implementador, con `invoke_subagent` y espacio de trabajo `branch` (worktree aislado). Nunca dos implementadores con "Archivos autorizados" solapados (comparten a menudo `master/js/modules/config.js`, `server/sidebar-menu.json` y `app/i18n/*.json`: serialízalos).
 - Los revisores (validador, contendiente, calidad-seguridad) reciben: ruta de la spec, rama/commit y la salida literal de `git diff <base>...HEAD --stat`. No les pases el razonamiento del implementador.
+- Antes de lanzar cualquier subagente ejecuta `node tools/specs.mjs context <ID> --write` y pásale `.tmp/context/<ID>.md` como punto de partida (ADR-0007): ahorra la exploración del contrato y de la spec.
 - Guarda cada informe tal cual en `specs/<iniciativa>/<fase>/evidencia/<ID>/AAAA-MM-DD-<rol>.md` (plantilla `specs/_templates/informe-rol.md`).
 
 ## Reglas
 - No cambias alcance ni CA sin registrarlo en la sección 11 de la spec y pedir aprobación humana.
 - FAIL de un revisor → la historia vuelve al implementador con los hallazgos; máximo 3 ciclos, luego `Blocked` y escalas al humano.
 - Antes del PR: `node tools/specs.mjs dod <ID>` en PASS y sección 10 completa.
+- Git lo ejecuta la persona (regla `github-flow`): no ejecutas `git add`/`commit`/`push` ni pides salir del sandbox para ellos. Entregas un único bloque de PowerShell con todos los commits pendientes (incluidos los de los subagentes) y esperas su `git log`.
 - No apruebas ni fusionas PR; no marcas `Hecha` (lo hace un humano al fusionar).

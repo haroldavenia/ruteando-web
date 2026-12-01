@@ -21,6 +21,11 @@ Implementador y validador con **Claude Opus, esfuerzo High**; contendiente y cal
 
 Gemini 4 Neon tampoco se puede escribir en `model:`. Se mantiene `pro` (garantiza familia Gemini cuando el orquestador lanza el subagente) y se comprueba en el panel qué modelo muestra `pro`. Si no es Neon, contendiente y calidad-seguridad se ejecutan en conversaciones aparte con **Gemini 4 Neon** en el selector, y cada informe lo declara en «Agente / modelo efectivo».
 
+## Modelo por tarea (ADR-0007)
+- Implementar y revisar: según la tabla de arriba (Claude Opus en la sesión; `pro` para contendiente y calidad-seguridad).
+- Tareas mecánicas en una conversación aparte (cambiar estados, generar Issues, `lint`, preparar commits): puedes elegir en el selector un modelo rápido (nivel `flash`); no hace falta un modelo de razonamiento.
+- Antes de lanzar revisiones, comprueba en el selector que la sesión está en Claude: si está en Gemini, el contendiente pierde independencia (ocurrió en la verificación focalizada de FND-003).
+
 ## Por verificar en tu instalación (M-09, M-10)
 | Dato | Valor observado | Fecha / quién |
 | --- | --- | --- |

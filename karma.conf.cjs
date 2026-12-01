@@ -31,6 +31,8 @@ function specFilter(argv) {
 module.exports = function (config) {
   const suite = process.env.SUITE === 'integration' ? 'integration' : 'unit';
   const coverage = process.env.COVERAGE === '1';
+  // HAR-003: QUIET=1 (scripts *:quiet) imprime solo puntos, fallos y resumen, para ahorrar contexto a los agentes.
+  const quiet = process.env.QUIET === '1';
   const spec = specFilter(process.argv);
 
   config.set({
@@ -47,7 +49,8 @@ module.exports = function (config) {
       { pattern: 'tests/fixtures/api-v1/**/*.json', included: false, served: true, watched: false },
     ],
     preprocessors: coverage ? Object.fromEntries(sources.map((f) => [f, ['coverage']])) : {},
-    reporters: ['progress', 'junit'].concat(coverage ? ['coverage'] : []),
+    reporters: [quiet ? 'dots' : 'progress', 'junit'].concat(coverage ? ['coverage'] : []),
+    logLevel: quiet ? 'WARN' : 'INFO',
     junitReporter: { outputDir: 'reports', outputFile: `junit-${suite}.xml`, useBrowserName: false },
     coverageReporter: {
       dir: path.join('coverage', suite),

@@ -6,6 +6,7 @@ import path from 'node:path';
 import {
   header, sections, ids, ticks, loadSpecs, find, lint, dod, legacyHits, trace, traceMarkdown, next, setEstado,
   lintUi, contractDiff, context, parseArgs, main, Report, INITIATIVE, issue, postmanEndpoints, matchEndpoint, postmanDiff,
+  parseEndpoint, contractRefs, fixtureBase, contextPack,
 } from '../specs.mjs';
 
 const SPEC = (id, { estado = 'Borrador', deps = '—', eps = '—', maq = '—', issue = '#<n> (pendiente)', extra = '', ca = null } = {}) => `# ${id}: Historia de prueba
@@ -329,4 +330,79 @@ test('main contract-diff --postman', () => {
   const n = io();
   assert.equal(main(['contract-diff', '--postman', 'nuevo.json'], n, root), 1);
   assert.match(n.o.join('\n'), /En Postman sin historia: GET \/nuevo/);
+});
+
+test('[HAR-003 CA-1] parseEndpoint, contractRefs y fixtureBase', () => {
+  assert.deepEqual(parseEndpoint('GET /api/v1/places/{id}?x=1'), { method: 'GET', path: '/places/{id}', template: '/places/{}' });
+  assert.equal(parseEndpoint('nada'), null);
+  assert.equal(parseEndpoint(undefined), null);
+  assert.equal(parseEndpoint('GET /api/v1/').path, '/');
+  const doc = [
+    '| GET | `/api/v1/places/{code}` | uno |',
+    '| POST | `/api/v1/places/{code}` | crear |',
+    'texto `/api/v1/places/{id}/extra` no cuenta',
+    'GET /api/v1/places/{x}?page=0 sí cuenta',
+  ].join('\n');
+  const refs = contractRefs(doc, parseEndpoint('GET /places/{id}'));
+  assert.deepEqual(refs.map((r) => r.line), [1, 4]);
+  assert.deepEqual(contractRefs(doc, null), []);
+  assert.equal(contractRefs(doc, parseEndpoint('GET /places/{id}'), 1).length, 1);
+  assert.equal(fixtureBase(parseEndpoint('GET /master-domains/{code}/values')), 'get__master-domains__code__values');
+});
+
+test('[HAR-003 CA-1] contextPack: secciones útiles, contrato citado, fixtures, pruebas, archivos y evidencia', () => {
+  const root = repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001', { estado: 'Hecha', issue: '#12' }),
+    [`${F}/FND-002-b.md`]: SPEC('FND-002', { deps: 'FND-001', eps: '`GET /places/{id}`, `DELETE /zones/{id}`', issue: '#13' }),
+    [`${F}/evidencia/FND-002/2026-12-01-implementador.md`]: '# x',
+    'docs/contracts/source/endpoints.md': '| GET | `/api/v1/places/{id}` | uno |',
+    'tests/fixtures/api-v1/get__places__id.json': '{}',
+    'tests/fixtures/api-v1/get__places.json': '{}',
+    'tests/unit/a.spec.js': "it('[FND-002 CA-1] a'); it('[FND-002 CA-1] b');",
+    'master/js/x.js': 'a\nb\n',
+  });
+  const ctx = context(root);
+  const pack = contextPack(find(ctx.specs, 'FND-002'), ctx);
+  assert.match(pack, /# Contexto FND-002: Historia de prueba/);
+  assert.match(pack, /Depende de: FND-001 \(Hecha\)/);
+  assert.match(pack, /## 5\. Criterios de aceptación/);
+  assert.doesNotMatch(pack, /## 1\. Objetivo y contexto/);
+  assert.doesNotMatch(pack, /## 11\. Registro/);
+  assert.match(pack, /`docs\/contracts\/source\/endpoints\.md:1` \| GET/);
+  assert.match(pack, /`DELETE \/zones\/\{id\}`\n {2}- \(sin referencias en el contrato: revisar\)/);
+  assert.match(pack, /`tests\/fixtures\/api-v1\/get__places__id\.json`/);
+  assert.doesNotMatch(pack, /get__places\.json/);
+  assert.match(pack, /`tests\/unit\/a\.spec\.js` \(2\)/);
+  assert.match(pack, /`master\/js\/x\.js` \(3 líneas\)/);
+  assert.match(pack, /- 2026-12-01-implementador\.md/);
+  assert.match(pack, /~\d+ tokens/);
+  const full = contextPack(find(ctx.specs, 'FND-002'), ctx, { full: true });
+  assert.match(full, /## 11\. Registro/);
+  const bare = contextPack(find(ctx.specs, 'FND-001'), ctx);
+  assert.match(bare, /Sin endpoints en la cabecera\./);
+  assert.match(bare, /## Fixtures reales\nNinguno\./);
+  assert.match(bare, /## Pruebas etiquetadas\nNinguna\./);
+  assert.match(bare, /## Evidencia existente \(nombres\)\nNinguna\./);
+});
+
+test('[HAR-003 CA-1] contextPack con archivos inexistentes, patrones y sin lista', () => {
+  const sinLista = SPEC('FND-003').replace('**Archivos autorizados**\n\n- `master/js/x.js`', 'Nada.');
+  const conPatron = SPEC('FND-004').replace('- `master/js/x.js`', '- `tests/unit/x/**`\n- `master/js/falta.js`');
+  const root = repo({ [`${F}/FND-003-c.md`]: sinLista, [`${F}/FND-004-d.md`]: conPatron });
+  const ctx = context(root);
+  assert.match(contextPack(find(ctx.specs, 'FND-003'), ctx), /Sin lista\./);
+  const p = contextPack(find(ctx.specs, 'FND-004'), ctx);
+  assert.match(p, /`tests\/unit\/x\/\*\*` \(patrón\)/);
+  assert.match(p, /`master\/js\/falta\.js` \(no existe\)/);
+});
+
+test('[HAR-003 CA-1] main context imprime el paquete y --write lo deja en .tmp/context', () => {
+  const root = repo({ [`${F}/FND-001-a.md`]: SPEC('FND-001') });
+  const o = io();
+  assert.equal(main(['context', 'FND-001'], o, root), 0);
+  assert.match(o.o.join('\n'), /# Contexto FND-001/);
+  const w = io();
+  assert.equal(main(['context', 'FND-001', '--write', '--full'], w, root), 0);
+  assert.deepEqual(w.o, ['.tmp/context/FND-001.md']);
+  assert.match(readFileSync(path.join(root, '.tmp', 'context', 'FND-001.md'), 'utf8'), /## 1\. Objetivo y contexto/);
 });
