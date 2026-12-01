@@ -416,6 +416,42 @@ describe('MasterDomains (FND-003)', function () {
     });
   });
 
+  // Cierre (contendiente N-2 b): un arreglo con algún elemento que no es un objeto con key (string no vacío) es cuerpo inválido.
+  [[null, { key: 'time_windows', label: 'Ventanas', active: true, sortOrder: 1 }], [null], [1], [{}], [{ key: '' }], [{ key: 5 }], [[]], ['time_windows']].forEach(function (body) {
+    it('[FND-003 CA-4] un 200 con el arreglo ' + JSON.stringify(body) + ' usa el fallback, avisa y no cachea el fallo', function () {
+      var RT = '/api/v1/master-domains/RestrictionType/values';
+      $httpBackend.expectGET(RT).respond(200, body);
+      var values, error;
+      MasterDomains.values('RestrictionType').then(function (v) { values = v; }, function (e) { error = e; });
+      expect(function () { $httpBackend.flush(); }).not.toThrow();
+      expect(error).toBeUndefined();
+      expect(values.map(function (v) { return v.key; })).toEqual(['fixed_routes', 'resource_vs_time', 'time_windows']);
+      expect($log.warn.logs.length).toBe(1);
+      expect($log.warn.logs[0][0]).toContain('RestrictionType');
+
+      $httpBackend.expectGET(RT).respond(200, [{ key: 'time_windows', label: 'Ventanas', active: true, sortOrder: 1 }]);
+      var again;
+      MasterDomains.values('RestrictionType').then(function (v) { again = v; });
+      $httpBackend.flush();
+      expect(again.map(function (v) { return v.label; })).toEqual(['Ventanas']);
+    });
+  });
+
+  it('[FND-003 CA-4] domainLabel no lanza ante un 200 con [null] y pinta el fallback', inject(function ($filter) {
+    var filter = $filter('domainLabel');
+    $httpBackend.expectGET(URL).respond(200, [null]);
+    expect(filter('pending', 'PackageStatus')).toBe('pending');
+    expect(function () { $httpBackend.flush(); }).not.toThrow();
+    expect(filter('pending', 'PackageStatus')).toBe('pending');
+    expect(filter('cancelled', 'PackageStatus')).toBe('cancelled');
+    expect($log.warn.logs.length).toBe(1);
+    var label;
+    $httpBackend.expectGET(URL).respond(200, [{ key: 'pending', label: 'Pendiente', active: true, sortOrder: 1 }]);
+    MasterDomains.label('PackageStatus', 'pending').then(function (l) { label = l; });
+    $httpBackend.flush();
+    expect(label).toBe('Pendiente');
+  }));
+
   // Ciclo 2 (contendiente H-4, validador H2, calidad-seguridad H-3): claves de Object.prototype.
   it('[FND-003 CA-1] values y label con códigos o claves de Object.prototype piden al backend y no devuelven funciones heredadas', function () {
     ['toString', 'constructor', '__proto__'].forEach(function (code) {

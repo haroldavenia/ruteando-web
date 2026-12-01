@@ -49,9 +49,17 @@
         });
       }
 
+      /** Cuerpo válido: arreglo (puede estar vacío) cuyos elementos son todos objetos con `key` string no vacío. */
+      function isValidList(list) {
+        return Array.isArray(list) && list.every(function (v) {
+          return v !== null && typeof v === 'object' && typeof v.key === 'string' && v.key !== '';
+        });
+      }
+
       /**
        * Carga de un código: { list, ok }. Una petición por código y sesión; un fallo (error HTTP o
-       * cuerpo que no es arreglo) usa el fallback, avisa y no se cachea: la siguiente consulta reintenta.
+       * cuerpo inválido: no es arreglo o algún elemento no es un objeto con key) usa el fallback, avisa y
+       * no se cachea: la siguiente consulta reintenta.
        */
       function load(code) {
         if (!cache[code]) {
@@ -63,7 +71,7 @@
             return { list: sort(fallback(code)), ok: false };
           };
           request = cache[code] = ApiClient.get('/master-domains/' + encodeURIComponent(code) + '/values').then(function (list) {
-            return Array.isArray(list) ? { list: sort(list), ok: true } : failure('respuesta no válida');
+            return isValidList(list) ? { list: sort(list), ok: true } : failure('respuesta no válida');
           }, function (error) {
             return failure(error && error.code);
           });
