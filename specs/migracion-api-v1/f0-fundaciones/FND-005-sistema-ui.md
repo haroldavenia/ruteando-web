@@ -7,7 +7,7 @@
 | Clave anterior | F0-05 · `UI-SYSTEM` |
 | Depende de | FND-001, FND-003 |
 | Issue | #99 |
-| Rama | `feat/<n>-sistema-ui` |
+| Rama | `feat/99-sistema-ui` |
 | Pull Request | #<n> (pendiente) |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
 | Endpoints `/api/v1` | — |
@@ -149,10 +149,10 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-17 | Spec creada desde el inventario legacy y el contrato `/api/v1` | Migración | — |
 | 2026-11-20 | Spec nueva: sistema UI y maquetas (pedido de Harold) | Documentación del backend | — |
 | 2026-11-20 | Formato y claves de la plantilla harness-engineering | Adopción del arnés (HAR-001) | — |
-| 2026-11-20 | **[D1]** Implementación propuesta de F0 a petición del usuario (alcance «Arnés + F0 implementado»), antes de la aprobación formal de la spec: los gates G0 (Lista) y G5 (merge) siguen pendientes de una persona. | Pedido explícito del usuario 2026-11-20 | pendiente |
-| 2026-11-20 | **[D2]** Directivas con plantilla en línea (no `rw-*.jade`) para probarlas en Karma sin `templateUrl`; estilos en `master/less/custom/ruteando-ui.less` importado desde `master/less/app.less`. | Probabilidad y convención del tema | pendiente |
-| 2026-11-20 | **[D3]** CA-6: la comparación maqueta↔pantalla de paquetes se traslada a PAQ-002 (la pantalla no existe en F0); aquí CA-6 verifica que cada pantalla de la maqueta abre por su ancla, documenta sus estados y el menú respeta el rol. | PAQ-002 aún no implementada | pendiente |
-| 2026-11-20 | **[D4]** Maquetas: 33 pantallas (todas las specs con interfaz salvo la app móvil del conductor). | Alcance | pendiente |
-| 2026-12-01 | **[D5]** Paleta del tema Angle actual, ajustable por tokens en `docs/ui/sistema-ui.md` y `ruteando-ui.less`; FND-005 pasa a depender de FND-003 (catálogos de estado). | Pregunta abierta de la §9 | pendiente |
+| 2026-11-20 | **[D1]** Implementación propuesta de F0 a petición del usuario (alcance «Arnés + F0 implementado»), antes de la aprobación formal de la spec: los gates G0 (Lista) y G5 (merge) siguen pendientes de una persona. | Pedido explícito del usuario 2026-11-20 | Harold Avenia (2026-12-01) |
+| 2026-11-20 | **[D2]** Directivas con plantilla en línea (no `rw-*.jade`) para probarlas en Karma sin `templateUrl`; estilos en `master/less/custom/ruteando-ui.less` importado desde `master/less/app.less`. | Probabilidad y convención del tema | Harold Avenia (2026-12-01) |
+| 2026-11-20 | **[D3]** CA-6: la comparación maqueta↔pantalla de paquetes se traslada a PAQ-002 (la pantalla no existe en F0); aquí CA-6 verifica que cada pantalla de la maqueta abre por su ancla, documenta sus estados y el menú respeta el rol. | PAQ-002 aún no implementada | Harold Avenia (2026-12-01) |
+| 2026-11-20 | **[D4]** Maquetas: 33 pantallas (todas las specs con interfaz salvo la app móvil del conductor). | Alcance | Harold Avenia (2026-12-01) |
+| 2026-12-01 | **[D5]** Paleta del tema Angle actual, ajustable por tokens en `docs/ui/sistema-ui.md` y `ruteando-ui.less`; FND-005 pasa a depender de FND-003 (catálogos de estado). | Pregunta abierta de la §9 | Harold Avenia (2026-12-01) |
 | 2026-12-01 | Regularización: §3, §5 (CA-6, según D3), §6, §9 y §10 alineadas con lo implementado; la historia pasa por las puertas G0–G7 sobre el código ya integrado (`e72f50a7`). | El código entró en la base sin PR | — |
 | 2026-12-01 | Estado → Lista | — | Harold Avenia |
