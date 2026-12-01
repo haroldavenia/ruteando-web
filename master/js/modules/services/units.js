@@ -34,15 +34,39 @@
   }
 
   /**
-   * Texto capturado → número; NaN si no es válido (D4). Solo dígitos, signo opcional y el
-   * separador decimal del idioma; sin separador de miles: cualquier otro separador es inválido.
+   * Texto capturado → texto canónico con punto decimal ('-12.5'); null si no es válido (D4). Solo dígitos,
+   * signo opcional y el separador decimal del idioma; sin separador de miles: cualquier otro separador es inválido.
    */
-  function parseNumber(text, language) {
-    if (typeof text === 'number') { return text; }
+  function canonicalText(text, language) {
     var s = String(text === null || text === undefined ? '' : text).trim();
     var decimal = decimalSeparator(language);
     var pattern = new RegExp('^[+-]?\\d+(' + decimal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\d+)?$');
-    return pattern.test(s) ? parseFloat(s.replace(decimal, '.')) : NaN;
+    return pattern.test(s) ? s.replace(decimal, '.') : null;
+  }
+
+  /** Texto capturado → número; NaN si no es válido (D4). */
+  function parseNumber(text, language) {
+    if (typeof text === 'number') { return text; }
+    var canonical = canonicalText(text, language);
+    return canonical === null ? NaN : parseFloat(canonical);
+  }
+
+  /**
+   * Multiplica por 10^digits desplazando el decimal sobre el texto (sin deriva binaria: '1.005' × 100 = 101)
+   * y redondea como Math.round (la mitad exacta hacia +∞). `canonical` viene de canonicalText o de String(número);
+   * la notación exponencial de un número (|x| ≥ 1e21 o < 1e-6) se calcula en coma flotante.
+   */
+  function shiftDecimal(canonical, digits) {
+    var m = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(canonical);
+    if (!m) { return Math.round(Number(canonical) * Math.pow(10, digits)); }
+    var negative = m[1] === '-';
+    var fraction = m[3] || '';
+    var kept = (fraction + new Array(digits + 1).join('0')).slice(0, digits);
+    var rest = fraction.slice(digits);
+    var magnitude = Number(m[2] + kept);
+    var first = rest.charAt(0);
+    if (first > '5' || (first === '5' && (!negative || /[1-9]/.test(rest.slice(1))))) { magnitude += 1; }
+    return negative ? -magnitude : magnitude;
   }
 
   /** Mismo error para display y toApi ante una magnitud sin factor de conversión. */
@@ -50,20 +74,25 @@
     if (!Object.prototype.hasOwnProperty.call(FACTORS, kind)) { throw new Error('Magnitud desconocida: ' + kind); }
   }
 
+  /**
+   * Segundos → 'h:mm' (minutos redondeados). Un negativo lleva el signo delante y se redondea su magnitud
+   * ('-0:01' para -60 s); lo que redondea a cero minutos se muestra '0:00', nunca '-0:00'.
+   */
   function duration(seconds) {
-    var total = Math.round(seconds / 60);
+    var total = Math.round(Math.abs(seconds) / 60);
     var hours = Math.floor(total / 60);
     var minutes = total % 60;
-    return hours + ':' + (minutes < 10 ? '0' : '') + minutes;
+    return (seconds < 0 && total !== 0 ? '-' : '') + hours + ':' + (minutes < 10 ? '0' : '') + minutes;
   }
 
-  App.factory('Units', ['ApiClient', '$q', '$rootScope', '$translate', function (ApiClient, $q, $rootScope, $translate) {
+  App.factory('Units', ['ApiClient', '$q', '$rootScope', '$injector', function (ApiClient, $q, $rootScope, $injector) {
     var cache = null;
 
     function load() {
       if (!cache) {
-        cache = ApiClient.get('/units').catch(function (error) {
-          cache = null;
+        var request = cache = ApiClient.get('/units').catch(function (error) {
+          // Solo se descarta la propia petición: tras session:ended puede haber otra en vuelo.
+          if (cache === request) { cache = null; }
           return $q.reject(error);
         });
       }
@@ -72,25 +101,47 @@
 
     $rootScope.$on('session:ended', function () { cache = null; });
 
-    /** Valor de la API (g, cm³, cm, m, s) → texto para mostrar en el idioma activo (D4). */
+    /**
+     * Idioma de angular-translate (D4): el propuesto mientras se carga de forma asíncrona y, si no hay, el activo.
+     * $translate es opcional (como en ErrorMessages): sin él se usa el idioma por defecto (es-CO).
+     */
+    function currentLanguage() {
+      if (!$injector.has('$translate')) { return undefined; }
+      var $translate = $injector.get('$translate');
+      return $translate.proposedLanguage() || $translate.use();
+    }
+
+    /**
+     * Valor de la API (g, cm³, cm, m, s) → texto para mostrar en el idioma activo (D4).
+     * '' → '' (campo vacío); null, undefined, NaN, Infinity y -Infinity → '—' (valor ausente o no representable).
+     */
     function display(kind, value, options) {
       if (value === '') { return ''; }
-      if (value === null || value === undefined || isNaN(value)) { return '—'; }
+      if (value === null || value === undefined || !isFinite(value)) { return '—'; }
       options = options || {};
-      var language = options.locale || $translate.use();
+      var language = options.locale || currentLanguage();
       if (kind === 'duration') { return duration(value); }
       assertKind(kind);
       var decimals = options.decimals !== undefined ? options.decimals : (kind === 'distance' ? 1 : 2);
       return formatNumber(value / FACTORS[kind], decimals, language) + ' ' + DISPLAY_UNIT[kind];
     }
 
-    /** Valor capturado en la unidad de pantalla (idioma activo, D4) → entero en la unidad de la API; null si no es válido. */
+    /**
+     * Valor capturado en la unidad de pantalla (idioma activo, D4) → entero en la unidad de la API.
+     * null si no es válido, si no es finito o si su valor absoluto supera Number.MAX_SAFE_INTEGER; nunca -0.
+     * Acepta negativos (D6): el rango lo validan los formularios.
+     */
     function toApi(kind, text) {
       if (kind !== 'duration') { assertKind(kind); }
-      var number = parseNumber(text, $translate.use());
-      if (!isFinite(number)) { return null; }
-      if (kind === 'duration') { return Math.round(number * 60); }
-      return Math.round(number * FACTORS[kind]);
+      var result;
+      if (kind === 'duration') {
+        result = Math.round(parseNumber(text, currentLanguage()) * 60);
+      } else {
+        var canonical = typeof text === 'number' ? (isFinite(text) ? String(text) : null) : canonicalText(text, currentLanguage());
+        result = canonical === null ? NaN : shiftDecimal(canonical, String(FACTORS[kind]).length - 1);
+      }
+      if (!isFinite(result) || Math.abs(result) > Number.MAX_SAFE_INTEGER) { return null; }
+      return result === 0 ? 0 : result;
     }
 
     /** Valor de la API → número en la unidad de pantalla (para precargar formularios). */

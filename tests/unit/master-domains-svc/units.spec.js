@@ -1,11 +1,16 @@
 describe('Units (FND-003, FND-004)', function () {
-  var Units, $httpBackend, $rootScope, language;
+  var Units, $httpBackend, $rootScope, language, proposed;
 
   beforeEach(module('angle'));
-  // D4: Units lee el idioma activo de $translate.use() en cada llamada (doble mínimo; 'es' por defecto).
+  // D4: Units lee el idioma de $translate en cada llamada: proposedLanguage() (carga asíncrona en curso)
+  // o, si no hay, use(). Doble mínimo; 'es' por defecto y sin idioma propuesto.
   beforeEach(module(function ($provide) {
     language = 'es';
-    $provide.value('$translate', { use: function () { return language; } });
+    proposed = undefined;
+    $provide.value('$translate', {
+      use: function () { return language; },
+      proposedLanguage: function () { return proposed; }
+    });
   }));
   beforeEach(inject(function (_Units_, _$httpBackend_, _$rootScope_) {
     Units = _Units_;
@@ -180,4 +185,103 @@ describe('Units (FND-003, FND-004)', function () {
     $httpBackend.flush();
     $httpBackend.verifyNoOutstandingExpectation();
   });
+
+  // Ciclo 2 (contendiente H-3, calidad-seguridad H-4.3): un fallo tardío no borra la caché de la sesión nueva.
+  it('[FND-003 CA-6] un fallo de /units de la sesión anterior que llega tras session:ended no descarta la carga nueva', function () {
+    $httpBackend.expectGET('/api/v1/units').respond(500, {});
+    var p1 = Units.load();
+    p1.catch(function () {});
+    $rootScope.$broadcast('session:ended');
+    $httpBackend.expectGET('/api/v1/units').respond(200, { weight: { key: 'g' } });
+    var p2 = Units.load();
+    $httpBackend.flush();
+    var p3 = Units.load();
+    $rootScope.$digest();
+    $httpBackend.verifyNoOutstandingRequest();
+    expect(p3).toBe(p2);
+  });
+
+  // Ciclo 2 (contendiente H-5): mientras angular-translate carga el idioma, use() es undefined.
+  it('[FND-003 CA-8] usa $translate.proposedLanguage() mientras carga el idioma y, si no hay, $translate.use()', function () {
+    language = undefined;
+    proposed = 'en';
+    expect(Units.toApi('weight', '1.5')).toBe(1500);
+    expect(Units.toApi('weight', '1,5')).toBeNull();
+    expect(Units.display('weight', 1200500)).toBe('1200.5 kg');
+    proposed = 'es';
+    language = 'en';
+    expect(Units.toApi('weight', '1,5')).toBe(1500);
+    proposed = undefined;
+    expect(Units.toApi('weight', '1.5')).toBe(1500);
+    expect(Units.display('weight', 1200500)).toBe('1200.5 kg');
+  });
+
+  // Ciclo 2 (contendiente H-6): desplazamiento del decimal sobre el texto, -0 y límites.
+  it('[FND-003 CA-6] la captura desplaza el decimal sobre el texto: sin deriva binaria, sin -0 y null fuera de rango', function () {
+    expect(Units.toApi('length', '1,005')).toBe(101);
+    expect(Units.toApi('weight', '2,5')).toBe(2500);
+    expect(Units.toApi('weight', '1,0005')).toBe(1001);
+    expect(Units.toApi('volume', '0,0000005')).toBe(1);
+    expect(Units.toApi('volume', '0,0000004')).toBe(0);
+    expect(Units.toApi('length', '0,145')).toBe(15);
+    expect(Units.toApi('weight', '007')).toBe(7000);
+    // Mismo redondeo que Math.round: la mitad exacta va hacia +∞.
+    expect(Units.toApi('weight', '-1,0005')).toBe(-1000);
+    expect(Units.toApi('weight', '-1,00051')).toBe(-1001);
+    expect(Units.toApi('weight', '-1,0006')).toBe(-1001);
+    // D6: negativos válidos aceptados.
+    expect(Units.toApi('weight', '-2,5')).toBe(-2500);
+    expect(Units.toApi('length', '-1,005')).toBe(-100);
+    // Nunca -0.
+    ['-0', '-0,0001', '-0,0004', '+0', '0,0000'].forEach(function (text) {
+      var value = Units.toApi('weight', text);
+      expect(value === 0 && 1 / value === Infinity).withContext(text).toBe(true);
+    });
+    expect(1 / Units.toApi('duration', '-0')).toBe(Infinity);
+    expect(1 / Units.toApi('weight', -0)).toBe(Infinity);
+    // Resultado no finito o por encima de Number.MAX_SAFE_INTEGER → null.
+    expect(Units.toApi('volume', new Array(306).join('9'))).toBeNull();
+    expect(Units.toApi('weight', '9007199254740992')).toBeNull();
+    expect(Units.toApi('weight', '9007199254740,992')).toBeNull();
+    expect(Units.toApi('weight', '9007199254740,991')).toBe(9007199254740991);
+    expect(Units.toApi('weight', '-9007199254740,991')).toBe(-9007199254740991);
+    expect(Units.toApi('weight', '-9007199254740,992')).toBeNull();
+    expect(Units.toApi('weight', 1e21)).toBeNull();
+    expect(Units.toApi('weight', 1e-7)).toBe(0);
+    expect(Units.toApi('length', 1.005)).toBe(101);
+    expect(Units.toApi('duration', '1e400')).toBeNull();
+    expect(Units.toApi('duration', new Array(310).join('9'))).toBeNull();
+    expect(Units.toApi('duration', '99999999999999999')).toBeNull();
+  });
+
+  // Ciclo 2 (calidad-seguridad H-4.1 y H-4.2): valores no finitos al mostrar y duraciones negativas.
+  it('[FND-003 CA-6] display con Infinity, -Infinity o NaN muestra «—» (valor no representable) y las duraciones negativas llevan el signo delante', function () {
+    expect(Units.display('weight', Infinity)).toBe('—');
+    expect(Units.display('weight', -Infinity)).toBe('—');
+    expect(Units.display('weight', NaN)).toBe('—');
+    expect(Units.display('volume', Infinity)).toBe('—');
+    expect(Units.display('duration', Infinity)).toBe('—');
+    expect(Units.display('duration', -Infinity)).toBe('—');
+    expect(Units.display('weight', '')).toBe('');
+    expect(Units.duration(-60)).toBe('-0:01');
+    expect(Units.duration(-3660)).toBe('-1:01');
+    expect(Units.display('duration', -23400)).toBe('-6:30');
+    expect(Units.duration(-20)).toBe('0:00');
+    expect(Units.duration(-90)).toBe('-0:02');
+    expect(Units.duration(90)).toBe('0:02');
+    expect(Units.duration(0)).toBe('0:00');
+  });
+});
+
+// Ciclo 2 (calidad-seguridad H-2): $translate es opcional, como en error_messages.js.
+describe('Units sin $translate (FND-003)', function () {
+  beforeEach(module('angle'));
+
+  it('[FND-003 CA-8] sin el servicio $translate se inyecta y usa el idioma por defecto (es-CO)', inject(function ($injector) {
+    expect($injector.has('$translate')).toBe(false);
+    var Units = $injector.get('Units');
+    expect(Units.toApi('weight', '1,5')).toBe(1500);
+    expect(Units.toApi('weight', '1.5')).toBeNull();
+    expect(Units.display('weight', 1200500)).toBe('1200,5 kg');
+  }));
 });
