@@ -271,6 +271,82 @@ describe('Units (FND-003, FND-004)', function () {
     expect(Units.duration(90)).toBe('0:02');
     expect(Units.duration(0)).toBe('0:00');
   });
+
+  // Cierre (contendiente N-1): minutos → segundos con el decimal desplazado sobre el texto, sin deriva binaria.
+  it('[FND-003 CA-6] la duración capturada se calcula exacta sobre el texto: \'1,025\' min → 62 s', function () {
+    expect(Units.toApi('duration', '1,025')).toBe(62);
+    expect(Units.toApi('duration', '4,225')).toBe(254);
+    expect(Units.toApi('duration', '8,075')).toBe(485);
+    expect(Units.toApi('duration', '16,025')).toBe(962);
+    expect(Units.toApi('duration', 1.025)).toBe(62);
+    expect(Units.toApi('duration', '1,5')).toBe(90);
+    expect(Units.toApi('duration', '0,00834')).toBe(1);
+    expect(Units.toApi('duration', '0,0083')).toBe(0);
+    expect(Units.toApi('duration', '007')).toBe(420);
+    // Mismo redondeo que Math.round (la mitad exacta hacia +∞), negativos aceptados (D6) y nunca -0.
+    expect(Units.toApi('duration', '-1,025')).toBe(-61);
+    expect(Units.toApi('duration', '-1,0251')).toBe(-62);
+    expect(1 / Units.toApi('duration', '-0,001')).toBe(Infinity);
+    expect(Units.toApi('duration', 1e-7)).toBe(0);
+    // Tope en Number.MAX_SAFE_INTEGER.
+    expect(Units.toApi('duration', '150119987579016,5')).toBe(9007199254740990);
+    expect(Units.toApi('duration', '150119987579016,52')).toBe(9007199254740991);
+    expect(Units.toApi('duration', '150119987579016,53')).toBeNull();
+    expect(Units.toApi('duration', '-150119987579016,52')).toBe(-9007199254740991);
+    expect(Units.toApi('duration', 1e21)).toBeNull();
+    expect(Units.toApi('duration', NaN)).toBeNull();
+    expect(Units.toApi('duration', '1.025')).toBeNull();
+  });
+
+  // Cierre (contendiente N-4, validador N-1): redondeo sobre el texto y '—' fuera de rango.
+  it('[FND-003 CA-6] display y formatNumber redondean sobre el texto, sin deriva binaria de toFixed', function () {
+    expect(Units.display('weight', 1005, { decimals: 2 })).toBe('1,01 kg');
+    expect(Units.display('weight', 1095, { decimals: 2 })).toBe('1,1 kg');
+    expect(Units.display('weight', -1005, { decimals: 2 })).toBe('-1,01 kg');
+    expect(Units.formatNumber(1.005, 2, 'es')).toBe('1,01');
+    expect(Units.formatNumber(1.255, 2, 'en')).toBe('1.26');
+    expect(Units.formatNumber(9.995, 2, 'es')).toBe('10');
+    expect(Units.formatNumber(-9.995, 2, 'es')).toBe('-10');
+    expect(Units.formatNumber(0.5, 0, 'es')).toBe('1');
+    expect(Units.formatNumber(-0.5, 0, 'es')).toBe('-1');
+    expect(Units.formatNumber(-0.004, 2, 'es')).toBe('0');
+    // Números muy pequeños (notación exponencial de JavaScript) se expanden antes de redondear.
+    expect(Units.formatNumber(5e-7, 6, 'es')).toBe('0,000001');
+    expect(Units.formatNumber(-5e-7, 6, 'es')).toBe('-0,000001');
+    expect(Units.formatNumber(1.5e-10, 2, 'es')).toBe('0');
+    expect(Units.formatNumber(1.25e-7, 9, 'en')).toBe('0.000000125');
+    expect(Units.formatNumber(12, 2, 'es')).toBe('12');
+  });
+
+  // Cierre (contendiente N-4, validador N-1), opción B: el peso se muestra con 2 decimales por defecto.
+  it('[FND-003 CA-6] idioma es: display(\'weight\', 1005) → \'1,01 kg\' y display(\'weight\', 1004) → \'1 kg\' con los decimales por defecto', function () {
+    language = 'es';
+    expect(Units.display('weight', 1005)).toBe('1,01 kg');
+    expect(Units.display('weight', 1004)).toBe('1 kg');
+    expect(Units.display('weight', 1015)).toBe('1,02 kg');
+    expect(Units.display('weight', 2675)).toBe('2,68 kg');
+    expect(Units.display('weight', -1005)).toBe('-1,01 kg');
+  });
+
+  it('[FND-003 CA-6] valores no finitos o fuera de rango muestran «—», también en duration y formatNumber llamados directamente', function () {
+    expect(Units.display('weight', 1.5e24)).toBe('—');
+    expect(Units.display('weight', -1.5e24)).toBe('—');
+    expect(Units.display('weight', 9007199254740992)).toBe('—');
+    expect(Units.display('volume', -9007199254740992)).toBe('—');
+    expect(Units.display('duration', 1e300)).toBe('—');
+    expect(Units.display('distance', 9007199254740991)).toBe('9007199254741 km');
+    expect(Units.formatNumber(Infinity, 2, 'es')).toBe('—');
+    expect(Units.formatNumber(-Infinity, 2, 'es')).toBe('—');
+    expect(Units.formatNumber(NaN, 2, 'es')).toBe('—');
+    expect(Units.formatNumber(1.5e24, 2, 'es')).toBe('—');
+    expect(Units.formatNumber(9007199254740992, 0, 'es')).toBe('—');
+    expect(Units.formatNumber(9007199254740991, 0, 'es')).toBe('9007199254740991');
+    expect(Units.duration(NaN)).toBe('—');
+    expect(Units.duration(Infinity)).toBe('—');
+    expect(Units.duration(-Infinity)).toBe('—');
+    expect(Units.duration(1.5e24)).toBe('—');
+    expect(Units.duration(23400)).toBe('6:30');
+  });
 });
 
 // Ciclo 2 (calidad-seguridad H-2): $translate es opcional, como en error_messages.js.
@@ -284,4 +360,31 @@ describe('Units sin $translate (FND-003)', function () {
     expect(Units.toApi('weight', '1.5')).toBeNull();
     expect(Units.display('weight', 1200500)).toBe('1200,5 kg');
   }));
+});
+
+// Cierre (contendiente N-3): dobles parciales de $translate (solo instant o solo use) no rompen Units.
+describe('Units con un $translate parcial (FND-003)', function () {
+  var doubles = {
+    'solo instant': { instant: function (key) { return key; } },
+    'solo use': { use: function () { return 'en'; } },
+    'solo proposedLanguage': { proposedLanguage: function () { return 'en'; } },
+    'métodos que no son funciones': { use: 'en', proposedLanguage: 'en' }
+  };
+  var expected = { 'solo instant': 'es', 'solo use': 'en', 'solo proposedLanguage': 'en', 'métodos que no son funciones': 'es' };
+
+  Object.keys(doubles).forEach(function (name) {
+    describe(name, function () {
+      beforeEach(module('angle'));
+      beforeEach(module(function ($provide) { $provide.value('$translate', doubles[name]); }));
+
+      it('[FND-003 CA-8] con un $translate ' + name + ' no lanza y usa el idioma disponible o el por defecto (es-CO)', inject(function (Units) {
+        var en = expected[name] === 'en';
+        expect(function () { Units.display('weight', 1200500); }).not.toThrow();
+        expect(function () { Units.toApi('weight', '2,5'); }).not.toThrow();
+        expect(Units.display('weight', 1200500)).toBe(en ? '1200.5 kg' : '1200,5 kg');
+        expect(Units.toApi('weight', '1,5')).toBe(en ? null : 1500);
+        expect(Units.toApi('weight', '1.5')).toBe(en ? 1500 : null);
+      }));
+    });
+  });
 });
