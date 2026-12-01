@@ -81,3 +81,15 @@ Select-String fit|xit|fdescribe|xdescribe|.only(|.skip( en las 2 suites -> sin c
 - `npm run test:integration` y `npm run test:e2e` no aplican: la historia no tiene endpoints ni vistas. Además, la integración también requiere ChromeHeadless.
 - Pendiente para la persona: mover `evidencia/FND-004/2026-11-20-implementador.md` a `evidencia/FND-004/historico/`.
 
+## Adenda 2026-12-01 · verificación externa (Harold Avenia, Windows)
+
+Ejecutado fuera del sandbox sobre `feat/97-geo-core` (commit `b1d1ffc5`):
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run test:unit:quiet` | PASS (todas las pruebas, Karma/ChromeHeadless) |
+| `npm run coverage:unit` | Statements 97,18 % · Branches 97,26 % · Functions 98,71 % · Lines 96,99 % |
+| Cobertura por archivo (`.tmp/cov-fnd004.mjs`) | `geo_utils.js` 26/26 (100 %) · `polyline_codec.js` 37/37 (100 %) · `units.js` 92/95 (96,8 %) |
+| `coverage:diff --base angularjs-main` | N/A: la rama no cambia código (regularización); se usa la cobertura por archivo, todas ≥ 90 % |
+
+Los puntos «No verificado» de este informe (Karma y coverage:unit) quedan verificados.
