@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Borrador |
+| Estado | Lista |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | F0-05 · `UI-SYSTEM` |
-| Depende de | FND-001 |
-| Issue | #<n> (pendiente) |
+| Depende de | FND-001, FND-003 |
+| Issue | #99 |
 | Rama | `feat/<n>-sistema-ui` |
 | Pull Request | #<n> (pendiente) |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
@@ -41,7 +41,7 @@ Como integrante del equipo (diseño, desarrollo, QA), quiero un sistema de inter
 
 **Incluye**
 
-- `docs/ui/sistema-ui.md`, `docs/ui/maquetas/index.html` (todas las pantallas salvo la app móvil del conductor), directivas AngularJS reutilizables (`rw-list-state`, `rw-data-table`, `rw-status-badge`, `rw-confirm`, `rw-form-actions`, `rw-page-head`), estilos en `master/less/app/_ruteando-ui.less`, claves i18n base.
+- `docs/ui/sistema-ui.md`, `docs/ui/maquetas/index.html` (todas las pantallas salvo la app móvil del conductor), directivas AngularJS reutilizables (`rw-list-state`, `rw-data-table`, `rw-status-badge`, `rw-confirm`, `rw-form-actions`, `rw-page-head`), estilos en `master/less/custom/ruteando-ui.less`, claves i18n base (`ui.*` en `master/i18n`).
 
 **Excluye (no tocar)**
 
@@ -87,17 +87,25 @@ Como integrante del equipo (diseño, desarrollo, QA), quiero un sistema de inter
 - **CA-3** (RF-3) — Dado `<rw-data-table>` con 45 elementos y página 2 de 20, Entonces muestra «21–40 de 45», emite `onPage(2)` al cambiar y la selección persiste entre páginas
 - **CA-4** (RF-4) — Dado `<rw-list-state state='error' retry='reload()'>`, Cuando pulso «Reintentar», Entonces se llama `reload()`; con `state='empty'` muestra el texto de vacío y la acción de crear
 - **CA-5** (RF-5) — Dado `<rw-status-badge domain='PackageStatus' key='unattended'>`, Entonces muestra la etiqueta del catálogo, un icono y el tono de advertencia
-- **CA-6** (RF-3) — Dado la maqueta de paquetes y la pantalla implementada, Cuando corro el E2E visual, Entonces ambas muestran las mismas columnas, acciones y estados
+- **CA-6** (RF-2) — Dado las maquetas navegables, Cuando corro el E2E, Entonces cada pantalla abre por su ancla sin errores, documenta su estado de error y el menú respeta el rol (la comparación maqueta↔pantalla de paquetes pasa a PAQ-002, D3)
 
 ## 6. Diseño y restricciones técnicas
 
-Crear `master/js/modules/directives/rw-*.js`, `master/jade/views/partials/rw-*.jade`, `master/less/app/_ruteando-ui.less`, `docs/ui/**`. Modificar `master/less/app/app.less` (import), `app/i18n/*.json`.
+Implementado (ver §11):
+
+- `docs/ui/sistema-ui.md`: tokens, componentes, patrones, accesibilidad e i18n (validado por `node tools/specs.mjs lint-ui`).
+- `docs/ui/maquetas/index.html`: maquetas navegables con un ancla por spec (`#<id>`) y selector de rol para el menú (D4).
+- Directivas `master/js/modules/directives/rw-*.js` (`rw-list-state`, `rw-data-table`, `rw-status-badge`, `rw-confirm`, `rw-form-actions`, `rw-page-head`) con plantilla en línea, sin `rw-*.jade` (D2); registradas en `tests/helpers/sources.json`.
+- `rw-status-badge`: catálogo local de tonos e iconos por dominio (`PackageStatus`, `JourneyStatus`, `GeocodingStatus`, `InvitationStatus`); etiqueta desde i18n; la prueba de contrato contra los catálogos reales vive en `tests/integration/master-domains-svc/` (FND-003).
+- Estilos en `master/less/custom/ruteando-ui.less`, importado desde `master/less/app.less`. Paleta del tema Angle actual, ajustable por tokens (D5).
+- Textos `ui.*` en `master/i18n/{es,en,es_AR}.json` (versionados; `app/i18n` es salida del build).
+- Pruebas: `tests/tools/sistema-ui.test.mjs` e `i18n.test.mjs` (CA-1, CA-2), `tests/unit/sistema-ui/rw_components.spec.js` (CA-3, CA-4, CA-5), `master_domains.contract.spec.js` (CA-5), `tests/e2e/sistema-ui.e2e.mjs` (CA-6).
 
 **Pantallas y flujos.** Patrones: listado (cabecera + filtros + tabla/tarjetas + paginación + acciones por fila/lote), formulario (secciones + acciones fijas + cambios sin guardar), detalle (resumen + pestañas), asistente (pasos), mapa (panel lateral + capa). Ver `docs/ui/sistema-ui.md`. Todo listado o acción implementa los estados cargando, vacío, error con «Reintentar» y éxito con aviso (`docs/ui/sistema-ui.md`).
 
 | Estado ui-router | Vista | Roles | Cambio |
 | --- | --- | --- | --- |
-| `(transversal)` | `views/partials/rw-*.jade` | todos | Componentes base |
+| `(transversal)` | directivas `rw-*` (plantilla en línea) | todos | Componentes base |
 
 ## 7. Casos de prueba esperados
 
@@ -118,20 +126,21 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 ## 9. Dependencias, riesgos y preguntas abiertas
 
-- Dependencias: FND-001.
+- Dependencias: FND-001 (Hecha) y FND-003 (Hecha: catálogos de estado para `rw-status-badge`).
+- Regularización: el código se integró en `angularjs-main` antes de aprobar la spec (commit `e72f50a7`, sin PR). Falta la revisión independiente (validador, contendiente, calidad-seguridad) sobre todos los archivos de la §3.
 - Riesgos: El tema Angle usa Bootstrap 3 y jQuery: las directivas no deben depender de plugins nuevos.
-- Pregunta no bloqueante: ¿Paleta de marca de Ruteando? → Decisión propuesta: Usar la del tema Angle actual; ajustable por tokens
+- Pregunta resuelta (D5): paleta del tema Angle actual, ajustable por tokens.
 
 ## 10. Trazabilidad (se completa al cerrar)
 
 | CA | Prueba(s) | Commit(s) | Evidencia |
 | --- | --- | --- | --- |
-| CA-1 | `tests/tools/i18n.test.mjs`, `tests/tools/sistema-ui.test.mjs` | sin commit (ADR-0001 pendiente) | `evidencia/FND-005/2026-11-20-implementador.md` |
-| CA-2 | `tests/tools/sistema-ui.test.mjs` | sin commit (ADR-0001 pendiente) | `evidencia/FND-005/2026-11-20-implementador.md` |
-| CA-3 | `tests/unit/sistema-ui/rw_components.spec.js` | sin commit (ADR-0001 pendiente) | `evidencia/FND-005/2026-11-20-implementador.md` |
-| CA-4 | `tests/unit/sistema-ui/rw_components.spec.js` | sin commit (ADR-0001 pendiente) | `evidencia/FND-005/2026-11-20-implementador.md` |
-| CA-5 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/sistema-ui/rw_components.spec.js` | sin commit (ADR-0001 pendiente) | `evidencia/FND-005/2026-11-20-implementador.md` |
-| CA-6 | `tests/e2e/sistema-ui.e2e.mjs` | sin commit (ADR-0001 pendiente) | `evidencia/FND-005/2026-11-20-implementador.md` |
+| CA-1 | `tests/tools/i18n.test.mjs`, `tests/tools/sistema-ui.test.mjs` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
+| CA-2 | `tests/tools/sistema-ui.test.mjs` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
+| CA-3 | `tests/unit/sistema-ui/rw_components.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
+| CA-4 | `tests/unit/sistema-ui/rw_components.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
+| CA-5 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/sistema-ui/rw_components.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
+| CA-6 | `tests/e2e/sistema-ui.e2e.mjs` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -140,7 +149,10 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-17 | Spec creada desde el inventario legacy y el contrato `/api/v1` | Migración | — |
 | 2026-11-20 | Spec nueva: sistema UI y maquetas (pedido de Harold) | Documentación del backend | — |
 | 2026-11-20 | Formato y claves de la plantilla harness-engineering | Adopción del arnés (HAR-001) | — |
-| 2026-11-20 | Implementación propuesta de F0 a petición del usuario (alcance «Arnés + F0 implementado»), antes de la aprobación formal de la spec: los gates G0 (Lista) y G5 (merge) siguen pendientes de una persona. | Pedido explícito del usuario 2026-11-20 | pendiente |
-| 2026-11-20 | Directivas con plantilla en línea (no `rw-*.jade`) para probarlas en Karma sin `templateUrl`; estilos en `master/less/custom/ruteando-ui.less` importado desde `master/less/app.less`. | Probabilidad y convención del tema | pendiente |
-| 2026-11-20 | CA-6: la comparación maqueta↔pantalla de paquetes se traslada a PAQ-002 (la pantalla no existe en F0); aquí CA-6 verifica que cada pantalla de la maqueta abre por su ancla, documenta sus estados y el menú respeta el rol. | PAQ-002 aún no implementada | pendiente |
-| 2026-11-20 | Maquetas: 33 pantallas (todas las specs con interfaz salvo la app móvil del conductor). | Alcance | pendiente |
+| 2026-11-20 | **[D1]** Implementación propuesta de F0 a petición del usuario (alcance «Arnés + F0 implementado»), antes de la aprobación formal de la spec: los gates G0 (Lista) y G5 (merge) siguen pendientes de una persona. | Pedido explícito del usuario 2026-11-20 | pendiente |
+| 2026-11-20 | **[D2]** Directivas con plantilla en línea (no `rw-*.jade`) para probarlas en Karma sin `templateUrl`; estilos en `master/less/custom/ruteando-ui.less` importado desde `master/less/app.less`. | Probabilidad y convención del tema | pendiente |
+| 2026-11-20 | **[D3]** CA-6: la comparación maqueta↔pantalla de paquetes se traslada a PAQ-002 (la pantalla no existe en F0); aquí CA-6 verifica que cada pantalla de la maqueta abre por su ancla, documenta sus estados y el menú respeta el rol. | PAQ-002 aún no implementada | pendiente |
+| 2026-11-20 | **[D4]** Maquetas: 33 pantallas (todas las specs con interfaz salvo la app móvil del conductor). | Alcance | pendiente |
+| 2026-12-01 | **[D5]** Paleta del tema Angle actual, ajustable por tokens en `docs/ui/sistema-ui.md` y `ruteando-ui.less`; FND-005 pasa a depender de FND-003 (catálogos de estado). | Pregunta abierta de la §9 | pendiente |
+| 2026-12-01 | Regularización: §3, §5 (CA-6, según D3), §6, §9 y §10 alineadas con lo implementado; la historia pasa por las puertas G0–G7 sobre el código ya integrado (`e72f50a7`). | El código entró en la base sin PR | — |
+| 2026-12-01 | Estado → Lista | — | Harold Avenia |
