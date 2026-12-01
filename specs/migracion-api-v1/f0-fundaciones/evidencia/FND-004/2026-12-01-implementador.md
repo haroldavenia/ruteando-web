@@ -93,3 +93,25 @@ Ejecutado fuera del sandbox sobre `feat/97-geo-core` (commit `b1d1ffc5`):
 | `coverage:diff --base angularjs-main` | N/A: la rama no cambia código (regularización); se usa la cobertura por archivo, todas ≥ 90 % |
 
 Los puntos «No verificado» de este informe (Karma y coverage:unit) quedan verificados.
+
+## Adenda 2 2026-12-01 · correcciones de cierre (D5)
+
+Autor: Claude (Cowork), a petición de Harold Avenia (opción 2). Commit `6436d3d8`. TDD: las 4 pruebas nuevas se escribieron primero y fallaban con el código de `5ea7e231` (rojo); pasan tras el cambio (verde). Comparación antes/después de todas las pruebas de `Units` y `GeoUtils`: solo cambian esas 4.
+
+| Hallazgo | Corrección | Prueba |
+| --- | --- | --- |
+| A (contendiente H-1, calidad-seguridad H-1, validador H-2) | `PolylineCodec.decode`: solo texto, precisión 5/6, alfabeto ASCII 63..126, máximo 6 bloques por valor; `GeoUtils.line(string)` valida cada punto (polyline6 leída con precisión 5 → `RangeError`) | `[FND-004 CA-3] rechaza polilíneas inválidas…` |
+| B (contendiente H-2/H-7, calidad-seguridad H-2) | `requireObject` y `Array.isArray`: `TypeError` del dominio en `toLonLat`, `toGeoJson`, `fromWaypoint`, `fromPosition`, `toWebMercator`, `fromLonLat`, `line` | `[FND-004 CA-1] entradas mal formadas…` |
+| C (contendiente H-3/H-6, calidad-seguridad H-3, validador H-1) | `encode` rechaza puntos ausentes, `NaN`/`Infinity` o fuera de rango; JSDoc de `toWebMercator` documenta el recorte a ±85,0511287798°; prueba de `decode` sin precisión | `[FND-004 CA-3]` y `[FND-004 CA-5]` (polos) |
+| D (contendiente H-4/H-5) | `Units.toNumberOrNull`: regla única de «sin dato» en `display`, `duration`, `formatNumber`, `fromApi` ('—' / `null`); `fromApi` con `assertKind` | `[FND-004 CA-4] sin dato…` (duración `null` real de `post__journeys__plan.json`) |
+
+Verificación externa (Harold Avenia, Windows, sobre `6436d3d8`):
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run test:unit:quiet` / `coverage:unit` | 128 pruebas, 0 fallos, 0 errores (`reports/junit-unit.xml`) |
+| Cobertura por archivo | `geo_utils.js` 35/35 (100 %) · `polyline_codec.js` 50/50 (100 %) · `units.js` 101/104 (97,1 %) |
+| ESLint 10.15.0 (5 archivos JS) | 0 errores, 0 avisos |
+| `specs.mjs lint FND-004` / `dod FND-004` | PASS / PASS |
+
+Pendiente: verificación focalizada de los revisores sobre `6436d3d8`.
