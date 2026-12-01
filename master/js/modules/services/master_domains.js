@@ -18,15 +18,25 @@
     GeocodingStatus: ['match', 'mean', 'unmatch', 'manual', 'unprocessed'],
     JourneyStatus: ['planning', 'in_progress', 'completed', 'failed', 'cancelled'],
     PlaceType: ['depot', 'warehouse', 'store', 'office', 'custom'],
-    Role: ['super_admin', 'tenant_admin', 'agent', 'driver']
+    Role: ['super_admin', 'tenant_admin', 'agent', 'driver'],
+    IdentifierType: ['citizen_id', 'itin', 'plate', 'code', 'license'],
+    MeasurementUnit: ['g', 'cm3', 'cm', 'm', 's']
   });
 
-  App.factory('MasterDomains', ['ApiClient', '$q', '$rootScope', '$log', 'MASTER_DOMAINS_FALLBACK',
-    function (ApiClient, $q, $rootScope, $log, FALLBACK) {
-      var cache = {};
+  // D7: espera mínima del filtro antes de volver a pedir un dominio cuya carga falló.
+  App.constant('MASTER_DOMAINS_RETRY_MS', 30000);
+
+  App.factory('MasterDomains', ['ApiClient', '$rootScope', '$log', 'MASTER_DOMAINS_FALLBACK', 'MASTER_DOMAINS_RETRY_MS',
+    function (ApiClient, $rootScope, $log, FALLBACK, RETRY_MS) {
+      // Mapas sin prototipo: un código o clave como 'toString' no lee propiedades heredadas.
+      var cache = Object.create(null);
+
+      function own(object, key) {
+        return Object.prototype.hasOwnProperty.call(object, key);
+      }
 
       function fallback(code) {
-        return (FALLBACK[code] || []).map(function (key, index) {
+        return (own(FALLBACK, code) ? FALLBACK[code] : []).map(function (key, index) {
           return { key: key, label: key, description: null, active: true, sortOrder: index + 1, fallback: true };
         });
       }
@@ -39,16 +49,39 @@
         });
       }
 
-      /** Todos los valores (activos e inactivos), ordenados. Una petición por código y sesión. */
-      function values(code) {
+      /** Cuerpo válido: arreglo (puede estar vacío) cuyos elementos son todos objetos con `key` string no vacío. */
+      function isValidList(list) {
+        return Array.isArray(list) && list.every(function (v) {
+          return v !== null && typeof v === 'object' && typeof v.key === 'string' && v.key !== '';
+        });
+      }
+
+      /**
+       * Carga de un código: { list, ok }. Una petición por código y sesión; un fallo (error HTTP o
+       * cuerpo inválido: no es arreglo o algún elemento no es un objeto con key) usa el fallback, avisa y
+       * no se cachea: la siguiente consulta reintenta.
+       */
+      function load(code) {
         if (!cache[code]) {
-          cache[code] = ApiClient.get('/master-domains/' + encodeURIComponent(code) + '/values').then(sort, function (error) {
-            $log.warn('[MasterDomains] ' + code + ': usando fallback local (' + (error && error.code) + ')');
-            delete cache[code];
-            return sort(fallback(code));
+          var request;
+          var failure = function (reason) {
+            $log.warn('[MasterDomains] ' + code + ': usando fallback local (' + reason + ')');
+            // Solo se descarta la propia petición: tras invalidar puede haber otra en vuelo.
+            if (cache[code] === request) { delete cache[code]; }
+            return { list: sort(fallback(code)), ok: false };
+          };
+          request = cache[code] = ApiClient.get('/master-domains/' + encodeURIComponent(code) + '/values').then(function (list) {
+            return isValidList(list) ? { list: sort(list), ok: true } : failure('respuesta no válida');
+          }, function (error) {
+            return failure(error && error.code);
           });
         }
         return cache[code];
+      }
+
+      /** Todos los valores (activos e inactivos), ordenados. */
+      function values(code) {
+        return load(code).then(function (result) { return result.list; });
       }
 
       function activeValues(code) {
@@ -67,21 +100,34 @@
         });
       }
 
-      /** Etiqueta síncrona si el dominio ya está en caché (para filtros). */
-      var resolved = {};
+      /**
+       * Etiqueta síncrona si el dominio ya está en caché (para filtros). Tras un fallo (D7) se guarda
+       * la hora (Date.now()) y no se vuelve a pedir hasta pasados RETRY_MS: mientras tanto se pinta el
+       * fallback o la clave. values()/label() no aplican la espera: cada llamada explícita reintenta.
+       */
+      var resolved = Object.create(null);
+      var failedAt = Object.create(null);
       function labelNow(code, key) {
-        if (!resolved[code]) {
-          resolved[code] = {};
-          values(code).then(function (list) {
-            list.forEach(function (v) { resolved[code][v.key] = v.label; });
+        var labels = resolved[code];
+        if (labels && failedAt[code] !== undefined && Date.now() - failedAt[code] >= RETRY_MS) {
+          labels = null;
+        }
+        if (!labels) {
+          delete failedAt[code];
+          // Se rellena el mapa de esta sesión: una respuesta que llega tras invalidar no toca el nuevo.
+          var target = labels = resolved[code] = Object.create(null);
+          load(code).then(function (result) {
+            result.list.forEach(function (v) { target[v.key] = v.label; });
+            if (!result.ok && resolved[code] === target) { failedAt[code] = Date.now(); }
           });
         }
-        return resolved[code][key] || key;
+        return own(labels, key) ? labels[key] : key;
       }
 
       function invalidate() {
-        cache = {};
-        resolved = {};
+        cache = Object.create(null);
+        resolved = Object.create(null);
+        failedAt = Object.create(null);
       }
 
       $rootScope.$on('session:ended', invalidate);
