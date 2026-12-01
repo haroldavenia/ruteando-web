@@ -124,4 +124,13 @@ Resultados:
 | ESLint 10.15.0 (11 archivos) | 0 errores, 0 avisos |
 | `specs.mjs lint FND-005` / `lint-ui` | PASS / PASS |
 
-Pendiente: verificación externa en Windows (Karma, cobertura, E2E) y verificación focalizada (validador y contendiente).
+Verificación externa (Harold Avenia, Windows, sobre `c59067cc`):
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run test:unit:quiet` / `coverage:unit` | 141 de 141; global: líneas 97,62 %, ramas 96,69 % |
+| `npm run test:integration:quiet` | 19 de 19 |
+| Cobertura por archivo (`.tmp/cov-files.mjs`) | `rw-confirm.js` 60/60 · `rw-data-table.js` 66/66 · `rw-form-actions.js` 3/3 · `rw-list-state.js` 15/15 · `rw-page-head.js` 3/3 · `rw-status-badge.js` 24/24 · `rw-text.js` 17/17 (todas 100 %) |
+| `npm run test:e2e -- --grep FND-005` | Gulp recompiló la app (estilos e i18n nuevos); 2 de 2 `[FND-005 CA-6]` |
+
+Pendiente: verificación focalizada (validador y contendiente) sobre `c59067cc`.
