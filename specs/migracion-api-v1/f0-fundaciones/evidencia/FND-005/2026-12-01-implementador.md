@@ -149,4 +149,6 @@ Autor: Claude (Cowork), a petición de Harold Avenia. Sobre `c59067cc` y la veri
 
 Resultados (Chromium headless, Linux): Karma unit 144/144, integración 19/19; cobertura de líneas 100 % en las 7 `rw-*` (`rw-confirm.js` 66/66, `rw-status-badge.js` 25/25); ESLint 0. Comprobación adicional con **ui-bootstrap 0.12.1 real** (`master/bower_components/angular-bootstrap/ui-bootstrap-tpls.js`, Karma aparte, no versionada porque el CI no instala bower): foco en «Cancelar» tras abrir, Mayús+Tab desde la ventana vuelve al último botón, `aria-labelledby` en la ventana, mensaje `{{7*7}}` sin evaluar y `ask()` repetido devuelve el mismo diálogo.
 
-Pendiente: verificación externa en Windows y verificación focalizada del contendiente (ciclo 3 de 3).
+Verificación externa (Harold Avenia, Windows, sobre `a4ff0ed0`): Karma unit e integración en verde, cobertura 100 % en las 7 `rw-*`, E2E `[FND-005 CA-6]` 2 de 2.
+
+Pendiente: verificación focalizada del contendiente (ciclo 3 de 3).
