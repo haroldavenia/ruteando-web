@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | En progreso |
+| Estado | En revisión |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | F0-03 · `MASTER-DOMAINS-SVC` |
 | Depende de | FND-002 |
@@ -131,7 +131,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 ## 9. Dependencias, riesgos y preguntas abiertas
 
 - Dependencias: FND-002 (Hecha).
-- Regularización: el código se integró en `angularjs-main` antes de aprobar la spec (commit `e72f50a7`, sin PR). Hecho: recaptura de `get__master-domains.json` con el contrato v3 (D3, commit `9e8182e4`), `npm run test:api` contra el backend real (6 pass, 0 fail; `evidencia/FND-003/2026-11-30-verificacion-externa.md`) y dos ciclos de revisión independiente (ciclo 1 FAIL → `historico/*-ciclo1.md`; ciclo 2 PASS WITH GAPS → `evidencia/FND-003/2026-11-30-{validador,contendiente,calidad-seguridad}.md`). Pendiente: correcciones de cierre (Cont·N-1…N-4) y verificación focalizada del contendiente.
+- Regularización: el código se integró en `angularjs-main` antes de aprobar la spec (commit `e72f50a7`, sin PR). Hecho: recaptura de `get__master-domains.json` con el contrato v3 (D3, commit `9e8182e4`), `npm run test:api` contra el backend real (6 pass, 0 fail; `evidencia/FND-003/2026-11-30-verificacion-externa.md`) y dos ciclos de revisión independiente (ciclo 1 FAIL → `historico/*-ciclo1.md`; ciclo 2 PASS WITH GAPS → `evidencia/FND-003/2026-11-30-{validador,contendiente,calidad-seguridad}.md`). Correcciones de cierre (Cont·N-1…N-4, Val·N-1; commits `4f57a318`, `a29e6bed`) y verificación focalizada del contendiente hechas (PASS WITH GAPS → `evidencia/FND-003/2026-11-30-contendiente-verificacion.md`), con CI `2026-11-30-ci-4511dd41.md` y verificación externa `2026-11-30-verificacion-externa-cierre.md` en verde.
 - Riesgos: D2 (valores inactivos en PackageStatus).
 - Riesgo: ambigüedad de '1.200' en la captura (¿mil doscientos o uno coma dos?) → mitigado por D4 (separador decimal del idioma activo, sin separador de miles; cualquier otro separador → entrada inválida). Los formularios de PAQ y JOR siguen mostrando la conversión al escribir.
 - FND-004 hereda D4: `formatNumber` sin separador de miles (p. ej. '1234567,89' en es_AR); su texto se alinea al prepararla para Lista.
@@ -145,11 +145,11 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | CA-1 | `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7`, `83fcc831`, `3830fd30` | `evidencia/FND-003/2026-11-30-verificacion-externa.md`, `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md` |
 | CA-2 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7`, `83fcc831`, `13f85889` | `evidencia/FND-003/2026-11-30-verificacion-externa.md`, `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md` |
 | CA-3 | `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7`, `a098a2c4`, `3830fd30` | `evidencia/FND-003/2026-11-30-verificacion-externa.md`, `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md` |
-| CA-4 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7`, `83fcc831`, `13f85889`, `3830fd30` | `evidencia/FND-003/2026-11-30-verificacion-externa.md`, `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md` |
+| CA-4 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7`, `83fcc831`, `13f85889`, `3830fd30`, `4f57a318` | `evidencia/FND-003/2026-11-30-verificacion-externa.md`, `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md`, `2026-11-30-verificacion-externa-cierre.md`, `2026-11-30-ci-4511dd41.md`, `2026-11-30-contendiente-verificacion.md` |
 | CA-5 | `tests/unit/master-domains-svc/master_domains.spec.js` | `e72f50a7`, `83fcc831`, `3830fd30` | `evidencia/FND-003/2026-11-30-verificacion-externa.md`, `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md` |
-| CA-6 | `tests/api/master-domains-svc.api.test.mjs`, `tests/unit/master-domains-svc/units.spec.js` | `e72f50a7`, `332df784`, `7051a2d4` | `evidencia/FND-003/2026-11-30-verificacion-externa.md` (incluye `test:api`), `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md` |
+| CA-6 | `tests/api/master-domains-svc.api.test.mjs`, `tests/unit/master-domains-svc/units.spec.js` | `e72f50a7`, `332df784`, `7051a2d4`, `a29e6bed` | `evidencia/FND-003/2026-11-30-verificacion-externa.md` (incluye `test:api`), `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md`, `2026-11-30-verificacion-externa-cierre.md`, `2026-11-30-ci-4511dd41.md`, `2026-11-30-contendiente-verificacion.md` |
 | CA-7 | `tests/api/master-domains-svc.api.test.mjs`, `tests/unit/master-domains-svc/master_domains.spec.js`, `tests/integration/master-domains-svc/master_domains.contract.spec.js` | `e72f50a7`, `9e8182e4`, `83fcc831`, `13f85889` | `evidencia/FND-003/2026-11-30-verificacion-externa.md` (incluye `test:api`), `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md` |
-| CA-8 | `tests/unit/master-domains-svc/units.spec.js` | `332df784`, `7051a2d4` | `evidencia/FND-003/2026-11-30-verificacion-externa.md`, `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md` |
+| CA-8 | `tests/unit/master-domains-svc/units.spec.js` | `332df784`, `7051a2d4`, `a29e6bed` | `evidencia/FND-003/2026-11-30-verificacion-externa.md`, `2026-11-30-ci-0368bcef.md`, `2026-11-30-validador.md`, `2026-11-30-verificacion-externa-cierre.md`, `2026-11-30-ci-4511dd41.md`, `2026-11-30-contendiente-verificacion.md` |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -172,3 +172,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-30 | **[D7]** Reintento del filtro con espera mínima de 30 s tras un fallo (`MASTER_DOMAINS_RETRY_MS = 30000`, marca por dominio; `session:ended` y `tenant:changed` la limpian). | Revisión ciclo 1 (contendiente H-1); evita reintentar en cada digest | Harold Avenia (2026-11-30) |
 | 2026-11-30 | **[D8]** `Units` no se invalida con `tenant:changed`: las unidades son fijas de la plataforma (Val·N-3, ciclo 2). | Revisión ciclo 2 (validador N-3) | Harold Avenia (2026-11-30) |
 | 2026-11-30 | **[D9]** El detalle y el bloqueo de `npm audit` en CI se difieren a PLT-002 (`.github/workflows/security.yml` fuera de la §3) (C-S·H-1). | Revisión ciclo 2 (calidad-seguridad H-1) | Harold Avenia (2026-11-30) |
+| 2026-11-30 | Verificación focalizada de cierre: la sesión principal y el contendiente fueron de la misma familia de modelo (Gemini); se acepta para una verificación acotada a 4 puntos, sin búsqueda de hallazgos nuevos. | Independencia de modelo (`.agents/agents/contendiente.md`) | Harold Avenia (2026-11-30) |
