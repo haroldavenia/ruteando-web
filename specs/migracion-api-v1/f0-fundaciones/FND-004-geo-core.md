@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Borrador |
+| Estado | Lista |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | F0-04 · `GEO-CORE` |
 | Depende de | FND-001, FND-003 |
@@ -134,8 +134,8 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-19 | v3: respuesta del backend 2026-11-19 (unidades fijas) | Documentación del backend | — |
 | 2026-11-20 | v4: formato de la plantilla harness-engineering | Documentación del backend | — |
 | 2026-11-20 | Formato y claves de la plantilla harness-engineering | Adopción del arnés (HAR-001) | — |
-| 2026-11-20 | **[D1]** Implementación propuesta de F0 a petición del usuario (alcance «Arnés + F0 implementado»), antes de la aprobación formal de la spec: los gates G0 (Lista) y G5 (merge) siguen pendientes de una persona. | Pedido explícito del usuario 2026-11-20 | pendiente |
-| 2026-11-20 | **[D2]** CA-2 usa las coordenadas `[lon,lat]` del fixture de lugares: `get__journeys__id.json` no trae waypoints; recapturar una jornada planificada en JOR-003. | Fixture sin waypoints | pendiente |
-| 2026-11-20 | **[D3]** `mapsServices.js`, `decoder_services.js` y `pdf_exporter.js` se adaptan en las historias de mapa/exportación (MAE-005, JOR-003, JOR-005, JOR-007), no en F0. | Alcance mínimo de F0 | pendiente |
-| 2026-12-01 | **[D4]** Alcance: se autoriza `tests/unit/master-domains-svc/units.spec.js` solo para la prueba `[FND-004 CA-4]`, y FND-004 pasa a depender de FND-003 (`Units`). Hereda D4 de FND-003 (números según el idioma, sin separador de miles). | La prueba de CA-4 vive junto a las de `Units` | pendiente |
+| 2026-11-20 | **[D1]** Implementación propuesta de F0 a petición del usuario (alcance «Arnés + F0 implementado»), antes de la aprobación formal de la spec: los gates G0 (Lista) y G5 (merge) siguen pendientes de una persona. | Pedido explícito del usuario 2026-11-20 | Harold Avenia (2026-12-01) |
+| 2026-11-20 | **[D2]** CA-2 usa las coordenadas `[lon,lat]` del fixture de lugares: `get__journeys__id.json` no trae waypoints; recapturar una jornada planificada en JOR-003. | Fixture sin waypoints | Harold Avenia (2026-12-01) |
+| 2026-11-20 | **[D3]** `mapsServices.js`, `decoder_services.js` y `pdf_exporter.js` se adaptan en las historias de mapa/exportación (MAE-005, JOR-003, JOR-005, JOR-007), no en F0. | Alcance mínimo de F0 | Harold Avenia (2026-12-01) |
+| 2026-12-01 | **[D4]** Alcance: se autoriza `tests/unit/master-domains-svc/units.spec.js` solo para la prueba `[FND-004 CA-4]`, y FND-004 pasa a depender de FND-003 (`Units`). Hereda D4 de FND-003 (números según el idioma, sin separador de miles). | La prueba de CA-4 vive junto a las de `Units` | Harold Avenia (2026-12-01) |
 | 2026-12-01 | Regularización: §3, §5 (CA-2), §6, §9 y §10 alineadas con lo implementado; la historia pasa por las puertas G0–G7 sobre el código ya integrado (`e72f50a7`). | El código entró en la base sin PR | — |
