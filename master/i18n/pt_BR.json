@@ -1,0 +1,127 @@
+{
+  "ui": {
+    "state": {
+      "loading": "Carregando…",
+      "empty": "Ainda não há registros.",
+      "error": "Não foi possível carregar as informações."
+    },
+    "actions": {
+      "retry": "Tentar novamente",
+      "create": "Criar",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "confirm": "Confirmar",
+      "delete": "Excluir",
+      "edit": "Editar"
+    },
+    "table": {
+      "range": "{{from}}–{{to}} de {{total}}",
+      "selected": "Selecionados: {{count}}",
+      "selectPage": "Selecionar a página",
+      "selectRow": "Selecionar linha",
+      "actions": "Ações",
+      "pagination": "Paginação",
+      "prev": "Página anterior",
+      "next": "Próxima página"
+    },
+    "form": {
+      "unsaved": "Alterações não salvas",
+      "leave": "Você tem alterações não salvas. Deseja sair sem salvá-las?"
+    },
+    "confirm": {
+      "title": "Confirmar",
+      "message": "Tem certeza de que deseja continuar?"
+    },
+    "status": {
+      "none": "Sem status",
+      "PackageStatus": {
+        "pending": "Pendente",
+        "attended": "Atendido",
+        "unattended": "Não atendido",
+        "cancelled": "Cancelado"
+      },
+      "JourneyStatus": {
+        "planning": "Planejando",
+        "in_progress": "Em andamento",
+        "completed": "Concluída",
+        "failed": "Com falha",
+        "cancelled": "Cancelada"
+      },
+      "GeocodingStatus": {
+        "match": "Exata",
+        "mean": "Aproximada",
+        "manual": "Manual",
+        "unmatch": "Sem correspondência",
+        "unprocessed": "Não processado"
+      },
+      "Active": {
+        "true": "Ativo",
+        "false": "Inativo"
+      },
+      "InvitationStatus": {
+        "pending": "Pendente",
+        "accepted": "Aceita",
+        "revoked": "Revogada",
+        "expired": "Expirada"
+      }
+    }
+  },
+  "errors": {
+    "code": {
+      "VALIDATION_ERROR": "Revise os campos marcados.",
+      "BAD_REQUEST": "A solicitação não é válida.",
+      "INVALID_OTP": "Código incorreto. Restam {{attemptsRemaining}} tentativas.",
+      "INVALID_TOKEN": "O link não é válido ou já foi usado.",
+      "TOKEN_EXPIRED": "O link expirou. Solicite um novo.",
+      "EMAIL_NOT_VERIFIED": "Você precisa verificar seu e-mail antes de entrar.",
+      "UNAUTHORIZED": "Sua sessão terminou. Entre novamente.",
+      "INVALID_CREDENTIALS": "E-mail ou senha incorretos.",
+      "ACCOUNT_DISABLED": "A conta está desativada.",
+      "FORBIDDEN": "Você não tem permissão para esta ação.",
+      "NOT_FOUND": "O registro não existe ou foi excluído.",
+      "CONFLICT": "Não é possível concluir: o registro está em uso ou já existe.",
+      "EMAIL_ALREADY_EXISTS": "Já existe uma conta com esse e-mail.",
+      "SEAT_LIMIT_EXCEEDED": "O limite de usuários do plano foi atingido.",
+      "OTP_EXPIRED": "O código expirou. Peça um novo.",
+      "INVITATION_TOKEN_GONE": "O convite não está mais disponível.",
+      "UNPROCESSABLE_ENTITY": "A operação não cumpre uma regra de negócio.",
+      "MAX_ATTEMPTS_EXCEEDED": "Você excedeu o número de tentativas.",
+      "MAX_RESENDS": "Você excedeu o número de reenvios.",
+      "ENTERPRISE_PLAN_SELF_SERVICE": "O plano Enterprise é contratado com a equipe de vendas.",
+      "SEAT_DECREASE_BLOCKED": "Não é possível reduzir abaixo dos usuários ativos.",
+      "ACCOUNT_LOCKED": "Conta bloqueada até {{lockedUntil}}.",
+      "RATE_LIMIT_EXCEEDED": "Muitas solicitações. Aguarde {{seconds}} segundos.",
+      "INTERNAL_ERROR": "Ocorreu um erro inesperado. Tente novamente.",
+      "ROUTING_ENGINE_UNAVAILABLE": "O motor de rotas não está disponível. Tente novamente em alguns minutos.",
+      "STRIPE_INTEGRATION_ERROR": "O provedor de pagamentos não respondeu. Tente novamente.",
+      "NETWORK_ERROR": "Sem conexão com o servidor. Verifique sua rede.",
+      "SERVICE_UNAVAILABLE": "O serviço não está disponível.",
+      "GATEWAY_TIMEOUT": "O servidor demorou demais para responder.",
+      "BAD_GATEWAY": "Não foi possível contatar o servidor.",
+      "INVALID_SORT": "Essa ordenação não é permitida.",
+      "OTP_DELIVERY_FAILED": "Não conseguimos enviar o código. Tente novamente ou peça por e-mail."
+    },
+    "status": {
+      "0": "Sem conexão.",
+      "400": "Solicitação inválida.",
+      "401": "Sessão inválida.",
+      "403": "Acesso negado.",
+      "404": "Não encontrado.",
+      "409": "Conflito com o estado atual.",
+      "410": "Não está mais disponível.",
+      "422": "Regra de negócio não cumprida.",
+      "423": "Bloqueado.",
+      "429": "Muitas solicitações.",
+      "500": "Erro do servidor.",
+      "502": "Servidor indisponível.",
+      "503": "Serviço indisponível.",
+      "504": "Tempo de espera esgotado."
+    },
+    "fallback": {
+      "RATE_LIMIT_EXCEEDED": "Muitas solicitações. Aguarde um momento e tente novamente.",
+      "ACCOUNT_LOCKED": "A conta está bloqueada temporariamente.",
+      "INVALID_OTP": "Código incorreto."
+    },
+    "unknown": "Ocorreu um erro."
+  }
+}

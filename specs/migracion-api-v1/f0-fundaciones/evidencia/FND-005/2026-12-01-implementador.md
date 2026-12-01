@@ -94,3 +94,34 @@ Ejecutado fuera del sandbox sobre `feat/99-sistema-ui` (commit `92ed8942`):
 | `coverage:diff --base angularjs-main` | N/A: la rama no cambia código (regularización); se usa la cobertura por archivo |
 
 Los puntos «No verificado» de este informe (Karma y Playwright) quedan verificados.
+
+## Adenda 2 2026-12-01 · correcciones del ciclo 1 de revisión (D6, D7)
+
+Autor: Claude (Cowork), a petición de Harold Avenia («adelante»; idiomas es, pt_BR, en). Sobre `d7f361be`. TDD: las pruebas nuevas se ejecutaron primero contra el código de `d7f361be` y fallaron (Karma: 12 de 141; contrato: `returned`/`planned` inventados; arnés: contraste e i18n), y pasan tras el cambio. Ejecutado en Chromium headless (Linux) con el mismo `karma.conf.cjs`.
+
+| Hallazgo (revisor) | Corrección | Prueba `[FND-005 …]` |
+| --- | --- | --- |
+| Contendiente 1, 8 | `rw-data-table`: filas no objeto descartadas, rastreo por id solo si todos son únicos (si no, por posición), filas sin id no seleccionables, `selection` no arreglo tolerada, checkbox de cabecera desactivado sin filas seleccionables | CA-3 «filas sin id, duplicadas o nulas…» |
+| Contendiente 2; calidad-seguridad 5 | `page`/`size`/`total` normalizados (texto de dígitos, `NaN`, negativos, fuera de rango, `size` 0 → 20); `go()` nunca emite una página inválida o la actual | CA-3 «normaliza page, size y total…» |
+| Contendiente 9 | Dirección de orden sin distinguir mayúsculas ni espacios | CA-3 «el orden acepta la dirección en mayúsculas» |
+| Contendiente 3; calidad-seguridad 3, 6 | `rw-confirm`: un diálogo por botón, no ejecuta tras `$destroy`, cancelar sin rechazo sin manejar, listener retirado; `rw-dialog` (role, aria-modal, aria-labelledby/-describedby en la ventana `.modal`), `rw-focus-trap`, `rw-autofocus` en «Cancelar» y foco devuelto | CA-4 «doble clic…», «rw-dialog… foco», «abre el modal… devuelve el foco» |
+| Contendiente 4, 7; validador 1; calidad-seguridad 1 | `rw-status-badge`: `hasOwnProperty`, contador de petición (respuesta vieja descartada), `$watchGroup(key, domain, label)`, sin clave → «Sin estado», texto `ui.status.<Dominio>.<clave>` antes que el catálogo (que llega en inglés), catálogo que falla tolerado | CA-5 «Object.prototype…», «respuesta vieja…», «sin clave…», «con $translate…» |
+| Calidad-seguridad 4 | Iconos de FontAwesome 4.3: `fa-hand-o-up`, `fa-ellipsis-h`; `planned` y `returned` retirados (no existen en el backend) | Contrato CA-5 (incluye `JourneyStatus` y prohíbe claves inventadas) |
+| Contendiente 5; calidad-seguridad 2 | Contraste ≥ 4,5:1: oscurecido por tono (18–25 %), `@rw-muted-text` (5,4:1), «Cambios sin guardar» en `darken(@rw-warning, 25%)`; maqueta alineada | Arnés CA-5 «contraste… LESS» y «… maqueta» |
+| Contendiente 6 (CSTI) | `rwText` (filtro y servicio, `rw-text.js`): solo traduce claves i18n; cualquier otro texto se muestra tal cual. Usado en todos los `rw-*` y en `RwConfirm` | CA-3 «con angular-translate real… (CSTI)», CA-3/CA-4 textos `{{7*7}}` |
+| Contendiente 10 | `rw-list-state`: error objeto → texto genérico; «Reintentar» una vez por estado. `rw-form-actions`: sin formulario → Guardar desactivado. Aviso al salir con cambios: patrón obligatorio por pantalla (`ui.form.leave`) | CA-4 «un error como objeto…», CA-3 cabecera/formulario |
+| Validador 2, 3; contendiente 11; calidad-seguridad 7 | Maquetas `#mae-009` y `#jor-003` sin `returned`/`Planificada`; `sistema-ui.md` documenta `create-text`, `id-field`, `caption`, `rwText`, FA 4.3 y la regla CSTI; plural «Seleccionados: N»; §3 con `i18n.test.mjs` | Arnés CA-2 «estados reales del backend» |
+| Idiomas (D7) | `master/i18n/pt_BR.json` con `ui.*` y `errors.*`; `ui.status.*` y `ui.form.leave` en es, en, pt_BR y es_AR | Arnés CA-1 (paridad con pt_BR) y CA-5 (etiquetas de estado) |
+
+Resultados:
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run test:unit:quiet` (Chromium headless) | 141 de 141 |
+| `SUITE=integration` Karma | 19 de 19 |
+| Cobertura de líneas `rw-*.js` | 100 % en los 7 archivos (`rw-text.js` incluido) |
+| `node --test tests/tools/sistema-ui.test.mjs tests/tools/i18n.test.mjs` | 10 de 10 |
+| ESLint 10.15.0 (11 archivos) | 0 errores, 0 avisos |
+| `specs.mjs lint FND-005` / `lint-ui` | PASS / PASS |
+
+Pendiente: verificación externa en Windows (Karma, cobertura, E2E) y verificación focalizada (validador y contendiente).

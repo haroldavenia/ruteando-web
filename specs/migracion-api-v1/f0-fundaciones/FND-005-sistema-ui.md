@@ -54,7 +54,8 @@ Como integrante del equipo (diseño, desarrollo, QA), quiero un sistema de inter
 - `master/js/modules/directives/rw-*.js`
 - `master/less/custom/ruteando-ui.less`
 - `master/less/app.less` (import)
-- `master/i18n/{es,en,es_AR}.json` (ui.*)
+- `master/i18n/{es,en,es_AR,pt_BR}.json` (ui.*, errors.*; `pt_BR.json` nuevo; D7)
+- `tests/tools/i18n.test.mjs` (pruebas `[FND-005 …]`; D6)
 - `tests/helpers/sources.json`
 - `tests/unit/sistema-ui/**`
 - `tests/integration/master-domains-svc/**` (tonos de insignia)
@@ -76,7 +77,7 @@ Como integrante del equipo (diseño, desarrollo, QA), quiero un sistema de inter
 
 **No funcionales**
 
-- **RNF-1** (i18n) — Todo texto nuevo pasa por `angular-translate` con claves en `es`, `en` y `es_AR`.
+- **RNF-1** (i18n) — Todo texto nuevo pasa por `angular-translate` con claves en los idiomas de la plataforma: `es`, `en` y `pt_BR` (y `es_AR` mientras exista; D7).
 - **RNF-2** (seguridad) — Los datos del backend se pintan como texto (`ng-bind`); sin `ng-bind-html` con datos del servidor; sin secretos en el cliente.
 - **RNF-3** (accesibilidad) — Controles con etiqueta, foco visible y estados comunicados con texto, no solo con color.
 
@@ -86,7 +87,7 @@ Como integrante del equipo (diseño, desarrollo, QA), quiero un sistema de inter
 - **CA-2** (RF-2) — Dado cada spec con cambios de interfaz, Cuando `node tools/specs.mjs lint <ID>`, Entonces su campo Maqueta apunta a un ancla existente en `docs/ui/maquetas/index.html`
 - **CA-3** (RF-3) — Dado `<rw-data-table>` con 45 elementos y página 2 de 20, Entonces muestra «21–40 de 45», emite `onPage(2)` al cambiar y la selección persiste entre páginas
 - **CA-4** (RF-4) — Dado `<rw-list-state state='error' retry='reload()'>`, Cuando pulso «Reintentar», Entonces se llama `reload()`; con `state='empty'` muestra el texto de vacío y la acción de crear
-- **CA-5** (RF-5) — Dado `<rw-status-badge domain="PackageStatus" key="'unattended'">` (`key` es una expresión AngularJS; en pantallas, `key="pkg.status"`), Entonces muestra la etiqueta del catálogo, un icono y el tono de advertencia
+- **CA-5** (RF-5) — Dado `<rw-status-badge domain="PackageStatus" key="'unattended'">` (`key` es una expresión AngularJS; en pantallas, `key="pkg.status"`), Entonces muestra la etiqueta en el idioma activo (`ui.status.PackageStatus.unattended`; si falta, la del catálogo), un icono y el tono de advertencia
 - **CA-6** (RF-2) — Dado las maquetas navegables, Cuando corro el E2E, Entonces cada pantalla abre por su ancla sin errores, documenta su estado de error y el menú respeta el rol (la comparación maqueta↔pantalla de paquetes pasa a PAQ-002, D3)
 
 ## 6. Diseño y restricciones técnicas
@@ -98,7 +99,10 @@ Implementado (ver §11):
 - Directivas `master/js/modules/directives/rw-*.js` (`rw-list-state`, `rw-data-table`, `rw-status-badge`, `rw-confirm`, `rw-form-actions`, `rw-page-head`) con plantilla en línea, sin `rw-*.jade` (D2); registradas en `tests/helpers/sources.json`.
 - `rw-status-badge`: catálogo local de tonos e iconos por dominio (`PackageStatus`, `JourneyStatus`, `GeocodingStatus`, `InvitationStatus`); etiqueta desde i18n; la prueba de contrato contra los catálogos reales vive en `tests/integration/master-domains-svc/` (FND-003).
 - Estilos en `master/less/custom/ruteando-ui.less`, importado desde `master/less/app.less`. Paleta del tema Angle actual, ajustable por tokens (D5).
-- Textos `ui.*` en `master/i18n/{es,en,es_AR}.json` (versionados; `app/i18n` es salida del build).
+- Textos `ui.*` en `master/i18n/{es,en,pt_BR,es_AR}.json` (versionados; `app/i18n` es salida del build); etiquetas de estado en `ui.status.<Dominio>.<clave>` (D6).
+- `rwText` (`rw-text.js`, filtro y servicio): los componentes traducen solo claves i18n; cualquier otro texto se muestra tal cual y nunca se evalúa (CSTI, D6).
+- Robustez (D6): `rw-data-table` normaliza `page`/`size`/`total` y filas sin id o nulas; `rw-confirm` abre un solo diálogo, no ejecuta tras destruir la pantalla, nombra el diálogo (`rw-dialog`) y atrapa el foco (`rw-focus-trap`); `rw-status-badge` usa `hasOwnProperty`, descarta respuestas viejas y observa `key`, `domain` y `label`; iconos de FontAwesome 4.3.
+- Contraste ≥ 4,5:1 en insignias y textos secundarios (`@rw-muted-text`), comprobado por `tests/tools/sistema-ui.test.mjs` sobre el LESS y la maqueta (D6).
 - Pruebas: `tests/tools/sistema-ui.test.mjs` e `i18n.test.mjs` (CA-1, CA-2), `tests/unit/sistema-ui/rw_components.spec.js` (CA-3, CA-4, CA-5), `master_domains.contract.spec.js` (CA-5), `tests/e2e/sistema-ui.e2e.mjs` (CA-6).
 
 **Pantallas y flujos.** Patrones: listado (cabecera + filtros + tabla/tarjetas + paginación + acciones por fila/lote), formulario (secciones + acciones fijas + cambios sin guardar), detalle (resumen + pestañas), asistente (pasos), mapa (panel lateral + capa). Ver `docs/ui/sistema-ui.md`. Todo listado o acción implementa los estados cargando, vacío, error con «Reintentar» y éxito con aviso (`docs/ui/sistema-ui.md`).
@@ -119,6 +123,7 @@ Implementado (ver §11):
 | T-6 | CA-5 | contrato | `tests/integration/master-domains-svc/master_domains.contract.spec.js` |
 | T-7 | CA-5 | unitaria | `tests/unit/sistema-ui/rw_components.spec.js` |
 | T-8 | CA-6 | e2e | `tests/e2e/sistema-ui.e2e.mjs` |
+| T-9 | CA-5 | arnés | `tests/tools/sistema-ui.test.mjs` (contraste), `tests/tools/i18n.test.mjs` (etiquetas de estado) |
 
 ## 8. Excepciones de cobertura
 
@@ -156,3 +161,5 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-01 | **[D5]** Paleta del tema Angle actual, ajustable por tokens en `docs/ui/sistema-ui.md` y `ruteando-ui.less`; FND-005 pasa a depender de FND-003 (catálogos de estado). | Pregunta abierta de la §9 | Harold Avenia (2026-12-01) |
 | 2026-12-01 | Regularización: §3, §5 (CA-6, según D3), §6, §9 y §10 alineadas con lo implementado; la historia pasa por las puertas G0–G7 sobre el código ya integrado (`e72f50a7`). | El código entró en la base sin PR | — |
 | 2026-12-01 | Estado → Lista | — | Harold Avenia |
+| 2026-12-01 | **[D6]** Correcciones del ciclo 1 de revisión (contendiente FAIL; validador y calidad-seguridad con observaciones): `rw-data-table` robusto (filas sin id/nulas, page/size/total normalizados, orden sin distinguir mayúsculas, cabecera desactivada sin filas); `rw-confirm` (un diálogo por botón, no ejecuta tras `$destroy`, `rw-dialog` + `rw-focus-trap` + foco devuelto); `rw-status-badge` (`hasOwnProperty`, respuesta vieja descartada, `$watchGroup`, sin clave → «Sin estado», etiquetas `ui.status.*`, iconos FA 4.3); `rwText` contra CSTI en todos los componentes; contraste ≥ 4,5:1 (LESS y maqueta); `rw-list-state` (error objeto → genérico, «Reintentar» una vez); `rw-form-actions` sin formulario → deshabilitado; prueba de contrato con `JourneyStatus` y sin estados inventados (`returned`, `planned` retirados de tonos y maquetas); §3 incluye `tests/tools/i18n.test.mjs`. Queda para cada pantalla de formulario el aviso al salir con cambios sin guardar (patrón obligatorio en `sistema-ui.md`, clave `ui.form.leave`). | Hallazgos de las revisiones del 2026-12-01 | Harold Avenia (2026-12-01) |
+| 2026-12-01 | **[D7]** Idiomas de la plataforma: español (`es`), inglés (`en`) y portugués de Brasil (`pt_BR`). FND-005 crea `master/i18n/pt_BR.json` con `ui.*` y `errors.*`; `es_AR` se mantiene para las claves existentes. Retirar `es_AR`, traducir el resto del diccionario a `pt_BR`, añadirlo al selector de idioma y a `Units` (`pt-BR`) queda para una historia de idiomas aparte. | Indicación de Harold Avenia (2026-12-01) | Harold Avenia (2026-12-01) |

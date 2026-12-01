@@ -368,7 +368,7 @@
     },
     "table": {
       "range": "{{from}}–{{to}} de {{total}}",
-      "selected": "{{count}} seleccionados",
+      "selected": "Seleccionados: {{count}}",
       "selectPage": "Seleccionar la página",
       "selectRow": "Seleccionar fila",
       "actions": "Acciones",
@@ -377,11 +377,45 @@
       "next": "Página siguiente"
     },
     "form": {
-      "unsaved": "Cambios sin guardar"
+      "unsaved": "Cambios sin guardar",
+      "leave": "Tenés cambios sin guardar. ¿Querés salir sin guardarlos?"
     },
     "confirm": {
       "title": "Confirmar",
       "message": "¿Seguro que querés continuar?"
+    },
+    "status": {
+      "none": "Sin estado",
+      "PackageStatus": {
+        "pending": "Pendiente",
+        "attended": "Atendido",
+        "unattended": "No atendido",
+        "cancelled": "Cancelado"
+      },
+      "JourneyStatus": {
+        "planning": "Planificando",
+        "in_progress": "En curso",
+        "completed": "Completada",
+        "failed": "Fallida",
+        "cancelled": "Cancelada"
+      },
+      "GeocodingStatus": {
+        "match": "Exacta",
+        "mean": "Aproximada",
+        "manual": "Manual",
+        "unmatch": "Sin coincidencia",
+        "unprocessed": "Sin procesar"
+      },
+      "Active": {
+        "true": "Activo",
+        "false": "Inactivo"
+      },
+      "InvitationStatus": {
+        "pending": "Pendiente",
+        "accepted": "Aceptada",
+        "revoked": "Revocada",
+        "expired": "Vencida"
+      }
     }
   }
 }

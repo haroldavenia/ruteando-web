@@ -11,6 +11,7 @@
     "master/js/modules/services/polyline_codec.js",
     "master/js/modules/services/geo_utils.js",
     "master/js/modules/filters/domain_label.js",
+    "master/js/modules/directives/rw-text.js",
     "master/js/modules/directives/rw-list-state.js",
     "master/js/modules/directives/rw-data-table.js",
     "master/js/modules/directives/rw-status-badge.js",

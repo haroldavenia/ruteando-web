@@ -98,6 +98,73 @@ describe('Componentes rw-* (FND-005)', function () {
       expect(empty.el.isolateScope().vm.allSelected()).toBe(false);
       expect(empty.el.isolateScope().vm.pages()).toBe(1);
     });
+
+    it('[FND-005 CA-3] filas sin id, duplicadas o nulas y listas null no rompen la tabla', function () {
+      var noId = table({ items: [{ name: 'A', type: 't' }, { name: 'B', type: 't' }, null, { id: 'x', name: 'C', type: 't' }, { id: 'x', name: 'D', type: 't' }], total: 5, page: 0 });
+      expect(noId.el[0].querySelectorAll('tbody tr').length).toBe(4);
+      var vm = noId.el.isolateScope().vm;
+      expect(vm.byId).toBe(false);
+      var checks = noId.el.find('tbody').find('input');
+      expect(checks[0].disabled).toBe(true);
+      vm.toggle({ name: 'A' });
+      expect(noId.scope.selected).toEqual([]);
+      var nulls = table({ items: null, total: 0, page: 0 });
+      var nvm = nulls.el.isolateScope().vm;
+      expect(nulls.el[0].querySelectorAll('tbody tr').length).toBe(0);
+      expect(function () { nvm.toggleAll(); }).not.toThrow();
+      // Tabla vacía: el checkbox de cabecera queda desactivado y sin seleccionar.
+      expect(nulls.el[0].querySelector('thead input').disabled).toBe(true);
+      expect(nvm.allSelected()).toBe(false);
+      var noSel = table({ selected: undefined });
+      expect(function () { noSel.el.isolateScope().vm.toggle({ id: 'p20' }); }).not.toThrow();
+    });
+
+    it('[FND-005 CA-3] normaliza page, size y total (texto, NaN, negativos, fuera de rango) y nunca emite una página inválida', function () {
+      function state(extra) {
+        var t = table(extra);
+        return { t: t, vm: t.el.isolateScope().vm, page: text(angular.element(t.el[0].querySelector('.rw-page'))) };
+      }
+      var s = state({ total: '45', page: '1', size: '20' });
+      expect(s.vm.range()).toEqual({ from: 21, to: 40, total: 45 });
+      expect(s.page).toBe('2 / 3');
+      var nan = state({ page: NaN });
+      expect(nan.vm.page()).toBe(0);
+      expect(nan.t.el[0].querySelector('.rw-prev').disabled).toBe(true);
+      nan.vm.go(NaN);
+      nan.vm.go('x');
+      nan.vm.go(-1);
+      nan.vm.go(1.5);
+      expect(nan.t.scope.go).not.toHaveBeenCalled();
+      expect(state({ page: -1 }).vm.range()).toEqual({ from: 1, to: 20, total: 45 });
+      var out = state({ page: 3, total: 15, size: 20 });
+      expect(out.vm.range()).toEqual({ from: 1, to: 15, total: 15 });
+      expect(out.page).toBe('1 / 1');
+      var zero = state({ size: 0, page: 1 });
+      expect(zero.vm.size()).toBe(20);
+      expect(zero.vm.range()).toEqual({ from: 21, to: 40, total: 45 });
+      var undef = state({ page: undefined, size: undefined, total: 0, items: [] });
+      expect(undef.page).toBe('1 / 1');
+      expect(undef.vm.range()).toEqual({ from: 0, to: 0, total: 0 });
+    });
+
+    it('[FND-005 CA-3] el orden acepta la dirección en mayúsculas', function () {
+      var t = table({ sort: 'name,ASC' });
+      var vm = t.el.isolateScope().vm;
+      expect(vm.ariaSort(t.scope.columns[0])).toBe('ascending');
+      expect(vm.sortIcon(t.scope.columns[0])).toBe('fa-sort-asc');
+      vm.sortBy(t.scope.columns[0]);
+      expect(t.scope.order).toHaveBeenCalledWith('name,desc');
+      t.scope.sort = ' name , DESC ';
+      t.scope.$digest();
+      expect(vm.ariaSort(t.scope.columns[0])).toBe('descending');
+    });
+
+    it('[FND-005 CA-3] los textos dinámicos se muestran como texto: nunca se evalúan como plantilla (CSTI)', function () {
+      var t = table({ columns: [{ key: 'name', label: '{{7*7}}' }], items: [{ id: 'a', name: '{{7*7}}' }], total: 1, page: 0 });
+      expect(t.el.find('th').eq(1).text().trim()).toBe('{{7*7}}');
+      expect(t.el.find('tbody').find('td').eq(1).text()).toBe('{{7*7}}');
+      expect(t.el.text()).not.toContain('49');
+    });
   });
 
   describe('rw-list-state', function () {
@@ -130,6 +197,27 @@ describe('Componentes rw-* (FND-005)', function () {
       t.scope.$digest();
       expect(text(t.el)).toContain('ui.state.empty');
     });
+
+    it('[FND-005 CA-4] un error como objeto muestra el texto genérico y «Reintentar» no se dispara dos veces', function () {
+      var reload = jasmine.createSpy('reload');
+      var t = render('<rw-list-state state="state" retry="reload()" error-text="err"></rw-list-state>', { state: 'error', reload: reload, err: { status: 500, code: 'INTERNAL_ERROR' } });
+      expect(text(t.el)).toContain('ui.state.error');
+      expect(text(t.el)).not.toContain('INTERNAL_ERROR');
+      var button = t.el[0].querySelector('.rw-state-error button');
+      angular.element(button).triggerHandler('click');
+      t.scope.$digest();
+      angular.element(button).triggerHandler('click');
+      expect(reload.calls.count()).toBe(1);
+      expect(button.disabled).toBe(true);
+      t.scope.state = 'loading';
+      t.scope.$digest();
+      t.scope.state = 'error';
+      t.scope.$digest();
+      angular.element(t.el[0].querySelector('.rw-state-error button')).triggerHandler('click');
+      expect(reload.calls.count()).toBe(2);
+      var xss = render('<rw-list-state state="state" error-text="err"></rw-list-state>', { state: 'error', err: '{{7*7}}' });
+      expect(text(xss.el)).toContain('{{7*7}}');
+    });
   });
 
   describe('rw-status-badge', function () {
@@ -146,10 +234,57 @@ describe('Componentes rw-* (FND-005)', function () {
     it('[FND-005 CA-5] admite etiqueta fija, dominios locales y claves desconocidas', function () {
       var a = render('<rw-status-badge domain="Active" key="on"></rw-status-badge>', { on: true });
       expect(a.el.find('span').eq(0).hasClass('rw-badge-success')).toBe(true);
+      // Sin $translate (pruebas unitarias) no hay traducción: queda la clave.
       expect(text(a.el)).toBe('true');
       var b = render('<rw-status-badge domain="Otro" key="k" label="Fija"></rw-status-badge>', { k: null });
       expect(b.el.find('span').eq(0).hasClass('rw-badge-muted')).toBe(true);
       expect(text(b.el)).toBe('Fija');
+    });
+
+    it('[FND-005 CA-5] claves de Object.prototype no rompen la insignia ni piden catálogos inexistentes', function () {
+      $httpBackend.whenGET('/api/v1/master-domains/PackageStatus/values').respond(200, []);
+      var t = render('<rw-status-badge domain="PackageStatus" key="k"></rw-status-badge>', { k: 'toString' });
+      $httpBackend.flush();
+      expect(t.el.find('span').eq(0).hasClass('rw-badge-muted')).toBe(true);
+      expect(t.el.find('em').hasClass('fa-circle-o')).toBe(true);
+      expect(text(t.el)).toBe('toString');
+      var d = render('<rw-status-badge domain="toString" key="k"></rw-status-badge>', { k: 'x' });
+      $httpBackend.verifyNoOutstandingRequest();
+      expect(d.el.find('span').eq(0).hasClass('rw-badge-muted')).toBe(true);
+    });
+
+    it('[FND-005 CA-5] una respuesta vieja no pisa la del estado actual y reacciona a domain/label', inject(function ($q, MasterDomains) {
+      var pending = $q.defer();
+      var attended = $q.defer();
+      spyOn(MasterDomains, 'label').and.callFake(function (code, key) { return key === 'pending' ? pending.promise : attended.promise; });
+      var t = render('<rw-status-badge domain="{{ d }}" key="k" label="{{ l }}"></rw-status-badge>', { d: 'PackageStatus', k: 'pending', l: '' });
+      t.scope.k = 'attended';
+      t.scope.$digest();
+      attended.resolve('Atendido');
+      t.scope.$digest();
+      pending.resolve('Pendiente');
+      t.scope.$digest();
+      expect(t.el.find('span').eq(0).hasClass('rw-badge-success')).toBe(true);
+      expect(text(t.el)).toBe('Atendido');
+      t.scope.l = 'Fija';
+      t.scope.$digest();
+      expect(text(t.el)).toBe('Fija');
+      t.scope.l = '';
+      t.scope.d = 'GeocodingStatus';
+      t.scope.k = 'manual';
+      t.scope.$digest();
+      expect(t.el.find('em').hasClass('fa-hand-o-up')).toBe(true);
+    }));
+
+    it('[FND-005 CA-5] sin clave muestra un texto (nunca vacío) y tolera un catálogo que falla', function () {
+      var none = render('<rw-status-badge domain="PackageStatus" key="k"></rw-status-badge>', { k: null });
+      expect(text(none.el)).toBe('—');
+      expect(none.el.find('span').eq(0).hasClass('rw-badge-muted')).toBe(true);
+      $httpBackend.whenGET('/api/v1/master-domains/JourneyStatus/values').respond(500, {});
+      var fail = render('<rw-status-badge domain="JourneyStatus" key="k"></rw-status-badge>', { k: 'failed' });
+      $httpBackend.flush();
+      expect(text(fail.el)).toBe('failed');
+      expect(fail.el.find('span').eq(0).hasClass('rw-badge-danger')).toBe(true);
     });
   });
 
@@ -158,6 +293,10 @@ describe('Componentes rw-* (FND-005)', function () {
       var head = render('<rw-page-head title="places.title" subtitle="places.subtitle"><button class="btn">Nuevo</button></rw-page-head>', {});
       expect(text(head.el)).toContain('places.title');
       expect(text(head.el)).toContain('Nuevo');
+      var raw = render('<rw-page-head title="{{ t }}" subtitle="{{ s }}"></rw-page-head>', { t: '{{7*7}}', s: 'Lugar {{1+1}}' });
+      expect(text(raw.el)).toBe('{{7*7}} Lugar {{1+1}}');
+      var lone = render('<rw-form-actions form="missing" saving="false"></rw-form-actions>', {});
+      expect(lone.el[0].querySelector('button[type=submit]').disabled).toBe(true);
       var cancel = jasmine.createSpy('cancel');
       var f = render('<form name="form"><input name="n" ng-model="n" required><rw-form-actions form="form" saving="saving" on-cancel="cancel()"></rw-form-actions></form>', { cancel: cancel, saving: false });
       var submit = f.el[0].querySelector('button[type=submit]');
@@ -193,28 +332,154 @@ describe('Componentes rw-* (FND-005)', function () {
       $rootScope.$digest();
       expect(rejected).toBe('cancel');
     }));
+
+    it('[FND-005 CA-4] rw-confirm: el doble clic abre un solo diálogo y no ejecuta tras destruir la pantalla', inject(function ($q, RwConfirm) {
+      var remove = jasmine.createSpy('remove');
+      var deferred = $q.defer();
+      spyOn(RwConfirm, 'ask').and.returnValue(deferred.promise);
+      var t = render('<button rw-confirm="Eliminar {{ name }}" rw-confirm-action="remove()">x</button>', { remove: remove, name: '{{7*7}}' });
+      t.el.triggerHandler('click');
+      t.el.triggerHandler('click');
+      expect(RwConfirm.ask.calls.count()).toBe(1);
+      expect(RwConfirm.ask.calls.argsFor(0)[0].message).toBe('Eliminar {{7*7}}');
+      deferred.resolve(true);
+      $rootScope.$digest();
+      expect(remove.calls.count()).toBe(1);
+      // Tras cerrar se puede volver a abrir; si la pantalla se destruye antes de confirmar, no ejecuta.
+      var second = $q.defer();
+      RwConfirm.ask.and.returnValue(second.promise);
+      t.el.triggerHandler('click');
+      expect(RwConfirm.ask.calls.count()).toBe(2);
+      t.scope.$destroy();
+      second.resolve(true);
+      $rootScope.$digest();
+      expect(remove.calls.count()).toBe(1);
+      t.el.triggerHandler('click');
+      expect(RwConfirm.ask.calls.count()).toBe(2);
+      // Cancelar no deja una promesa rechazada sin manejar y permite reabrir.
+      var other = render('<button rw-confirm="ui.confirm.message" rw-confirm-action="remove()">y</button>', { remove: remove });
+      var cancelled = $q.defer();
+      RwConfirm.ask.and.returnValue(cancelled.promise);
+      other.el.triggerHandler('click');
+      cancelled.reject('cancel');
+      $rootScope.$digest();
+      other.el.triggerHandler('click');
+      expect(RwConfirm.ask.calls.count()).toBe(4);
+      expect(remove.calls.count()).toBe(1);
+    }));
+
+    it('[FND-005 CA-4] rw-dialog nombra la ventana .modal y rw-focus-trap mantiene el foco dentro', inject(function ($timeout) {
+      var host = angular.element('<div class="modal"><div rw-dialog="{{ id }}" rw-focus-trap><h3 id="d1-title">T</h3><button class="a">A</button><button class="b" rw-autofocus>B</button></div></div>');
+      document.body.appendChild(host[0]);
+      var scope = $rootScope.$new();
+      scope.id = 'd1';
+      $compile(host)(scope);
+      scope.$digest();
+      $timeout.flush();
+      expect(host.attr('role')).toBe('dialog');
+      expect(host.attr('aria-modal')).toBe('true');
+      expect(host.attr('aria-labelledby')).toBe('d1-title');
+      expect(host.attr('aria-describedby')).toBe('d1-message');
+      var a = host[0].querySelector('.a');
+      var b = host[0].querySelector('.b');
+      expect(document.activeElement).toBe(b);
+      var inner = angular.element(host[0].firstChild);
+      function tab(shift) {
+        var prevented = false;
+        inner.triggerHandler({ type: 'keydown', keyCode: 9, shiftKey: shift, preventDefault: function () { prevented = true; } });
+        return prevented;
+      }
+      expect(tab(false)).toBe(true);
+      expect(document.activeElement).toBe(a);
+      expect(tab(true)).toBe(true);
+      expect(document.activeElement).toBe(b);
+      a.focus();
+      expect(tab(false)).toBe(false);
+      inner.triggerHandler({ type: 'keydown', keyCode: 13 });
+      var bare = $compile('<div rw-dialog="d2"></div>')(scope);
+      scope.$digest();
+      expect(bare.attr('aria-labelledby')).toBe('d2-title');
+      var empty = $compile('<div rw-focus-trap></div>')(scope);
+      expect(function () { empty.triggerHandler({ type: 'keydown', keyCode: 9 }); }).not.toThrow();
+      scope.$destroy();
+      document.body.removeChild(host[0]);
+    }));
   });
 });
 
 describe('rw-confirm con $modal y $translate (FND-005)', function () {
   var opened;
+  var dictionary = { 'ui.status.PackageStatus.unattended': 'No atendido', 'ui.status.none': 'Sin estado' };
   beforeEach(module('angle', function ($provide) {
-    $provide.value('$translate', { instant: function (k) { return 'T:' + k; } });
-    $provide.value('$modal', {
-      open: function (options) {
-        opened = options;
-        return { result: { then: function (fn) { fn(true); } } };
-      }
-    });
+    // Como angular-translate 2.6: una clave conocida se traduce; un identificador desconocido se interpola
+    // con $interpolate (por eso pasar «{{…}}» del servidor por | translate lo evaluaría: CSTI).
+    $provide.factory('$translate', ['$interpolate', function ($interpolate) {
+      return {
+        instant: function (k, params) {
+          if (/^ui\.status\./.test(k)) { return dictionary[k] || k; }
+          if (/^[A-Za-z][\w-]*(\.[\w-]+)+$/.test(k)) { return 'T:' + k; }
+          return $interpolate(k)(params || {});
+        }
+      };
+    }]);
+    $provide.factory('translateFilter', ['$translate', function ($translate) {
+      return function (k, params) { return $translate.instant(k, params); };
+    }]);
+    $provide.factory('$modal', ['$q', function ($q) {
+      return {
+        open: function (options) {
+          opened = options;
+          return { result: $q.when(true) };
+        }
+      };
+    }]);
   }));
 
-  it('[FND-005 CA-4] abre el modal con textos traducidos y tono de peligro', inject(function (RwConfirm, $controller, $rootScope) {
+  it('[FND-005 CA-4] abre el modal con textos traducidos, tono de peligro y devuelve el foco', inject(function (RwConfirm, $rootScope) {
     var confirmed = false;
+    var trigger = document.createElement('button');
+    document.body.appendChild(trigger);
+    trigger.focus();
     RwConfirm.ask({ message: 'places.confirmDelete', danger: true }).then(function () { confirmed = true; });
+    document.body.focus();
+    $rootScope.$digest();
     expect(confirmed).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    document.body.removeChild(trigger);
     var scope = $rootScope.$new();
     opened.controller[1](scope);
-    expect(scope.view).toEqual({ title: 'T:ui.confirm.title', message: 'T:places.confirmDelete', confirmText: 'T:ui.actions.confirm', cancelText: 'T:ui.actions.cancel', danger: true });
+    expect(scope.view).toEqual({ id: jasmine.any(String), title: 'T:ui.confirm.title', message: 'T:places.confirmDelete', confirmText: 'T:ui.actions.confirm', cancelText: 'T:ui.actions.cancel', danger: true });
     expect(opened.template).toContain('$close(true)');
+    expect(opened.template).toContain('rw-dialog');
+    expect(opened.template).toContain('rw-focus-trap');
+    // Un mensaje que no es clave se muestra tal cual (no se traduce ni se evalúa).
+    RwConfirm.ask({ message: 'Eliminar {{7*7}}' });
+    opened.controller[1](scope);
+    expect(scope.view.message).toBe('Eliminar {{7*7}}');
+  }));
+
+  it('[FND-005 CA-3] con angular-translate real, los textos que no son claves no se evalúan (CSTI)', inject(function ($compile, $rootScope) {
+    var scope = $rootScope.$new();
+    angular.extend(scope, { items: [{ id: 'a', name: 'x' }], cols: [{ key: 'name', label: '{{7*7}}' }, { key: 'name', label: 'places.name' }], t: '{{7*7}}' });
+    var table = $compile('<rw-data-table items="items" total="1" page="0" size="20" columns="cols"></rw-data-table>')(scope);
+    var head = $compile('<rw-page-head title="{{ t }}" subtitle="places.subtitle"></rw-page-head>')(scope);
+    scope.$digest();
+    expect(table.find('th').eq(0).text().trim()).toBe('{{7*7}}');
+    expect(table.find('th').eq(1).text().trim()).toBe('T:places.name');
+    expect(head.text()).toContain('{{7*7}}');
+    expect(head.text()).toContain('T:places.subtitle');
+    expect(table.text() + head.text()).not.toContain('49');
+  }));
+
+  it('[FND-005 CA-5] con $translate la insignia usa ui.status.<Dominio>.<clave> y no pide el catálogo', inject(function ($compile, $rootScope, $httpBackend) {
+    var scope = $rootScope.$new();
+    scope.k = 'unattended';
+    var el = $compile('<rw-status-badge domain="PackageStatus" key="k"></rw-status-badge>')(scope);
+    scope.$digest();
+    $httpBackend.verifyNoOutstandingRequest();
+    expect(el.text().trim()).toBe('No atendido');
+    scope.k = null;
+    scope.$digest();
+    expect(el.text().trim()).toBe('Sin estado');
   }));
 });
