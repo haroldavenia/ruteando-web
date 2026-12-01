@@ -5,6 +5,7 @@ description: Procedimiento de calidad y seguridad - cobertura de diff >= 90 %, c
 
 # Revisión de calidad y seguridad
 
+0. Empieza por el paquete de contexto (`.tmp/context/<ID>.md` o `node tools/specs.mjs context <ID>`) y orienta la exploración del código con `codebase-memory` (regla `memoria-de-codigo`). Abre archivos completos solo cuando el paquete o el índice no basten.
 1. `npm run coverage:unit` (+ `coverage:server`) y `node tools/diff-coverage.mjs --lcov coverage/lcov.info --base <base>`. % del diff y % global por separado.
 2. Pruebas: aserciones reales, etiquetas `[<ID> CA-n]`, sin `coverage ignore`, exclusiones, `fit/xit/.only/.skip`.
 3. `npx -y eslint@10.15.0 -f json $(git diff --name-only --diff-filter=ACMR <base>...HEAD -- '*.js' '*.mjs' '*.cjs') > .tmp/eslint.json` y `node tools/lint-diff.mjs --report .tmp/eslint.json --base <base>`.

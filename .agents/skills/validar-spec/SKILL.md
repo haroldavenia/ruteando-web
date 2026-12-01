@@ -5,9 +5,10 @@ description: Procedimiento del validador - contrastar cada criterio de aceptaci�
 
 # Validar spec
 
+0. Empieza por el paquete de contexto (`.tmp/context/<ID>.md` o `node tools/specs.mjs context <ID>`) y orienta la exploración del código con `codebase-memory` (regla `memoria-de-codigo`). Abre archivos completos solo cuando el paquete o el índice no basten.
 1. Lee la spec, su contrato y `git diff <base>...HEAD`.
 2. Por CA: localiza `[<ID> CA-<n>]`, lee la prueba y confirma que sus aserciones demuestran el "Entonces". Ejecútala.
-3. Regresión: `npm run test:unit`, `npm run test:integration`, `npm run test:server`, `npm run test:e2e`.
+3. Regresión: `npm run test:unit:quiet`, `npm run test:integration:quiet`, `npm run test:server:quiet`, `npm run test:e2e`.
 4. Archivos cambiados ⊂ "Archivos autorizados"; `node tools/specs.mjs legacy-scan --id <ID>` = 0.
 5. Interfaz: `npm start` con `BACKEND_URL` de `tests/mock-api`, recorre los flujos en el navegador de Antigravity y compáralos con `docs/ui/maquetas/index.html#<id>`; capturas en `evidencia/<ID>/`.
 6. Informe con veredicto PASS / PASS WITH GAPS / FAIL.

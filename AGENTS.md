@@ -9,6 +9,7 @@ Proyecto: **ruteando-web** — panel web de planificación de rutas en **Angular
 4. **No inventes** endpoints, campos, códigos de error, comandos, resultados de pruebas ni cumplimiento de criterios. Lo no verificado se reporta como "No verificado". El contrato del backend está en `docs/contracts/source/` (canónico: `migration-guide.md`).
 5. **Alcance cerrado.** Solo se editan los "Archivos autorizados" de la spec. Un cambio de alcance se registra primero en la sección 11 y lo aprueba un humano.
 6. **Seguridad.** Nunca escribas, copies ni imprimas secretos, tokens, contraseñas (tampoco las de `.env`) ni datos personales en código, evidencia o logs. Nunca ejecutes acciones destructivas contra el backend compartido ni `push --force`/`reset --hard` en ramas compartidas.
+7. **Git lo ejecuta la persona.** Los agentes no ejecutan `git add`, `commit`, `push`, `rebase`, `reset` ni `merge`, ni piden salir del sandbox para ellos: entregan a la persona un único bloque de PowerShell con los commits (rutas concretas, `git diff --cached --stat`, `Read-Host`, `git commit`). Formato en `.agents/rules/github-flow.md`. Ahorra créditos y evita commits con contenido o mensaje equivocados.
 
 ## 2. Jerarquía de fuentes de verdad
 1. ADR aceptados (`docs/architecture/adr/`)
@@ -39,6 +40,7 @@ Flujo: `docs/agent-workflow/README.md`. Modelos: `docs/agent-workflow/modelos.md
 ```
 npm start                                  # server/server.js (lee .env): SPA + proxy /api/v1
 npm test                                   # arnés (tools/ y tests/tools) con node --test
+npm run test:quiet | test:unit:quiet | test:integration:quiet | test:server:quiet   # agentes: solo puntos, fallos y resumen (ADR-0007)
 npm run test:unit | test:integration       # Karma (ChromeHeadless); -- --spec <ID> filtra por historia
 npm run coverage:unit | coverage:server | coverage:tools && npm run coverage:merge   # → coverage/lcov.info
 npm run test:server                        # server/ (proxy, redirecciones) con node --test sobre mock-api
@@ -50,6 +52,7 @@ node tools/specs.mjs lint <ID>             # Definition of Ready mecánica
 node tools/specs.mjs dod <ID>              # Definition of Done mecánica
 node tools/specs.mjs trace | next | status | legacy-scan
 node tools/specs.mjs issue <ID> --write    # cuerpo del Issue desde la spec → gh issue create …
+node tools/specs.mjs context <ID> [--write] # paquete de contexto compacto para subagentes (.tmp/context/<ID>.md)
 node tools/specs.mjs contract-diff --postman <colección.json>   # cobertura vs colección Postman del backend
 node tools/diff-coverage.mjs --lcov coverage/lcov.info --base <rama-base>
 npx -y eslint@10.15.0 -f json <archivos> > .tmp/eslint.json && node tools/lint-diff.mjs --report .tmp/eslint.json --base <rama-base>
@@ -60,4 +63,4 @@ gh issue view <n> · gh pr create --draft    # requiere gh autenticado
 `/entregar-historia` (de punta a punta) · `/nueva-spec` · `/iniciar-historia` · `/implementar-spec` · `/validar-spec` · `/revision-contendiente` · `/revision-calidad-seguridad` · `/abrir-pr` · `/disenar-pantalla` · `/sincronizar-contrato` · `/cerrar-fase` · `/estado-migracion`
 
 ## 7. Memoria
-Orientación en el código: servidor MCP `codebase-memory` (si está instalado) antes de leer archivos completos; si no, `grep_search`. El índice orienta, **no decide**: ante conflicto mandan spec, contrato y ADR. Lecciones durables van a `docs/agent-workflow/lecciones.md` o a un ADR mediante PR.
+Ahorro de contexto (ADR-0007): empieza por `node tools/specs.mjs context <ID>`; en el código, el MCP `codebase-memory` (`search_graph`, `trace_call_path`, `get_code_snippet`, `detect_changes`) antes de leer archivos completos; en la documentación grande, `graphify-out/GRAPH_REPORT.md` si existe y solo las líneas citadas; si no hay índice, `grep_search`. Índice, grafo y paquetes son derivados: orientan, **no deciden**; ante conflicto mandan spec, contrato y ADR. Lecciones durables van a `docs/agent-workflow/lecciones.md` o a un ADR mediante PR.

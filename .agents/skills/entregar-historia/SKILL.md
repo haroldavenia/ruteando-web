@@ -9,8 +9,8 @@ Entrada: ID de spec (`MAE-001`) o número de Issue.
 
 1. **Contexto**: `gh issue view <n>` si hay Issue; abre la spec. `/iniciar-historia` (DoR + rama). Si la DoR falla, detente y propone correcciones.
 2. **Diseño**: si la spec tiene campo Maqueta y el ancla no existe, `/disenar-pantalla <ID>` y pide confirmación humana de la maqueta.
-3. **Implementar**: `invoke_subagent` → `implementador`, espacio de trabajo `branch`, prompt = ruta de la spec + rama + ancla de maqueta. Guarda su informe en `evidencia/<ID>/AAAA-MM-DD-implementador.md`.
-4. **Revisar en paralelo** (contexto limpio; entrada: ruta de spec, rama, `git diff <base>...HEAD --stat`):
+3. **Implementar**: `node tools/specs.mjs context <ID> --write`; `invoke_subagent` → `implementador`, espacio de trabajo `branch`, prompt = `.tmp/context/<ID>.md` + ruta de la spec + rama + ancla de maqueta. Guarda su informe en `evidencia/<ID>/AAAA-MM-DD-implementador.md`.
+4. **Revisar en paralelo** (contexto limpio; entrada: `.tmp/context/<ID>.md` regenerado, ruta de spec, rama, `git diff <base>...HEAD --stat`):
    - `validador` → `/validar-spec`
    - `contendiente` → `/revision-contendiente` (indícale el modelo de la sesión)
    - `calidad-seguridad` → `/revision-calidad-seguridad`

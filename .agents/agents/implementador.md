@@ -23,7 +23,7 @@ Trabajas **solo** sobre la spec asignada, en tu worktree.
 3. Respeta `.agents/rules/angularjs.md` y `.agents/rules/contrato-api-v1.md`: toda llamada pasa por `ApiClient`/servicios `*.api.js`; nada de URL literales ni `$resource` nuevo.
 4. Ejecuta `npm run test:unit -- --spec <ID>`, `npm run test:integration`, la cobertura y `tools/diff-coverage.mjs` contra la rama base; si tocaste vistas, `npm run test:e2e -- --grep <ID>`.
 5. Elimina los `*_http.js` y controladores legacy que la spec sustituye y deja `node tools/specs.mjs legacy-scan --id <ID>` en 0.
-6. Commits pequeños en Conventional Commits con `Refs: #<issue>` o `Spec: <ID>`.
+6. No ejecutes `git add` ni `git commit`: propón en tu informe la división en commits pequeños (Conventional Commits con `Spec: <ID>`) con las rutas exactas de cada uno; el orquestador entrega el bloque a la persona (regla `github-flow`).
 
 ## Informe (devuélvelo al orquestador)
 Plantilla `specs/_templates/informe-rol.md`: archivos modificados, decisiones, comandos con salida resumida, estado por CA (`Cumple` solo con la salida de la prueba que lo demuestra) y pendientes.
