@@ -188,6 +188,10 @@ describe('Units (FND-003, FND-004)', function () {
     expect(Units.display('duration', '   ')).toBe('—');
     expect(Units.display('distance', '48200')).toBe('48,2 km');
     expect(Units.display('weight', '')).toBe('');
+    // La magnitud se valida antes que el valor: un error de programación no se oculta tras '—' o ''.
+    expect(function () { Units.display('temperature', null); }).toThrowError('Magnitud desconocida: temperature');
+    expect(function () { Units.display('temperature', ''); }).toThrowError('Magnitud desconocida: temperature');
+    expect(Units.display('duration', null)).toBe('—');
     // fromApi: misma validación de magnitud que display/toApi; sin dato → null.
     expect(function () { Units.fromApi('temperature', 1); }).toThrowError('Magnitud desconocida: temperature');
     expect(function () { Units.fromApi('toString', 1); }).toThrowError('Magnitud desconocida: toString');

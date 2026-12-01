@@ -76,6 +76,29 @@ describe('GeoUtils y PolylineCodec (FND-004)', function () {
     expect(function () { GeoUtils.toWebMercator(null); }).toThrowError(TypeError, 'Se esperaba un punto {lat, lng}');
     expect(function () { GeoUtils.fromWaypoint(null); }).toThrowError(TypeError, 'Se esperaba un waypoint');
     expect(function () { GeoUtils.fromPosition(null); }).toThrowError(TypeError, 'Se esperaba una posición');
+    // Un arreglo [lon,lat] no es un punto {lat,lng} (como en OpenLayers, las coordenadas son arreglos y el dominio objetos).
+    expect(function () { GeoUtils.toLonLat([1, 2]); }).toThrowError(TypeError, 'Se esperaba un punto {lat, lng}');
+    expect(function () { GeoUtils.toWebMercator([1, 2]); }).toThrowError(TypeError, 'Se esperaba un punto {lat, lng}');
+    // Solo null/undefined significan «sin geometría»; false o 0 son entradas inválidas.
+    // '' es una polilínea sin puntos (como ol.format.Polyline#readGeometry('')).
+    expect(GeoUtils.line(undefined)).toEqual([]);
+    expect(GeoUtils.line('')).toEqual([]);
+    expect(function () { GeoUtils.line(false); }).toThrowError(TypeError);
+    expect(function () { GeoUtils.line(0); }).toThrowError(TypeError);
+    expect(function () { GeoUtils.line([[-74, 4]]); }).toThrowError(TypeError);
+  });
+
+  it('[FND-004 CA-1] normaliza -0 a 0 en todas las salidas', function () {
+    var p = GeoUtils.fromLonLat([-0, -0]);
+    expect(Object.is(p.lat, 0)).toBe(true);
+    expect(Object.is(p.lng, 0)).toBe(true);
+    var lonLat = GeoUtils.toLonLat({ lat: -0, lng: -0 });
+    expect(Object.is(lonLat[0], 0)).toBe(true);
+    expect(Object.is(lonLat[1], 0)).toBe(true);
+    var xy = GeoUtils.toWebMercator({ lat: -0, lng: -0 });
+    expect(Object.is(xy[0], 0)).toBe(true);
+    expect(Object.is(GeoUtils.fromPosition({ latitude: -0, longitude: 1 }).lat, 0)).toBe(true);
+    expect(Object.is(GeoUtils.line('??')[0].lat, 0)).toBe(true);
   });
 
   it('[FND-004 CA-5] proyecta a EPSG:3857 igual que ol.proj.fromLonLat', function () {

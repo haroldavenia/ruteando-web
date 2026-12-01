@@ -14,14 +14,18 @@
         lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
     }
 
+    /** Punto validado; -0 se normaliza a 0 (x + 0) para que ninguna salida arrastre el signo del cero. */
     function latLng(lat, lng) {
       if (!valid(lat, lng)) { throw new RangeError('Coordenadas fuera de rango: ' + lat + ', ' + lng); }
-      return { lat: lat, lng: lng };
+      return { lat: lat + 0, lng: lng + 0 };
     }
 
-    /** Contrato de errores: TypeError = forma incorrecta; RangeError = fuera de rango. */
+    /**
+     * Contrato de errores: TypeError = forma incorrecta; RangeError = fuera de rango. Como en OpenLayers, las
+     * coordenadas son arreglos [lon,lat] y el dominio usa objetos {lat,lng}: un arreglo aquí es un error de forma.
+     */
     function requireObject(value, expected) {
-      if (!value || typeof value !== 'object') { throw new TypeError('Se esperaba ' + expected); }
+      if (!value || typeof value !== 'object' || Array.isArray(value)) { throw new TypeError('Se esperaba ' + expected); }
       return value;
     }
 
@@ -32,9 +36,8 @@
     }
 
     function toLonLat(point) {
-      requireObject(point, 'un punto {lat, lng}');
-      latLng(point.lat, point.lng);
-      return [point.lng, point.lat];
+      var p = latLng(requireObject(point, 'un punto {lat, lng}').lat, point.lng);
+      return [p.lng, p.lat];
     }
 
     /** { type:'Point', coordinates:[lon,lat] } → {lat,lng}; null si no hay geometría. */
@@ -65,10 +68,13 @@
      * decodificada con precisión 5 (o una polilínea corrupta) lanza RangeError en vez de dibujarse mal.
      */
     function line(geometry, precision) {
-      if (!geometry) { return []; }
+      // Solo null/undefined significan «sin geometría» (como fromGeoJson); false o 0 son entradas inválidas.
+      // '' es una polilínea sin puntos, como en ol.format.Polyline#readGeometry('').
+      if (geometry === null || geometry === undefined) { return []; }
       if (typeof geometry === 'string') {
         return PolylineCodec.decode(geometry, precision).map(function (p) { return latLng(p.lat, p.lng); });
       }
+      if (typeof geometry !== 'object' || Array.isArray(geometry)) { throw new TypeError('Geometría de línea no soportada: ' + geometry); }
       if (geometry.type === 'LineString') {
         if (!Array.isArray(geometry.coordinates)) { throw new TypeError('LineString sin coordenadas'); }
         return geometry.coordinates.map(fromLonLat);
@@ -82,10 +88,9 @@
      * Por eso toLonLat(toWebMercator(p)) no recupera latitudes polares.
      */
     function toWebMercator(point) {
-      requireObject(point, 'un punto {lat, lng}');
-      latLng(point.lat, point.lng);
-      var x = EARTH_RADIUS * point.lng * Math.PI / 180;
-      var lat = Math.max(Math.min(point.lat, 85.0511287798), -85.0511287798);
+      var p = latLng(requireObject(point, 'un punto {lat, lng}').lat, point.lng);
+      var x = EARTH_RADIUS * p.lng * Math.PI / 180;
+      var lat = Math.max(Math.min(p.lat, 85.0511287798), -85.0511287798);
       var y = EARTH_RADIUS * Math.log(Math.tan(Math.PI * (lat + 90) / 360));
       return [x, y];
     }

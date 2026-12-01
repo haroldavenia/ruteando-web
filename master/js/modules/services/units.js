@@ -187,13 +187,14 @@
      * (valor ausente o no representable).
      */
     function display(kind, value, options) {
+      // La magnitud se valida antes que el valor: un error de programación no se oculta tras '—' o ''.
+      if (kind !== 'duration') { assertKind(kind); }
       if (value === '') { return ''; }
       value = toNumberOrNull(value);
       if (value === null || Math.abs(value) > Number.MAX_SAFE_INTEGER) { return '—'; }
       options = options || {};
       var language = options.locale || currentLanguage();
       if (kind === 'duration') { return duration(value); }
-      assertKind(kind);
       var decimals = options.decimals !== undefined ? options.decimals : DISPLAY_DECIMALS[kind];
       return formatNumber(value / FACTORS[kind], decimals, language) + ' ' + DISPLAY_UNIT[kind];
     }

@@ -115,3 +115,23 @@ Verificación externa (Harold Avenia, Windows, sobre `6436d3d8`):
 | `specs.mjs lint FND-004` / `dod FND-004` | PASS / PASS |
 
 Pendiente: verificación focalizada de los revisores sobre `6436d3d8`.
+
+## Adenda 3 2026-12-01 · residuales de la verificación focalizada (D6)
+
+Autor: Claude (Cowork), a petición de Harold Avenia («sin deuda, mejor práctica según OpenLayers»). Sobre `9d7174d0`. TDD: pruebas nuevas en rojo con el código anterior y en verde tras el cambio; las pruebas de FND-003 dan el mismo resultado antes y después.
+
+| Residual (contendiente) | Corrección | Prueba |
+| --- | --- | --- |
+| `-0` en salidas de `GeoUtils` | `latLng` normaliza con `x + 0`; `toLonLat` y `toWebMercator` usan el punto normalizado | `[FND-004 CA-1] normaliza -0 a 0 en todas las salidas` |
+| Arreglo en lugar de punto → `RangeError` | `requireObject` rechaza arreglos → `TypeError` (coordenadas = arreglos, dominio = objetos, como OpenLayers) | `[FND-004 CA-1] entradas mal formadas…` |
+| `display(kind, null/'')` antes de `assertKind` | `display` valida la magnitud primero | `[FND-004 CA-4] sin dato…` |
+| `line(false/0)` → `[]` | Solo `null`/`undefined` → `[]`; `''` → `[]` (como `ol.format.Polyline#readGeometry('')`); `false`/`0`/arreglos → `TypeError` | `[FND-004 CA-1] entradas mal formadas…` |
+
+Verificación externa (Harold Avenia, Windows, 2026-12-01 19:06, mismo código que el commit de D6):
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run coverage:unit` | 129 pruebas, 0 fallos, 0 errores (`reports/junit-unit.xml`); global: líneas 97,16 %, ramas 97,67 % |
+| Cobertura por archivo | `geo_utils.js` 34/34 (100 %) · `polyline_codec.js` 50/50 (100 %) · `units.js` 101/104 (97,1 %) |
+| ESLint 10.15.0 | 0 errores, 0 avisos |
+| `specs.mjs lint` / `dod FND-004` | PASS / PASS |
