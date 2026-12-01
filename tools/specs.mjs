@@ -333,6 +333,90 @@ export function postmanDiff(collection, coverage) {
   return { mapped, nuevos, ausentes };
 }
 
+// ---------- paquete de contexto (HAR-003) ----------
+export const CONTRACT_DOCS = ['docs/contracts/source/endpoints.md', 'docs/contracts/source/migration-guide.md', 'docs/contracts/api-v1-catalog.md'];
+const CONTEXT_SECTIONS = ['2. Historia de usuario', '3. Alcance', '4. Requisitos', '5. Criterios de aceptación', '6. Diseño y restricciones técnicas', '7. Casos de prueba esperados', '8. Excepciones de cobertura', '9. Dependencias, riesgos y preguntas abiertas'];
+
+/** `GET /places/{id}` → { method, path } con la plantilla normalizada (`{}` en cada parámetro). */
+export function parseEndpoint(ep) {
+  const m = /^([A-Z]+)\s+(\/\S*)$/.exec((ep || '').trim());
+  if (!m) return null;
+  const p = m[2].replace(/^\/api\/v1/, '').split('?')[0].replace(/\/+$/, '') || '/';
+  return { method: m[1], path: p, template: p.replace(/\{[^}]+\}/g, '{}') };
+}
+
+/** Líneas de un documento que citan el endpoint (mismo método si la línea lo nombra). */
+export function contractRefs(text, ep, max = 5) {
+  const out = [];
+  if (!ep) return out;
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length && out.length < max; i++) {
+    const norm = lines[i].replace(/\{[^}]+\}/g, '{}');
+    const at = norm.indexOf(`/api/v1${ep.template}`);
+    if (at < 0) continue;
+    const after = norm.charAt(at + `/api/v1${ep.template}`.length);
+    if (after && !/[`\s?|)"'.,:;]/.test(after)) continue;
+    const methods = norm.match(/\b(GET|POST|PUT|PATCH|DELETE)\b/g);
+    if (methods && !methods.includes(ep.method)) continue;
+    out.push({ line: i + 1, text: lines[i].trim().slice(0, 200) });
+  }
+  return out;
+}
+
+/** Nombre base de fixture para una plantilla (`GET /master-domains/{code}` → `get__master-domains__code`). */
+export function fixtureBase(ep) {
+  return [ep.method.toLowerCase(), ...ep.path.split('/').filter(Boolean).map((s) => s.replace(/^\{(.+)\}$/, '$1'))].join('__');
+}
+
+/** Paquete compacto para un subagente: spec sin historia de cambios, contrato citado, fixtures, pruebas y archivos. */
+export function contextPack(s, ctx, { full = false } = {}) {
+  const root = ctx.root;
+  const st = Object.fromEntries(ctx.specs.map((x) => [x.id, x.estado]));
+  const out = [`# Contexto ${s.id}: ${s.title}`, '',
+    `- Spec: \`${s.rel}\` · Estado: ${s.estado} · Fase: \`${s.fase}\``,
+    `- Issue: ${s.h.Issue || '—'} · Rama: ${s.h.Rama || '—'}`,
+    `- Depende de: ${s.deps.length ? s.deps.map((d) => `${d} (${st[d] || '?'})`).join(', ') : '—'}`,
+    `- Maqueta: ${s.maqueta ? `\`${s.maqueta}\`` : 'sin interfaz'}`, ''];
+  const secs = full ? Object.keys(s.sec) : CONTEXT_SECTIONS.filter((k) => s.sec[k] !== undefined);
+  for (const k of secs) out.push(`## ${k}`, s.sec[k].trim(), '');
+  const eps = s.endpoints.map(parseEndpoint).filter(Boolean);
+  out.push('## Contrato citado (leer solo estas líneas)');
+  if (!eps.length) out.push('Sin endpoints en la cabecera.');
+  const docs = CONTRACT_DOCS.filter((d) => existsSync(path.join(root, d))).map((d) => [d, readFileSync(path.join(root, d), 'utf8')]);
+  for (const ep of eps) {
+    out.push(`- \`${ep.method} ${ep.path}\``);
+    let any = false;
+    for (const [d, text] of docs) {
+      for (const r of contractRefs(text, ep, 3)) { out.push(`  - \`${d}:${r.line}\` ${r.text}`); any = true; }
+    }
+    if (!any) out.push('  - (sin referencias en el contrato: revisar)');
+  }
+  out.push('');
+  const fdir = path.join(root, 'tests', 'fixtures', 'api-v1');
+  const fixtures = existsSync(fdir) ? readdirSync(fdir).filter((f) => f.endsWith('.json')) : [];
+  const fx = [...new Set(eps.flatMap((ep) => {
+    const b = fixtureBase(ep);
+    return fixtures.filter((f) => f === `${b}.json` || f.startsWith(`${b}__`));
+  }))].sort();
+  out.push('## Fixtures reales', fx.length ? fx.map((f) => `- \`tests/fixtures/api-v1/${f}\``).join('\n') : 'Ninguno.', '');
+  const tag = `[${s.id} `;
+  const tests = ctx.tests.filter(([, src]) => src.includes(tag)).map(([f, src]) => [f.split(path.sep).join('/'), src.split(tag).length - 1]);
+  out.push('## Pruebas etiquetadas', tests.length ? tests.map(([f, n]) => `- \`${f}\` (${n})`).join('\n') : 'Ninguna.', '');
+  const files = ticks((/\*\*Archivos autorizados\*\*[^\n]*\n([\s\S]*)$/.exec(s.sec['3. Alcance'] || '') || [])[1] || '')
+    .filter((f) => !/\s/.test(f) && f.includes('/'));
+  out.push('## Archivos autorizados (estado en disco)');
+  out.push(files.length ? files.map((f) => {
+    if (/[*{]/.test(f)) return `- \`${f}\` (patrón)`;
+    const p = path.join(root, f);
+    return `- \`${f}\` ${existsSync(p) ? `(${readFileSync(p, 'utf8').split(/\r?\n/).length} líneas)` : '(no existe)'}`;
+  }).join('\n') : 'Sin lista.');
+  const evid = path.join(path.dirname(s.file), 'evidencia', s.id);
+  const ev = existsSync(evid) ? readdirSync(evid).filter((f) => f.endsWith('.md')).sort() : [];
+  out.push('', '## Evidencia existente (nombres)', ev.length ? ev.map((f) => `- ${f}`).join('\n') : 'Ninguna.');
+  const text = out.join('\n');
+  return `${text}\n\n_Paquete: ${text.split('\n').length} líneas, ~${Math.ceil(text.length / 4)} tokens (estimación). La spec completa manda ante cualquier duda._\n`;
+}
+
 // ---------- CLI ----------
 export function context(root) {
   const t = path.join(root, INITIATIVE, 'trazabilidad');
@@ -367,7 +451,8 @@ export const HELP = `Uso: node tools/specs.mjs <comando>
   lint-ui                             Secciones obligatorias de docs/ui/sistema-ui.md
   contract-diff --openapi <archivo>   Compara /v3/api-docs con endpoint-coverage.json
   contract-diff --postman <colección> Mapea cada petición de Postman a la cobertura (falla si hay rutas sin historia)
-  issue <ID> [--write]                Título, etiquetas y cuerpo del Issue (con --write: .tmp/issues/<ID>.md para gh issue create)`;
+  issue <ID> [--write]                Título, etiquetas y cuerpo del Issue (con --write: .tmp/issues/<ID>.md para gh issue create)
+  context <ID> [--full] [--write]     Paquete de contexto compacto para subagentes (con --write: .tmp/context/<ID>.md)`;
 
 export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), err: (t) => process.stderr.write(`${t}\n`) }, root = process.cwd()) {
   const a = parseArgs(argv);
@@ -407,6 +492,16 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
           writeFileSync(path.join(dir, `${id}.md`), `${i.body}\n`);
           io.out(`gh issue create --title "${i.title}" ${i.labels.map((l) => `--label "${l}"`).join(' ')} --body-file .tmp/issues/${id}.md`);
         } else io.out(`${i.title}\n${i.labels.join(', ')}\n\n${i.body}`);
+        return 0;
+      }
+      case 'context': {
+        const pack = contextPack(find(ctx.specs, id), ctx, { full: Boolean(a.full) });
+        if (a.write) {
+          const dir = path.join(root, '.tmp', 'context');
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(path.join(dir, `${id}.md`), pack);
+          io.out(`.tmp/context/${id}.md`);
+        } else io.out(pack);
         return 0;
       }
       case 'dod': { const r = dod(find(ctx.specs, id), ctx); io.out(r.toString()); return r.passed ? 0 : 1; }

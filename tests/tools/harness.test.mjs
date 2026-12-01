@@ -54,6 +54,34 @@ test('[FND-001 CA-7] --spec <ID> filtra Karma por "[<ID> " y separa JUnit por su
   assert.deepEqual(load(['start']).client.args, []);
 });
 
+test('[HAR-003 CA-2] QUIET=1 deja a Karma con reporter dots y log WARN; sin QUIET, progress e INFO', () => {
+  const load = (env = {}) => {
+    const saved = { ...process.env };
+    Object.assign(process.env, env);
+    delete require.cache[require.resolve('../../karma.conf.cjs')];
+    let cfg;
+    require('../../karma.conf.cjs')({ set: (c) => { cfg = c; } });
+    process.env = saved;
+    return cfg;
+  };
+  const quiet = load({ QUIET: '1' });
+  assert.deepEqual(quiet.reporters.slice(0, 2), ['dots', 'junit']);
+  assert.equal(quiet.logLevel, 'WARN');
+  const normal = load({ QUIET: '0' });
+  assert.deepEqual(normal.reporters.slice(0, 2), ['progress', 'junit']);
+  assert.equal(normal.logLevel, 'INFO');
+});
+
+test('[HAR-003 CA-2] package.json ofrece variantes :quiet con la misma selección de pruebas', () => {
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const s = pkg.scripts;
+  assert.match(s['test:unit:quiet'], /QUIET=1 karma start karma\.conf\.cjs --single-run/);
+  assert.match(s['test:integration:quiet'], /SUITE=integration QUIET=1 karma start/);
+  assert.match(s['test:quiet'], /--test-reporter=dot/);
+  assert.ok(s['test:quiet'].includes(s.test.replace('node --test ', '')));
+  assert.match(s['test:server:quiet'], /--test-reporter=dot "tests\/server\/\*\.test\.mjs"/);
+});
+
 test('[FND-001 CA-8] specs.mjs dod falla y lista el CA sin prueba etiquetada', () => {
   const tmp = mkdtempSync(path.join(tmpdir(), 'dod-'));
   cpSync(path.join(root, 'tools'), path.join(tmp, 'tools'), { recursive: true });
