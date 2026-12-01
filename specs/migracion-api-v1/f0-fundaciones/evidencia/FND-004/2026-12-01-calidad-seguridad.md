@@ -99,3 +99,24 @@ node $probe (sonda en proceso sobre GeoUtils y PolylineCodec en $env:TEMP, elimi
 - **`npm audit --audit-level=high` (raíz y `master/`):** No ejecutado contra el registro npm por falta de acceso a red en el sandbox (`ENOTFOUND registry.npmjs.org`). Sin cambios de dependencias en FND-004 ni en el diff; en CI `security / npm-audit` es informativo hasta PLT-002 (FND-003 D9).
 - **`gitleaks`:** No ejecutado localmente por no estar instalado el binario en el equipo; sustituido por revisión manual de secretos sobre el diff y los archivos de §3 (sin hallazgos) y cubierto por el job `security / gitleaks` en CI.
 - **Archivos temporales:** Todos los temporales se crearon exclusivamente en `$env:TEMP` (`eslint-fnd004.json` y `probe-fnd004.cjs`) y quedaron eliminados (`Test-Path` = `False`); `git status --short` limpio.
+
+## Verificación focalizada 6436d3d8
+
+- Commit revisado: `6436d3d8` (código idéntico en `HEAD` `84c89e5d`; verificado con `git diff 6436d3d8 HEAD --stat`: solo cambia `evidencia/FND-004/2026-12-01-implementador.md`).
+- Datos verificados externamente tomados como base: Karma `128/128` (`0` fallos), cobertura por archivo (`geo_utils.js` 35/35, `polyline_codec.js` 50/50, `units.js` 101/104), ESLint 10.15.0 (`0` errores, `0` avisos) y CI en verde en `84c89e5d`.
+
+| Hallazgo | Estado | Prueba / evidencia |
+| --- | --- | --- |
+| H-1 | Cerrado | `master/js/modules/services/polyline_codec.js:12-28,34-64,77-91` (`factorOf` solo permite precisión 5/6, `decode` exige `string`, `MAX_SHIFT = 25` y ASCII 63..126, `encode` exige arreglo y valida cada punto con `assertPoint`); `master/js/modules/services/geo_utils.js:69-71` (`GeoUtils.line(string)` valida cada punto decodificado con `latLng`). Prueba `[FND-004 CA-3]` en `tests/unit/geo-core/geo_utils.spec.js:49-68`. |
+| H-2 | Cerrado | `master/js/modules/services/geo_utils.js:23-38,47-61,72-76,84-91` (`requireObject`, `Array.isArray` en `fromLonLat` y `line` con `LineString`, lanzando `TypeError` explícito del dominio en lugar de errores de runtime). Prueba `[FND-004 CA-1]` en `tests/unit/geo-core/geo_utils.spec.js:70-79`. |
+| H-3 | Cerrado | `master/js/modules/services/geo_utils.js:79-83` (JSDoc de `toWebMercator` documenta el recorte intencional a `±85,0511287798°` / `ol.proj.EPSG3857.EXTENT` y que `toLonLat(toWebMercator(p))` no recupera latitudes polares) y `master/js/modules/services/polyline_codec.js:16` (`precision === undefined ? 5 : precision`, cobertura 50/50 = 100 %). Pruebas `[FND-004 CA-3]` en `tests/unit/geo-core/geo_utils.spec.js:45-46` y `[FND-004 CA-5]` en `tests/unit/geo-core/geo_utils.spec.js:87-90`. |
+
+### No regresión sobre `FND-003` en `master/js/modules/services/units.js`
+- **Análisis de `units.js` (`33-40,59-76,147-154,189-199,225-230`):**
+  - `toNumberOrNull` acepta números finitos y cadenas numéricas no vacías, y devuelve `null` para `null`, `undefined`, `''`, espacios, booleanos, arreglos, objetos o texto no numérico.
+  - `display` (`units.js:190`) conserva `if (value === '') { return ''; }` antes de `toNumberOrNull`, manteniendo el comportamiento de campo vacío exigido en FND-003. Los valores numéricos finitos y los no representables (`NaN`, `±Infinity`, `|x| > Number.MAX_SAFE_INTEGER`) producen exactamente las mismas salidas en `display`, `duration` y `formatNumber`; `toApi`, `parseNumber` y `load` no fueron modificados.
+  - `fromApi` (`units.js:226-229`) añade `if (kind !== 'duration') { assertKind(kind); }` (cerrando la nota previa de FND-003 sobre magnitudes desconocidas o propiedades de `Object.prototype` como `'toString'`) y aplica `toNumberOrNull` devolviendo `null` ante ausencia de dato, sin alterar conversiones válidas de `FND-003`.
+- **Ejecución en proceso (AngularJS `1.3.15` + `angular-mocks` + `jasmine-core` en `$env:TEMP`, temporal eliminado al terminar):**
+  - `tests/unit/master-domains-svc/units.spec.js` + `tests/unit/geo-core/geo_utils.spec.js`: `30/30` pruebas `PASSED`, `0` `FAILED`, `0` `SKIPPED`, incluyendo las `22` pruebas de `FND-003` (`[FND-003 CA-6]` y `[FND-003 CA-8]`, con y sin `$translate` y con dobles parciales), las `2` pruebas `[FND-004 CA-4]` de `units.spec.js:158-198` y las `6` pruebas de `geo_utils.spec.js:10-92`. Sin regresiones sobre `FND-003`.
+
+Veredicto focalizado: APROBADO
