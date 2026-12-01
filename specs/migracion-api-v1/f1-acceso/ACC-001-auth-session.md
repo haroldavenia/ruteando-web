@@ -180,6 +180,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 - Pregunta no bloqueante: ¿Las rutas legacy siguen activas? → Decisión propuesta: No: responden 403 (corte total)
 - Nota: `BACKEND_PENDIENTES` (E1) sugiere que el proxy reescriba `/api/...` → `/api/v1/...`. No se adopta (ADR-0002): el cliente llama a `/api/v1` y el proxy no reescribe rutas. Las llamadas a `/api/auth/...` vistas en pruebas venían de un `app/js/app.js` compilado de otra versión del código.
 - **Nota diferida desde FND-002 (D13, OBLIGATORIA):** sin sesión no se envía `Authorization: Bearer undefined`. Hoy `authRequestInterceptor.js:9-14` tiene una condición siempre verdadera (`!== undefined || !== null`) y `tokenStorage.js:5-13` devuelve `undefined` sin sesión, así que toda petición, incluidas las públicas (`/auth/login`, `/auth/register`), lleva `Bearer undefined` (revisión contendiente de FND-002, 2026-11-28, H-2). El ciclo 2 de FND-002 hace que el mock-api rechace `Bearer undefined`.
+- **Nota diferida desde FND-003 (D5, OBLIGATORIA):** ACC-001 emite `$rootScope.$broadcast('session:ended')` al cerrar sesión (incluida la expiración o el fallo del refresh) y `$rootScope.$broadcast('tenant:changed')` al cambiar de tenant. Hoy nadie los emite y las cachés de `MasterDomains` y `Units` (FND-003, RF-5) dependen de ellos para invalidarse (revisión validador de FND-003, 2026-11-30, H1). Aprobó: Harold Avenia (2026-11-30).
 
 ## 10. Trazabilidad (se completa al cerrar)
 
