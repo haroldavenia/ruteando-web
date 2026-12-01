@@ -268,4 +268,202 @@ describe('MasterDomains (FND-003)', function () {
     expect(filter(null, 'PackageStatus')).toBe('');
     expect(filter('', 'PackageStatus')).toBe('');
   }));
+
+  // Ciclo 2 (contendiente H-1) con la decisión D7: tras un fallo, el filtro espera MASTER_DOMAINS_RETRY_MS
+  // (30 s, medidos con Date.now()) antes de volver a pedir; mientras tanto pinta el fallback o la clave.
+  describe('reintento del filtro tras un fallo (D7)', function () {
+    var BASE = new Date(2026, 10, 30, 12, 0, 0);
+    var PENDIENTE = [{ key: 'pending', label: 'Pendiente', active: true, sortOrder: 1 }];
+
+    beforeEach(function () {
+      jasmine.clock().install();
+      jasmine.clock().mockDate(BASE);
+    });
+    afterEach(function () { jasmine.clock().uninstall(); });
+
+    it('[FND-003 CA-4] MASTER_DOMAINS_RETRY_MS es 30000 y se expone como constante', inject(function (MASTER_DOMAINS_RETRY_MS) {
+      expect(MASTER_DOMAINS_RETRY_MS).toBe(30000);
+    }));
+
+    it('[FND-003 CA-4] tras un 500 los digests siguientes no piden; a los 29 999 ms tampoco; a los 30 000 ms sí y pinta la etiqueta real', inject(function ($filter) {
+      var filter = $filter('domainLabel');
+      var scope = $rootScope.$new();
+      var shown;
+      scope.$watch(function () { return filter('pending', 'PackageStatus'); }, function (v) { shown = v; });
+      $httpBackend.expectGET(URL).respond(500, { error: 'INTERNAL_ERROR' });
+      $rootScope.$digest();
+      $httpBackend.flush();
+      expect(shown).toBe('pending');
+      expect($log.warn.logs.length).toBe(1);
+
+      $rootScope.$digest();
+      $rootScope.$digest();
+      expect(filter('pending', 'PackageStatus')).toBe('pending');
+      $rootScope.$digest();
+      $httpBackend.verifyNoOutstandingRequest();
+
+      jasmine.clock().tick(29999);
+      $rootScope.$digest();
+      $httpBackend.verifyNoOutstandingRequest();
+
+      jasmine.clock().tick(1);
+      $httpBackend.expectGET(URL).respond(200, PENDIENTE);
+      $rootScope.$digest();
+      $httpBackend.flush();
+      expect(shown).toBe('Pendiente');
+      expect($log.warn.logs.length).toBe(1);
+    }));
+
+    // H-1 (A) ajustada a D7: el filtro espera 30 s; label() (llamada explícita) sigue reintentando en el acto.
+    [500, 429, 401, 0].forEach(function (status) {
+      it('[FND-003 CA-4] tras un fallo ' + status + ' domainLabel espera 30 s antes de reintentar y label reintenta en la siguiente llamada', inject(function ($filter) {
+        var filter = $filter('domainLabel');
+        $httpBackend.expectGET(URL).respond(status, status ? { error: 'X' } : '');
+        expect(filter('pending', 'PackageStatus')).toBe('pending');
+        $httpBackend.flush();
+        expect($log.warn.logs.length).toBe(1);
+
+        expect(filter('pending', 'PackageStatus')).toBe('pending');   // en espera: fallback, sin petición
+        $rootScope.$digest();
+        expect(filter('pending', 'PackageStatus')).toBe('pending');
+        $rootScope.$digest();
+        $httpBackend.verifyNoOutstandingRequest();
+
+        jasmine.clock().tick(30000);
+        $httpBackend.expectGET(URL).respond(200, PENDIENTE);
+        expect(filter('pending', 'PackageStatus')).toBe('pending');   // pasada la espera: reintenta
+        $httpBackend.flush();
+        expect(filter('pending', 'PackageStatus')).toBe('Pendiente');
+
+        $httpBackend.expectGET('/api/v1/master-domains/audit_actions/values').respond(status, status ? { error: 'X' } : '');
+        var first, second;
+        MasterDomains.label('audit_actions', 'auth.login').then(function (l) { first = l; });
+        $httpBackend.flush();
+        $httpBackend.expectGET('/api/v1/master-domains/audit_actions/values').respond(200, [{ key: 'auth.login', label: 'Inicio de sesión', active: true, sortOrder: 1 }]);
+        MasterDomains.label('audit_actions', 'auth.login').then(function (l) { second = l; });
+        $httpBackend.flush();
+        expect(first).toBe('auth.login');
+        expect(second).toBe('Inicio de sesión');
+      }));
+    });
+
+    ['session:ended', 'tenant:changed'].forEach(function (event) {
+      it('[FND-003 CA-5] ' + event + ' limpia la marca de fallo y la siguiente consulta del filtro pide en el acto', inject(function ($filter) {
+        var filter = $filter('domainLabel');
+        $httpBackend.expectGET(URL).respond(500, { error: 'INTERNAL_ERROR' });
+        filter('pending', 'PackageStatus');
+        $httpBackend.flush();
+        filter('pending', 'PackageStatus');
+        $rootScope.$digest();
+        $httpBackend.verifyNoOutstandingRequest();
+
+        $rootScope.$broadcast(event);
+        $httpBackend.expectGET(URL).respond(200, PENDIENTE);
+        expect(filter('pending', 'PackageStatus')).toBe('pending');   // sin avanzar el reloj
+        $httpBackend.flush();
+        expect(filter('pending', 'PackageStatus')).toBe('Pendiente');
+      }));
+    });
+
+    // H-1 (B) ajustada a D7: session:ended dentro de un digest con el filtro montado y recarga 401.
+    it('[FND-003 CA-5] session:ended en un $apply con el filtro montado: si la recarga falla, los digests no piden hasta 30 s después', inject(function ($filter) {
+      var filter = $filter('domainLabel');
+      var scope = $rootScope.$new();
+      var shown;
+      scope.status = 'pending';
+      scope.$watch(function () { return filter(scope.status, 'PackageStatus'); }, function (v) { shown = v; });
+      $httpBackend.expectGET(URL).respond(200, [{ key: 'pending', label: 'Antes', active: true, sortOrder: 1 }]);
+      $rootScope.$digest();
+      $httpBackend.flush();
+      expect(shown).toBe('Antes');
+
+      $httpBackend.expectGET(URL).respond(401, { error: 'UNAUTHORIZED' });
+      $rootScope.$apply(function () { $rootScope.$broadcast('session:ended'); });
+      $httpBackend.flush(null, false);                   // la recarga sin sesión falla (401); solo el digest de la respuesta
+      expect(shown).toBe('pending');
+      $httpBackend.verifyNoOutstandingRequest();         // sin bucle en el digest del fallo
+      $rootScope.$digest();
+      $rootScope.$digest();
+      jasmine.clock().tick(29999);
+      $rootScope.$digest();
+      $httpBackend.verifyNoOutstandingRequest();         // ni en los digests posteriores durante la espera
+
+      jasmine.clock().tick(1);
+      $httpBackend.expectGET(URL).respond(200, [{ key: 'pending', label: 'Después', active: true, sortOrder: 1 }]);
+      $rootScope.$digest();                              // nuevo inicio de sesión, pasados 30 s
+      $httpBackend.flush();
+      expect(shown).toBe('Después');
+    }));
+  });
+
+  // Ciclo 2 (contendiente H-2): un 200 con cuerpo vacío o que no es arreglo se trata como error.
+  [null, '', {}, { values: [] }, 'texto'].forEach(function (body) {
+    it('[FND-003 CA-4] un 200 con cuerpo ' + JSON.stringify(body) + ' usa el fallback, avisa y no cachea el fallo', function () {
+      var RT = '/api/v1/master-domains/RestrictionType/values';
+      $httpBackend.expectGET(RT).respond(200, body);
+      var values;
+      MasterDomains.values('RestrictionType').then(function (v) { values = v; });
+      $httpBackend.flush();
+      expect(values.map(function (v) { return v.key; })).toEqual(['fixed_routes', 'resource_vs_time', 'time_windows']);
+      expect($log.warn.logs.length).toBe(1);
+      expect($log.warn.logs[0][0]).toContain('RestrictionType');
+
+      $httpBackend.expectGET(RT).respond(200, [{ key: 'time_windows', label: 'Ventanas', active: true, sortOrder: 1 }]);
+      var again;
+      MasterDomains.values('RestrictionType').then(function (v) { again = v; });
+      $httpBackend.flush();
+      expect(again.map(function (v) { return v.label; })).toEqual(['Ventanas']);
+    });
+  });
+
+  // Ciclo 2 (contendiente H-4, validador H2, calidad-seguridad H-3): claves de Object.prototype.
+  it('[FND-003 CA-1] values y label con códigos o claves de Object.prototype piden al backend y no devuelven funciones heredadas', function () {
+    ['toString', 'constructor', '__proto__'].forEach(function (code) {
+      $httpBackend.expectGET('/api/v1/master-domains/' + code + '/values').respond(404, { error: 'NOT_FOUND' });
+    });
+    var got = [];
+    ['toString', 'constructor', '__proto__'].forEach(function (code, index) {
+      var promise = MasterDomains.values(code);
+      expect(typeof promise.then).withContext(code).toBe('function');
+      promise.then(function (v) { got[index] = v; });
+    });
+    $httpBackend.flush();
+    expect(got).toEqual([[], [], []]);
+
+    $httpBackend.expectGET(URL).respond(200, [{ key: 'pending', label: 'Pendiente', active: true, sortOrder: 1 }]);
+    var labels = [];
+    MasterDomains.label('PackageStatus', 'constructor').then(function (l) { labels.push(l); });
+    MasterDomains.label('PackageStatus', 'toString').then(function (l) { labels.push(l); });
+    $httpBackend.flush();
+    expect(labels).toEqual(['constructor', 'toString']);
+  });
+
+  it('[FND-003 CA-3] domainLabel no pinta propiedades heredadas y respeta una etiqueta vacía legítima', inject(function ($filter) {
+    var filter = $filter('domainLabel');
+    $httpBackend.expectGET('/api/v1/master-domains/audit_actions/values').respond(200, [
+      { key: 'k1', label: '', active: true, sortOrder: 1 },
+      { key: 'k2', label: 'Dos', active: true, sortOrder: 2 }
+    ]);
+    filter('k2', 'audit_actions');
+    $httpBackend.flush();
+    expect(filter('toString', 'audit_actions')).toBe('toString');
+    expect(filter('constructor', 'audit_actions')).toBe('constructor');
+    expect(filter('__proto__', 'audit_actions')).toBe('__proto__');
+    expect(filter('k1', 'audit_actions')).toBe('');
+    expect(filter('k2', 'audit_actions')).toBe('Dos');
+    var emptyLabel;
+    MasterDomains.label('audit_actions', 'k1').then(function (l) { emptyLabel = l; });
+    $rootScope.$digest();
+    expect(emptyLabel).toBe('');
+  }));
+
+  // Ciclo 2 (contendiente H-8, parte domainLabel): sin código de dominio no hay petición.
+  it('[FND-003 CA-3] domainLabel sin código de dominio devuelve la clave y no hace ninguna petición', inject(function ($filter) {
+    var filter = $filter('domainLabel');
+    expect(filter('pending')).toBe('pending');
+    expect(filter('pending', '')).toBe('pending');
+    expect(filter('pending', null)).toBe('pending');
+    $rootScope.$digest();
+    $httpBackend.verifyNoOutstandingRequest();
+  }));
 });
