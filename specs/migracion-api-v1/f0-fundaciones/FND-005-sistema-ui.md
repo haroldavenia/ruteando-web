@@ -86,7 +86,7 @@ Como integrante del equipo (diseño, desarrollo, QA), quiero un sistema de inter
 - **CA-2** (RF-2) — Dado cada spec con cambios de interfaz, Cuando `node tools/specs.mjs lint <ID>`, Entonces su campo Maqueta apunta a un ancla existente en `docs/ui/maquetas/index.html`
 - **CA-3** (RF-3) — Dado `<rw-data-table>` con 45 elementos y página 2 de 20, Entonces muestra «21–40 de 45», emite `onPage(2)` al cambiar y la selección persiste entre páginas
 - **CA-4** (RF-4) — Dado `<rw-list-state state='error' retry='reload()'>`, Cuando pulso «Reintentar», Entonces se llama `reload()`; con `state='empty'` muestra el texto de vacío y la acción de crear
-- **CA-5** (RF-5) — Dado `<rw-status-badge domain='PackageStatus' key='unattended'>`, Entonces muestra la etiqueta del catálogo, un icono y el tono de advertencia
+- **CA-5** (RF-5) — Dado `<rw-status-badge domain="PackageStatus" key="'unattended'">` (`key` es una expresión AngularJS; en pantallas, `key="pkg.status"`), Entonces muestra la etiqueta del catálogo, un icono y el tono de advertencia
 - **CA-6** (RF-2) — Dado las maquetas navegables, Cuando corro el E2E, Entonces cada pantalla abre por su ancla sin errores, documenta su estado de error y el menú respeta el rol (la comparación maqueta↔pantalla de paquetes pasa a PAQ-002, D3)
 
 ## 6. Diseño y restricciones técnicas
