@@ -81,3 +81,16 @@ Sin cambios en código, pruebas ni spec. Los artefactos del arnés viven solo en
    - `specs/migracion-api-v1/f0-fundaciones/evidencia/FND-005/2026-12-01-implementador.md`
 2. `chore(FND-005): mover el informe del implementador anterior a histórico` + `Spec: FND-005` (con `git mv`)
    - `specs/migracion-api-v1/f0-fundaciones/evidencia/FND-005/2026-11-20-implementador.md` → `specs/migracion-api-v1/f0-fundaciones/evidencia/FND-005/historico/2026-11-20-implementador.md`
+
+## Adenda 2026-12-01 · verificación externa (Harold Avenia, Windows)
+
+Ejecutado fuera del sandbox sobre `feat/99-sistema-ui` (commit `92ed8942`):
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run test:unit:quiet` / `coverage:unit` | 129 pruebas, 0 fallos, 0 errores (Karma, ChromeHeadless; `reports/junit-unit.xml`) |
+| Cobertura por archivo (`.tmp/cov-files.mjs`) | `rw-confirm.js` 17/17 · `rw-data-table.js` 43/43 · `rw-form-actions.js` 3/3 · `rw-list-state.js` 7/7 · `rw-page-head.js` 3/3 · `rw-status-badge.js` 12/12 (todas 100 %) |
+| `npm run test:e2e -- --grep FND-005` | 2 pruebas `[FND-005 CA-6]`, 0 fallos (Playwright, chromium; `reports/junit-e2e.xml`) |
+| `coverage:diff --base angularjs-main` | N/A: la rama no cambia código (regularización); se usa la cobertura por archivo |
+
+Los puntos «No verificado» de este informe (Karma y Playwright) quedan verificados.
