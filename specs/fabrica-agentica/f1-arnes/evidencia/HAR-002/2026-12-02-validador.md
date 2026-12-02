@@ -58,3 +58,26 @@ git status --short; node tools/specs.mjs trace -> exit 0 (working tree limpio; T
 - **Karma, Playwright/E2E, `test:server`, `npx eslint`, `npm audit`, gitleaks**: no ejecutados dentro del sandbox por restricción de navegador/puertos/red; citados como verificados en el **CI de `15d2f982` (PR #103 en verde: `ci.yml`, `security.yml`, `pr-conventions.yml`)** y en la **verificación externa fuera del sandbox** (`npm run coverage:tools` -> exit 0 con 99,24 % líneas y 100 % en `cov-files.mjs`/`specs.mjs`; `npx -y eslint@10.15.0 ...` -> exit 0; `python3 yaml.safe_load` -> ok).
 - **CA-2 en vivo**: el workflow `.github/workflows/api-probes.yml` pasa la comprobación estática, pero su ejecución real contra el backend queda pendiente hasta que la persona cargue los *secrets* del tenant `sdd-test` en GitHub (decisión D5).
 - **Subconjunto de `npm test` por sandbox**: los 5 fallos en `tests/tools/mock-api.test.mjs` (`EACCES 127.0.0.1:63650`) se deben a que el sandbox bloquea puertos locales (el CI de `15d2f982` y la verificación externa en Linux pasaron los 96 tests).
+
+## Verificación focalizada 3870de69
+
+- Contexto: subagente limpio (ciclo 2 de 3)
+- Commit de corrección verificado: `3870de69` (HEAD `5d707465`, rama `chore/102-arnes-evidencia-sin-omisiones`)
+
+| Hallazgo | Estado (Cerrado/Abierto) | Evidencia / prueba |
+| --- | --- | --- |
+| H-1 (Alta, `tests/tools/arnes.test.mjs:120`) | Cerrado | `tests/tools/arnes.test.mjs:7,122-127` sustituye la ruta cruda por `pathToFileURL(path.join(root, 'eslint.config.mjs')).href`. En sandbox Windows: `node --test tools/test/specs.test.mjs tests/tools/arnes.test.mjs` -> `✔ [HAR-002 CA-19] Intl es global en la configuración ES5 del navegador, sin comentarios por archivo`. Verificado también por la persona en Windows (`npm test` -> `103/103`) y en CI de `3870de69` (PR `#103` verde). |
+| H-2 (Alta, `tools/test/specs.test.mjs:512`) | Cerrado | `tools/test/specs.test.mjs:6,513` sustituye `new URL(import.meta.url).pathname` por `fileURLToPath(import.meta.url)` al leer `.github/workflows/pr-conventions.yml`. En sandbox Windows: `node --test tools/test/specs.test.mjs tests/tools/arnes.test.mjs` -> `✔ [HAR-002 CA-14] fill y pr: Issue y rama en la spec; título con el formato de pr-conventions` y `✔ [HAR-002 CA-14] pr: solo «- Regularización:» en una lista marca el título; el comando impreso no expande $ ni comillas` (`tools/test/specs.test.mjs:592-603`). Verificado también por la persona en Windows (`npm test` -> `103/103`) y en CI de `3870de69` (PR `#103` verde). |
+
+### Comandos ejecutados (literal)
+```
+node --test tools/test/specs.test.mjs tests/tools/arnes.test.mjs -> exit 0 (45 tests, 45 pass, 0 fail, 0 skipped)
+node tools/specs.mjs lint HAR-002 -> exit 0 (== Resultado: PASS)
+```
+
+### Verificación externa y CI citados sobre `3870de69`
+- Persona en Windows: `npm test` -> `103/103 (0 fallos)`; `node tools/specs.mjs lint HAR-002` -> `PASS`.
+- Linux (VM): `node --test tools/test tests/tools` -> `103/103`; `npm run coverage:tools` -> `99,21 %` (`specs.mjs` `99,86 %`, `cov-files.mjs` `100 %`); ESLint `0`.
+- CI del PR `#103`: verde.
+
+Veredicto focalizado: APROBADO

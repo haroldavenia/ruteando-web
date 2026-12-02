@@ -94,3 +94,28 @@ node --input-type=module -e "import { findSpecFile } from './tools/specs.mjs'; c
 - **Karma (`coverage:unit`, `test:integration`), `test:server`/`coverage:server`, Playwright E2E, ESLint vía `npx`, `npm audit` y `gitleaks` en sandbox**: No ejecutados dentro del sandbox por falta de navegador, puertos (`EACCES`), red o binario `gitleaks`; cubiertos citando el **CI en verde del commit `15d2f982` (PR #103)** y la **verificación externa en Linux** (`npm run coverage:tools` al 99.24 %, `node --test` 96/96, `eslint` 0 problemas).
 - **CA-2 (sondas API reales en GitHub Actions)**: No ejecutado en vivo porque requiere que la persona cargue los *secrets* del tenant `sdd-test` en GitHub (aceptado en HAR-002 §11 D5).
 - **Lectura del informe del implementador y `.env`**: Omitidos deliberadamente para mantener contexto limpio y seguridad operativa.
+
+## Verificación focalizada 3870de69
+
+| Hallazgo | Estado (Cerrado/Abierto) | Evidencia / prueba |
+| --- | --- | --- |
+| H-1 | Cerrado | `tools/test/specs.test.mjs:513` reemplaza `new URL(import.meta.url).pathname` por `fileURLToPath(import.meta.url)`. En sandbox Windows: `npm run coverage:tools` → `exit 0` (`57/57`, `0` fallos; `specs.mjs` `99.86 %`, `cov-files.mjs` `100.00 %`, global `99.21 %`); `node tools/diff-coverage.mjs --lcov coverage/tools/lcov.info --base angularjs-main ...` → `exit 0` (**99.58 % = 238/239 líneas**, umbral `90 %` → `PASA`, sin cubrir `tools/specs.mjs:200`); `node tools/cov-files.mjs --lcov coverage/tools/lcov.info tools/specs.mjs tools/cov-files.mjs` → `exit 0` (`702/703` y `73/73`). |
+| H-2 | Cerrado | `tests/tools/arnes.test.mjs:123` usa `pathToFileURL(path.join(root, 'eslint.config.mjs')).href`. En sandbox Windows: `node --test tests/tools/arnes.test.mjs` → `exit 0` (`15/15`, incluido `[HAR-002 CA-19]`), consistente con `npm test` (`103/103`, `0` fallos) verificado por la persona en Windows. |
+| H-3 | Cerrado | `tools/specs.mjs:171` ancla el patrón a inicio de línea (`/^[ \t>*-]*\**Veredicto focalizado\**\s*:\s*\**\s*(APROBADO|RECHAZADO)\b/gm`) y `tools/test/specs.test.mjs:548-552` añade pruebas `[HAR-002 CA-11]`. Reproducción de `H-3` (prosa `Nota: ...` tras `FAIL`) → `{"value":"FAIL"}`; entrada nueva 1 (fila de tabla con CRLF) → `{"value":"FAIL"}`; entrada nueva 2 (negrita con CRLF) → `{"value":"PASS","focal":"APROBADO"}`. |
+
+- **Verificación externa y CI sobre `3870de69` (citados, no repetidos)**:
+  - Persona en Windows: `npm test` → `103/103 (0 fallos)`; `node tools/specs.mjs lint HAR-002` → `PASS`.
+  - Linux (VM): `node --test tools/test tests/tools` → `103/103`; `npm run coverage:tools` → `99,21 %` (`specs.mjs` `99,86 %`, `cov-files.mjs` `100 %`); ESLint `0`.
+  - CI del PR `#103`: verde (`ci.yml`, `security.yml`, `pr-conventions.yml`).
+
+### Comandos ejecutados (literal)
+```
+npm run coverage:tools -> exit 0 (57/57, 0 fallos; global 99.21 % líneas, 93.63 % ramas, 93.86 % funcs; tools/specs.mjs 99.86 %, tools/cov-files.mjs 100.00 %)
+node --test tests/tools/arnes.test.mjs -> exit 0 (15/15, 0 fallos)
+node tools/diff-coverage.mjs --lcov coverage/tools/lcov.info --base angularjs-main --threshold 90 --include "^((master/js|server|tools)/.*|master/[^/]+)\.(c|m)?js$" --exclude "(^|/)(node_modules|bower_components|tests?|coverage)/|\.(test|spec)\.(c|m)?js$|^server/legacy-satellizer\.js$|^master/gulpfile\.js$" -> exit 0 (99.58% = 238/239 líneas; sin cubrir tools/specs.mjs:200)
+node tools/cov-files.mjs --lcov coverage/tools/lcov.info tools/specs.mjs tools/cov-files.mjs -> exit 0 (tools/specs.mjs 702/703 99.8 % OK; tools/cov-files.mjs 73/73 100.0 % OK)
+node --input-type=module -e "import { verdict } from './tools/specs.mjs'; console.log('reproH3:', JSON.stringify(verdict('## Veredicto\nFAIL\n\nNota: Veredicto focalizado: APROBADO en texto\n'))); console.log('nuevo1_tabla_crlf:', JSON.stringify(verdict('## Veredicto\r\nFAIL\r\n\r\n| Campo | Veredicto focalizado: APROBADO |\r\n'))); console.log('nuevo2_bold_crlf:', JSON.stringify(verdict('## Veredicto\r\nFAIL\r\n\r\n**Veredicto focalizado: APROBADO**\r\n')));" -> exit 0 (reproH3: {"value":"FAIL"}; nuevo1_tabla_crlf: {"value":"FAIL"}; nuevo2_bold_crlf: {"value":"PASS","focal":"APROBADO"})
+git status --short -> exit 0 (vacío)
+```
+
+Veredicto focalizado: APROBADO

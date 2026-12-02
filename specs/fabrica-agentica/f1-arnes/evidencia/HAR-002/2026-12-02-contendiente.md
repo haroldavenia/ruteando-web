@@ -69,3 +69,36 @@ git status --short -> exit 0 (árbol limpio)
 - **Controles de navegador, puertos, red y seguridad (citados sin repetir ni pedir `BypassSandbox`):** Karma (`test:unit`, `test:integration`, `coverage:unit`), `test:server`/`coverage:server`, Playwright (`e2e`), ESLint (`lint`) y `security` (`gitleaks`, `npm-audit`) no se ejecutan en el sandbox de Antigravity; se cita el **CI en verde de `15d2f982` (PR #103: `ci.yml`, `security.yml`, `pr-conventions.yml`)** y la **verificación externa en sesión de Claude/VM** (96 pass en `node --test`, `coverage:tools` 99,24 %, ESLint `exit 0`), señalando que H-1 y H-2 solo rompen en Windows y no en Linux/CI.
 - **CA-2 (`api-probes.yml` con *secrets* reales):** No verificado contra el backend real; pendiente de carga de *secrets* del tenant `sdd-test` en GitHub por una persona (decisión D5 de la spec §11).
 - Se mantuvo contexto limpio sin leer `2026-12-02-implementador.md` ni `.env`.
+
+## Verificación focalizada 3870de69
+
+- Contexto: subagente limpio (ciclo 2 de 3, presupuesto RF-9). No se leyeron `2026-12-02-implementador.md` ni `.env`.
+- Verificación externa y CI citados sobre `3870de69`: Windows `npm test` → `103/103 (0 fallos)` y `node tools/specs.mjs lint HAR-002` → `PASS`; Linux (VM) `node --test tools/test tests/tools` → `103/103`, `npm run coverage:tools` → `99,21 %` (`specs.mjs` `99,86 %`, `cov-files.mjs` `100 %`), ESLint `0`; CI del PR `#103` verde.
+
+### Estado de los hallazgos Media o superior (`H-1` a `H-8`)
+| Hallazgo | Estado (Cerrado/Abierto) | Evidencia / prueba |
+| --- | --- | --- |
+| H-1 | Cerrado | `tools/test/specs.test.mjs:513` usa `fileURLToPath(import.meta.url)`. En Windows `node --test tools/test/specs.test.mjs ...` pasa `[HAR-002 CA-14]` (`48/48 pass`); citado `npm test` (`103/103`). |
+| H-2 | Cerrado | `tests/tools/arnes.test.mjs:123` usa `pathToFileURL(...).href`. En Windows `node --test ... tests/tools/arnes.test.mjs ...` pasa `[HAR-002 CA-19]` (`48/48 pass`); citado `npm test` (`103/103`). |
+| H-3 | Cerrado | `tools/specs.mjs:178-229, 267` añade `stripComments`, `codeOnly`, `dropSkippedSuites`, `SKIPPED` y `STR` multilínea. Reproducción original en `$env:TEMP` → `h3_a: 0, h3_b: 0, h3_c: 0, h3_d: 1, h3_e: 1`; `[HAR-002 CA-8]` pasa; entrada nueva 2 → `0`. |
+| H-4 | Cerrado | `tools/specs.mjs:231, 244-260` normaliza tildes en `norm()`, rechaza `<…>` en cabecera y compara modelos por contención (`split(/[—(]/)`). Reproducción original en `$env:TEMP` → `dod.passed: false` con los 4 `[FAIL]` esperados; `[HAR-002 CA-3]` y `[HAR-002 CA-7]` pasan. |
+| H-5 | Cerrado | `tools/specs.mjs:545, 657` exige `^- Regularización:` al inicio de viñeta y cita `--title` con comillas simples duplicando `'` (`''`). Reproducción original en `$env:TEMP` → `feat(mae-001): alta de "vehículo" ($dev) (#42)` y `--title 'feat(mae-001): alta de "vehículo" ($dev) (#42)'`; `[HAR-002 CA-14]` pasa. |
+| H-6 | Cerrado | `tools/specs.mjs:171, 237-238` ancla «Veredicto focalizado» al inicio de línea (`^[ \t>*-]*\**Veredicto focalizado\**...`) y ordena sufijos numéricos del mismo día (`AAAA-MM-DD-N-<rol>.md`). Reproducción original en `$env:TEMP` → `{ value: 'FAIL' }`, `{ value: 'PASS', focal: 'APROBADO' }` y `dod` selecciona `2026-12-02-2-validador.md` (`FAIL`); `[HAR-002 CA-11]` pasa. |
+| H-7 | Cerrado | `tests/api/_client.mjs:19, 42` aplica `.trim()` a `BACKEND_URL` y a las variables en `missing()`. Reproducción original con `SDD_NO_ENV_FILE=1` → `BACKEND_URL="   "` omite con `API_REQUIRED=0` (`exit 0`, sin `'Invalid URL'`) y falla con motivo esperado con `API_REQUIRED=1` (`exit 1`); `SDD_TEST_EMAIL="   "` devuelve `"faltan variables SDD_TEST_EMAIL (.env): sonda no ejecutada"`. Entrada nueva 1 → mismo comportamiento. |
+| H-8 | Cerrado | `tools/specs.mjs:307-310, 562, 614, 635, 660-661` añade `resolveSpec` e incluye `tools/test` en `context()`. `node tools/specs.mjs lint HAR-002` → `exit 0` (`== Resultado: PASS`); `node tools/specs.mjs dod HAR-002` → `exit 1` (resuelve `HAR-002`, los 21 `[HAR-002 CA-1..CA-21]` dan `[PASS]` y solo fallan los veredictos `FAIL` del ciclo 1). |
+
+### Entradas nuevas probadas sobre las correcciones (máximo 2)
+1. **Sobre H-7 (`tests/api/_client.mjs`)**: `tests/api/api-core.api.test.mjs` con `SDD_NO_ENV_FILE=1`, `BACKEND_URL=" \t\n "` y `API_REQUIRED=1` → `exit 1`, `hasInvalidUrl: false`, `hasMissingReason: true` (`API_REQUIRED=1: BACKEND_URL no está definido (.env): sonda no ejecutada`). Sin red ni sockets.
+2. **Sobre H-3 (`tools/specs.mjs:taggedTests`)**: `taggedTests("describe('s', { skip: true }, () => it('[X-001 CA-1] a', () => {}));", '[X-001 CA-1]')` (cuerpo flecha sin llaves) → `0`.
+
+### Comandos ejecutados (literal)
+```
+git show 3870de69 -- . ':(exclude)specs/fabrica-agentica/f1-arnes/evidencia/HAR-002/2026-12-02-implementador.md' -> exit 0
+node --test tools/test/specs.test.mjs tests/tools/arnes.test.mjs tools/test/cov-files.test.mjs -> exit 0 (48 tests: 48 pass, 0 fail)
+node tools/specs.mjs lint HAR-002 -> exit 0 (== Resultado: PASS)
+node tools/specs.mjs dod HAR-002 -> exit 1 (resuelve HAR-002; 21/21 CA en [PASS]; solo fallan los 3 veredictos FAIL del ciclo 1)
+<script temporal en $env:TEMP\har02-focal-check.mjs (borrado al finalizar)> -> exit 0 (re-verificación H-3..H-7 + 2 entradas nuevas)
+git status --short -> exit 0 (árbol limpio)
+```
+
+Veredicto focalizado: APROBADO
