@@ -8,7 +8,7 @@ Un subagente solo puede fijar `model: inherit | flash | pro` (antigravity.google
 | --- | --- | --- | --- |
 | Orquestador | `inherit` | **Claude Opus 5.5 (thinking)**; alternativa Gemini 4 Argon | Contexto amplio y razonamiento para descomponer y coordinar |
 | Implementador | `inherit` | **Claude Opus, esfuerzo High** (vía el selector de la sesión) | Generación de código AngularJS 1.3/Node; misma ventana de reglas |
-| Validador | `inherit` | **Claude Opus, esfuerzo High** (vía el selector de la sesión), contexto limpio | Contrastar requisitos vs. cambios |
+| Validador | `flash` | Nivel rápido (Gemini Flash), contexto limpio | Su trabajo es mecánico: contrastar CA, pruebas etiquetadas y evidencia (HAR-002 D3) |
 | Contendiente | `pro` | **Gemini 4 Neon** (decisión 2026-11-25; ver abajo) | **Familia distinta** a la sesión si esta es Claude |
 | Calidad y seguridad | `pro` | **Gemini 4 Neon** (decisión 2026-11-25; ver abajo) | Revisión crítica apoyada en herramientas |
 
@@ -20,6 +20,9 @@ Modelos a no usar: Claude Sonnet/Opus 4.6 y GPT-OSS-120b figuran como retirados 
 Implementador y validador con **Claude Opus, esfuerzo High**; contendiente y calidad-seguridad con **Gemini 4 Neon**; orquestador sin cambios. Como un subagente solo admite `inherit | flash | pro`, el modelo Claude se fija en el **selector de la sesión** que lanza los subagentes (el orquestador también lo usa) o en el selector de la conversación propia cuando el rol se ejecuta en una conversación aparte.
 
 Gemini 4 Neon tampoco se puede escribir en `model:`. Se mantiene `pro` (garantiza familia Gemini cuando el orquestador lanza el subagente) y se comprueba en el panel qué modelo muestra `pro`. Si no es Neon, contendiente y calidad-seguridad se ejecutan en conversaciones aparte con **Gemini 4 Neon** en el selector, y cada informe lo declara en «Agente / modelo efectivo».
+
+## Decisión 2026-12-02 (Harold Avenia, HAR-002 D3)
+El validador pasa a `flash`: comprueba que cada CA tiene prueba ejecutable y evidencia, sin razonamiento adversarial. Contendiente y calidad-seguridad siguen en `pro`. Si un validador en `flash` deja pasar algo que el contendiente detecta, se anota en `lecciones.md` y se revisa esta decisión.
 
 ## Modelo por tarea (ADR-0007)
 - Implementar y revisar: según la tabla de arriba (Claude Opus en la sesión; `pro` para contendiente y calidad-seguridad).

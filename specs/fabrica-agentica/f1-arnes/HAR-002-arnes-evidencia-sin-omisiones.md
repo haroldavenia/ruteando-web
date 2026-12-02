@@ -21,8 +21,8 @@
 Como responsable de ingeniería, quiero que toda omisión de una verificación sea explícita y planificada, y que cada revisión gaste solo lo necesario, para que un «PASS» signifique siempre que la prueba se ejecutó sin pagar dos veces por la misma verificación.
 
 ## 3. Alcance
-**Incluye**: `.github/workflows/**`, `eslint.config.mjs`, `AGENTS.md`, `.agents/agents/validador.md`, `.agents/rules/github-flow.md`, `.agents/skills/{validar-spec,revision-contendiente,revision-calidad-seguridad,entregar-historia,implementar-spec,abrir-pr,iniciar-historia}/**`, `specs/_templates/informe-rol.md`, `tools/specs.mjs`, `tools/cov-files.mjs`, `tools/test/**`, `tests/e2e/ensure-build.mjs`, `tests/tools/**`, `docs/agent-workflow/**`, `package.json` (solo `scripts`).
-**Excluye**: código de la app (`master/js`, `master/jade`, `server/`).
+**Incluye**: `.github/workflows/**`, `eslint.config.mjs`, `AGENTS.md`, `.agents/agents/validador.md`, `.agents/agents/orquestador.md`, `tests/api/_client.mjs`, `master/js/modules/services/units.js` (solo retirar `/* global Intl */`; D6), `.agents/rules/github-flow.md`, `.agents/skills/{validar-spec,revision-contendiente,revision-calidad-seguridad,entregar-historia,implementar-spec,abrir-pr,iniciar-historia}/**`, `specs/_templates/informe-rol.md`, `tools/specs.mjs`, `tools/cov-files.mjs`, `tools/test/**`, `tests/e2e/ensure-build.mjs`, `tests/tools/**`, `docs/agent-workflow/**`, `package.json` (solo `scripts`).
+**Excluye**: código de la app (`master/js`, `master/jade`, `server/`), salvo la línea de `units.js` de D6.
 
 **Archivos autorizados**
 - Los de «Incluye».
@@ -133,3 +133,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-02 | **[D3]** Validador en el nivel `flash` (RF-12) | Su trabajo es mecánico; contendiente y calidad-seguridad siguen en `pro` | Harold Avenia (2026-12-02) |
 | 2026-12-02 | **[D4]** `npm audit` (nota de FND-002) sin `--omit=dev`, pero sigue informativo hasta PLT-002 (FND-003 D9): el bloqueo lo decide PLT-002 | Hacerlo bloqueante hoy rompería el CI por dependencias legacy de desarrollo | Harold Avenia (2026-12-02) |
 | 2026-12-02 | **[D5]** RF-1 (job de sondas) queda creado y probado con `API_REQUIRED=1`; CA-2 se verifica cuando la persona cargue los *secrets* del tenant `sdd-test` en GitHub | Las credenciales solo las puede cargar la persona | Harold Avenia (2026-12-02) |
+| 2026-12-02 | **[D6]** Alcance: `units.js` pierde el comentario `/* global Intl */` (con `Intl` global en ESLint, el comentario da `no-redeclare`); `orquestador.md` y `tests/api/_client.mjs` entran en la §3 (regla de git en dos partes y `API_REQUIRED`) | Consecuencia directa de RF-1, RF-13 y RF-18 | Harold Avenia (2026-12-02) |
