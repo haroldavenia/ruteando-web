@@ -477,13 +477,18 @@ describe('rw-confirm con $modal y $translate (FND-005)', function () {
     expect(table.text() + head.text()).not.toContain('49');
   }));
 
-  it('[FND-005 CA-4] con un diálogo abierto, otra llamada a ask() devuelve el mismo en vez de apilar otro', inject(function (RwConfirm, $rootScope) {
+  it('[FND-005 CA-4] con un diálogo abierto, otra llamada a ask() se rechaza (busy): no apila ni hereda la confirmación', inject(function (RwConfirm, $rootScope) {
     opens = 0;
-    var first = RwConfirm.ask({ message: 'ui.confirm.message' });
-    var second = RwConfirm.ask({ message: 'ui.confirm.message' });
-    expect(second).toBe(first);
+    var a = jasmine.createSpy('a');
+    var b = jasmine.createSpy('b');
+    var busy;
+    RwConfirm.ask({ message: 'Borrar A' }).then(a);
+    RwConfirm.ask({ message: 'Borrar B' }).then(b, function (reason) { busy = reason; });
     expect(opens).toBe(1);
     $rootScope.$digest();
+    expect(a).toHaveBeenCalled();
+    expect(b).not.toHaveBeenCalled();
+    expect(busy).toBe('busy');
     RwConfirm.ask({ message: 'ui.confirm.message' });
     expect(opens).toBe(2);
   }));

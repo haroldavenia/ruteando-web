@@ -151,4 +151,8 @@ Resultados (Chromium headless, Linux): Karma unit 144/144, integración 19/19; c
 
 Verificación externa (Harold Avenia, Windows, sobre `a4ff0ed0`): Karma unit e integración en verde, cobertura 100 % en las 7 `rw-*`, E2E `[FND-005 CA-6]` 2 de 2.
 
-Pendiente: verificación focalizada del contendiente (ciclo 3 de 3).
+Ciclo 3: contendiente APROBADO sobre `a4ff0ed0` (ver `2026-12-01-contendiente.md`).
+
+## Adenda 4 2026-12-01 · observación del ciclo 3 (D9)
+
+Autor: Claude (Cowork). `RwConfirm.ask()` con un diálogo abierto devuelve `$q.reject('busy')` en vez de la promesa del diálogo en curso, para que otra acción nunca herede su confirmación. Prueba `[FND-005 CA-4] con un diálogo abierto, otra llamada a ask() se rechaza (busy)…` (falla con `a4ff0ed0`: la acción B se ejecutaba al confirmar A). Karma 144/144, cobertura `rw-confirm.js` 66/66, ESLint 0; comprobación con ui-bootstrap 0.12.1 real en verde.

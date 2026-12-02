@@ -2,13 +2,13 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Lista |
+| Estado | En revisión |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | F0-05 · `UI-SYSTEM` |
 | Depende de | FND-001, FND-003 |
 | Issue | #99 |
 | Rama | `feat/99-sistema-ui` |
-| Pull Request | #<n> (pendiente) |
+| Pull Request | #101 |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
 | Endpoints `/api/v1` | — |
 | Maqueta | `docs/ui/maquetas/index.html#fnd-005` |
@@ -140,12 +140,12 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 | CA | Prueba(s) | Commit(s) | Evidencia |
 | --- | --- | --- | --- |
-| CA-1 | `tests/tools/i18n.test.mjs`, `tests/tools/sistema-ui.test.mjs` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
-| CA-2 | `tests/tools/sistema-ui.test.mjs` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
-| CA-3 | `tests/unit/sistema-ui/rw_components.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
-| CA-4 | `tests/unit/sistema-ui/rw_components.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
-| CA-5 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/sistema-ui/rw_components.spec.js` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
-| CA-6 | `tests/e2e/sistema-ui.e2e.mjs` | `e72f50a7` (antes del flujo; se completa al cerrar) | `evidencia/FND-005/2026-11-20-implementador.md` |
+| CA-1 | `tests/tools/i18n.test.mjs`, `tests/tools/sistema-ui.test.mjs` | `e72f50a7`, `c59067cc` | `evidencia/FND-005/2026-12-01-implementador.md` (adendas 1–4), `2026-12-01-validador.md`, `2026-12-01-contendiente.md` (veredicto final; ciclos en `historico/`), `2026-12-01-calidad-seguridad.md`; CI PR #101 verde |
+| CA-2 | `tests/tools/sistema-ui.test.mjs` | `e72f50a7`, `c59067cc` | `evidencia/FND-005/2026-12-01-implementador.md` (adendas 1–4), `2026-12-01-validador.md`, `2026-12-01-contendiente.md` (veredicto final; ciclos en `historico/`), `2026-12-01-calidad-seguridad.md`; CI PR #101 verde |
+| CA-3 | `tests/unit/sistema-ui/rw_components.spec.js` | `e72f50a7`, `c59067cc`, `a4ff0ed0` | `evidencia/FND-005/2026-12-01-implementador.md` (adendas 1–4), `2026-12-01-validador.md`, `2026-12-01-contendiente.md` (veredicto final; ciclos en `historico/`), `2026-12-01-calidad-seguridad.md`; CI PR #101 verde |
+| CA-4 | `tests/unit/sistema-ui/rw_components.spec.js` | `e72f50a7`, `c59067cc`, `a4ff0ed0`, D9 | `evidencia/FND-005/2026-12-01-implementador.md` (adendas 1–4), `2026-12-01-validador.md`, `2026-12-01-contendiente.md` (veredicto final; ciclos en `historico/`), `2026-12-01-calidad-seguridad.md`; CI PR #101 verde |
+| CA-5 | `tests/integration/master-domains-svc/master_domains.contract.spec.js`, `tests/unit/sistema-ui/rw_components.spec.js` | `e72f50a7`, `c59067cc`, `a4ff0ed0` | `evidencia/FND-005/2026-12-01-implementador.md` (adendas 1–4), `2026-12-01-validador.md`, `2026-12-01-contendiente.md` (veredicto final; ciclos en `historico/`), `2026-12-01-calidad-seguridad.md`; CI PR #101 verde |
+| CA-6 | `tests/e2e/sistema-ui.e2e.mjs` | `e72f50a7` | `evidencia/FND-005/2026-12-01-implementador.md` (adendas 1–4), `2026-12-01-validador.md`, `2026-12-01-contendiente.md` (veredicto final; ciclos en `historico/`), `2026-12-01-calidad-seguridad.md`; CI PR #101 verde |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -164,3 +164,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-01 | **[D6]** Correcciones del ciclo 1 de revisión (contendiente FAIL; validador y calidad-seguridad con observaciones): `rw-data-table` robusto (filas sin id/nulas, page/size/total normalizados, orden sin distinguir mayúsculas, cabecera desactivada sin filas); `rw-confirm` (un diálogo por botón, no ejecuta tras `$destroy`, `rw-dialog` + `rw-focus-trap` + foco devuelto); `rw-status-badge` (`hasOwnProperty`, respuesta vieja descartada, `$watchGroup`, sin clave → «Sin estado», etiquetas `ui.status.*`, iconos FA 4.3); `rwText` contra CSTI en todos los componentes; contraste ≥ 4,5:1 (LESS y maqueta); `rw-list-state` (error objeto → genérico, «Reintentar» una vez); `rw-form-actions` sin formulario → deshabilitado; prueba de contrato con `JourneyStatus` y sin estados inventados (`returned`, `planned` retirados de tonos y maquetas); §3 incluye `tests/tools/i18n.test.mjs`. Queda para cada pantalla de formulario el aviso al salir con cambios sin guardar (patrón obligatorio en `sistema-ui.md`, clave `ui.form.leave`). | Hallazgos de las revisiones del 2026-12-01 | Harold Avenia (2026-12-01) |
 | 2026-12-01 | **[D7]** Idiomas de la plataforma: español (`es`), inglés (`en`) y portugués de Brasil (`pt_BR`). FND-005 crea `master/i18n/pt_BR.json` con `ui.*` y `errors.*`; `es_AR` se mantiene para las claves existentes. Retirar `es_AR`, traducir el resto del diccionario a `pt_BR`, añadirlo al selector de idioma y a `Units` (`pt-BR`) queda para una historia de idiomas aparte. | Indicación de Harold Avenia (2026-12-01) | Harold Avenia (2026-12-01) |
 | 2026-12-01 | **[D8]** Correcciones del ciclo 2 (verificación focalizada del contendiente, RECHAZADO): `rw-confirm` con atributo `autofocus` en «Cancelar» (ui-bootstrap 0.12.1 enfocaba la ventana después) y `rw-focus-trap` escuchando en la ventana `.modal`; `RwConfirm.ask` devuelve el diálogo abierto en vez de apilar otro; `rw-data-table` compara ids como texto (`1` y `'1'`); `rw-status-badge` se actualiza con `$translateChangeSuccess`. Se mantiene fuera de alcance (D6): rol `driver` en la maqueta (app móvil excluida) y estados por pantalla en las maquetas. | Verificación focalizada del 2026-12-01 | Harold Avenia (2026-12-01) |
+| 2026-12-01 | **[D9]** Observación Baja del contendiente (ciclo 3): una segunda llamada a `RwConfirm.ask()` con otro diálogo abierto heredaba su confirmación (D8 devolvía la misma promesa). Ahora se rechaza con `'busy'`: nunca ejecuta una acción no confirmada. Cambio que solo restringe; probado en Karma y con ui-bootstrap 0.12.1 real; sin nuevo ciclo de revisión (máximo de 3 alcanzado). | Observación del contendiente, ciclo 3 | Harold Avenia (2026-12-01) |

@@ -5,7 +5,7 @@
  * traduce y cualquier otro texto se muestra tal cual (nunca se evalúa).
  * Atributo: <button rw-confirm="places.confirmDelete" rw-confirm-action="vm.remove(p)" rw-confirm-danger="true">
  * - Un solo diálogo a la vez: el doble clic no abre dos ni ejecuta dos veces, y otra llamada a ask() mientras
- *   hay uno abierto devuelve el mismo.
+ *   hay uno abierto se rechaza con 'busy' (nunca hereda la confirmación de otro diálogo, D9).
  * - No ejecuta la acción si la pantalla (scope) se destruyó mientras el diálogo estaba abierto.
  * - Accesible (rw-dialog): role="dialog", aria-modal, título y mensaje anunciados, foco inicial en «Cancelar» (la opción
  *   segura), Tab atrapado dentro del diálogo y foco devuelto al botón que lo abrió.
@@ -20,7 +20,7 @@
     var current = null;
 
     function ask(options) {
-      if (current) { return current; }
+      if (current) { return $q.reject('busy'); }
       options = options || {};
       var id = 'rw-confirm-' + (++seq);
       var view = {
@@ -44,11 +44,11 @@
             '</div></div>',
           controller: ['$scope', function ($scope) { $scope.view = view; }]
         }).result;
-        current = result['finally'](function () {
+        current = result;
+        return result['finally'](function () {
           current = null;
           if (opener && typeof opener.focus === 'function') { opener.focus(); }
         });
-        return current;
       }
       return $window.confirm(view.message) ? $q.when(true) : $q.reject('cancel');
     }
