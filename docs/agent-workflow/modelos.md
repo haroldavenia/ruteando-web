@@ -24,6 +24,9 @@ Gemini 4 Neon tampoco se puede escribir en `model:`. Se mantiene `pro` (garantiz
 ## Decisión 2026-12-02 (Harold Avenia, HAR-002 D3)
 El validador pasa a `flash`: comprueba que cada CA tiene prueba ejecutable y evidencia, sin razonamiento adversarial. Contendiente y calidad-seguridad siguen en `pro`. Si un validador en `flash` deja pasar algo que el contendiente detecta, se anota en `lecciones.md` y se revisa esta decisión.
 
+## Decisión 2026-12-02 (Harold Avenia, HAR-002 D7): revisiones con Gemini 4 Carbon
+Las conversaciones de revisión (orquestador que lanza validador, contendiente y calidad-seguridad) usan **Gemini 4 Carbon** en el selector: los modelos Gemini usan la cuota del plan y no descuentan créditos de IA (FND-005: 0 créditos frente a 1452 de FND-004 con la sesión en Claude). Como implementador y revisores pueden quedar en la misma familia, el contendiente lo declara en su informe con «Limitación aceptada: misma familia Gemini por costo (D7)». Para historias críticas (sesión, permisos, pagos, datos personales) se puede lanzar el contendiente en una conversación aparte con un modelo Claude.
+
 ## Modelo por tarea (ADR-0007)
 - Implementar y revisar: según la tabla de arriba (Claude Opus en la sesión; `pro` para contendiente y calidad-seguridad).
 - Tareas mecánicas en una conversación aparte (cambiar estados, generar Issues, `lint`, preparar commits): puedes elegir en el selector un modelo rápido (nivel `flash`); no hace falta un modelo de razonamiento.

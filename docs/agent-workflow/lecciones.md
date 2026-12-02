@@ -19,6 +19,8 @@ Se anotan los créditos que muestra Antigravity en «Actividad por hora», por f
 | --- | --- | --- | --- | --- | --- | --- |
 | FND-003 | Nueva | — | — | — | 2500 | Antes de HAR-003; sin desglose |
 | FND-004 | Regularización | 614 | 838 (revisiones + focalizada) | (incluida) | 1452 | Con HAR-003; correcciones de cierre en la sesión de Claude (sin créditos) |
-| FND-005 | Regularización | pendiente | pendiente | pendiente (3 ciclos) | pendiente | La persona anota los créditos por hora; correcciones de los ciclos 1–3 en la sesión de Claude |
+| FND-005 | Regularización | 0 | 0 | 0 (3 ciclos) | 0 | Sesiones con Gemini 4 Carbon en el selector: no consumen créditos de IA (solo los modelos de terceros, como Claude). Correcciones de los ciclos 1–3 en la sesión de Claude |
 
 Lección (FND-004, FND-005): las revisiones cuestan más que la implementación cuando los revisores repiten verificaciones que su sandbox no completa y el contendiente no tiene criterio de parada. Acción: HAR-002 RF-9, RF-11, RF-12.
+
+Lección (FND-005, 2026-12-02): la actividad por hora de Antigravity no registra consumo en las horas de FND-005, que corrió con Gemini 4 Carbon; FND-004, con la sesión en Claude, costó 1452. El modelo del selector pesa más que cualquier ajuste de skills. El contendiente en Gemini sí encontró fallos reales (FND-005: dos rechazos con hallazgos de seguridad y accesibilidad). Acción: revisiones con Gemini 4 Carbon (decisión D7 de HAR-002, `modelos.md`).
