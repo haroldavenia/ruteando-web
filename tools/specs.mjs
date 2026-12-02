@@ -269,6 +269,9 @@ export function dod(s, ctx) {
   const traz = s.sec['10. Trazabilidad (se completa al cerrar)'] || '';
   const vacias = traz.split('\n').filter((l) => /^\| CA-\d+ \|\s*\|/.test(l)).length;
   r.check(vacias === 0, `sección 10 completa (${vacias} filas sin prueba)`);
+  // Cada CA necesita su fila en la trazabilidad (una tabla vacía no cuenta como completa).
+  const sinFila = s.ca.filter((c) => !new RegExp(`^\\| CA-${c.n} \\|`, 'm').test(traz)).map((c) => `CA-${c.n}`);
+  r.check(sinFila.length === 0, `sección 10 con una fila por CA${sinFila.length ? ` (faltan ${sinFila.join(', ')})` : ''}`);
   const hits = legacyHits(ctx.root).filter((h) => h.owner === s.id);
   r.check(hits.length === 0, `legacy-scan de ${s.id}: ${hits.length} coincidencias`);
   return r;

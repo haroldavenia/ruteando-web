@@ -76,4 +76,6 @@ Resultados (VM de la carpeta, Linux): `node --test tools/test tests/tools` 103/1
 
 Verificación externa (Harold Avenia, Windows, sobre `3870de69`): `npm test` 103/103 (0 fallos); `node tools/specs.mjs lint HAR-002` PASS.
 
-Pendiente: verificación focalizada de los tres revisores.
+Verificación focalizada sobre `3870de69` (Gemini 4 Carbon, D7): validador APROBADO (~49 s), contendiente APROBADO (~2 min 35 s), calidad-seguridad APROBADO (~1 min 26 s); `dod HAR-002` PASS con los veredictos focalizados. Frente a FND-005 (más de 30 min por ciclo del contendiente), el presupuesto de RF-9 y RF-11 funcionó.
+
+Cierre (D9): `dod` exige una fila de trazabilidad por CA (prueba `[HAR-002 CA-8] dod exige una fila…`, roja con la §10 vacía); §10 completada.

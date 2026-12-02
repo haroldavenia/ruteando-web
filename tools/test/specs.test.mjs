@@ -610,3 +610,16 @@ test('[HAR-002 CA-11] lint, dod y estado aceptan specs de cualquier iniciativa (
   assert.equal(main(['estado', 'HAR-009', 'En progreso'], o, root), 0);
   assert.match(readFileSync(path.join(root, 'specs/fabrica-agentica/f1-arnes/HAR-009-x.md'), 'utf8'), /\| Estado \| En progreso \|/);
 });
+
+test('[HAR-002 CA-8] dod exige una fila de trazabilidad por CA (la tabla vacía no cuenta)', () => {
+  const E = `${F}/evidencia/FND-001`;
+  const ctx = context(repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('| CA-1 | | | x |\n', ''),
+    [`${E}/2026-11-20-implementador.md`]: '- Agente / modelo efectivo: implementador / Claude',
+    [`${E}/2026-11-20-validador.md`]: INF('PASS'),
+    [`${E}/2026-11-20-contendiente.md`]: INF('PASS', { modelo: 'contendiente / Gemini Pro' }),
+    [`${E}/2026-11-20-calidad-seguridad.md`]: INF('PASS'),
+    'tests/unit/a.spec.js': "it('[FND-001 CA-1] hace algo', () => {});",
+  }));
+  assert.match(dod(ctx.specs[0], ctx).toString(), /\[FAIL\] sección 10 con una fila por CA \(faltan CA-1\)/);
+});
