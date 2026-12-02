@@ -14,6 +14,11 @@ on:
 permissions:
   contents: read
 
+# Una sola ejecución a la vez: programada y manual usan la misma cuenta de pruebas (evita 429 y refresh invalidado).
+concurrency:
+  group: api-probes
+  cancel-in-progress: false
+
 jobs:
   probes:
     name: probes

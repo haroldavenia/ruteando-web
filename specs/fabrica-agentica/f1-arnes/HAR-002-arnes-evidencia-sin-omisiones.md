@@ -25,30 +25,51 @@ Como responsable de ingeniería, quiero que toda omisión de una verificación s
 **Excluye**: código de la app (`master/js`, `master/jade`, `server/`), salvo la línea de `units.js` de D6.
 
 **Archivos autorizados**
-- Los de «Incluye».
+
+- `.github/workflows/**`
+- `eslint.config.mjs`
+- `AGENTS.md`
+- `.agents/agents/validador.md`
+- `.agents/agents/orquestador.md`
+- `tests/api/_client.mjs`
+- `master/js/modules/services/units.js`
+- `/* global Intl */`
+- `.agents/rules/github-flow.md`
+- `.agents/skills/{validar-spec,revision-contendiente,revision-calidad-seguridad,entregar-historia,implementar-spec,abrir-pr,iniciar-historia}/**`
+- `specs/_templates/informe-rol.md`
+- `tools/specs.mjs`
+- `tools/cov-files.mjs`
+- `tools/test/**`
+- `tests/e2e/ensure-build.mjs`
+- `tests/tools/**`
+- `docs/agent-workflow/**`
+- `package.json`
+- `scripts`
+- `.agents/agents/calidad-seguridad.md` (comando de cobertura; D8)
+- `specs/fabrica-agentica/f1-arnes/evidencia/HAR-002/**`
 
 ## 4. Requisitos
 **Funcionales**
-- RF-1: Job de CI programado y manual que ejecuta `npm run test:api` contra el entorno de pruebas con credenciales del tenant `sdd-test` en *secrets*; con `API_REQUIRED=1` una sonda omitida cuenta como fallo.
-- RF-2: La plantilla de informe de rol declara «Contexto: subagente limpio | misma sesión»; `specs.mjs dod` falla si un informe de validador, contendiente o calidad-seguridad no es de contexto limpio.
-- RF-3: `AGENTS.md` y las skills usan `npm run coverage:diff -- --base <rama-base>`, el mismo filtro que CI.
-- RF-4: `E2E_FORCE_BUILD=1` obliga a `ensure-build` a compilar aunque `app/` esté al día, para evidencia de CA de build.
-- RF-6: `specs.mjs dod` falla si un informe de rol deja sin rellenar «Agente / modelo efectivo» o si el contendiente declara el mismo modelo que la sesión principal sin marcarlo como limitación aceptada.
-- RF-7: `specs.mjs dod` solo acepta etiquetas `[<ID> CA-n]` en nombres de prueba ejecutables (no en comentarios ni en pruebas con `skip`/`todo`) y, si hay varios informes de un rol, evalúa el más reciente.
-- RF-8: Las skills de revisión (validador, contendiente, calidad-seguridad) no piden salir del sandbox para Karma, Playwright, `npm audit` ni gitleaks: citan la verificación externa de la persona (adenda del informe del implementador) o el run de CI del commit; solo si no existe ninguna de las dos marcan «No verificado» y lo piden en el resumen.
-- RF-5: `docs/agent-workflow/` documenta los permisos de terminal y red que necesita Antigravity para Karma, Playwright y `npx`.
-- RF-9: Verificación focalizada con presupuesto: tras corregir, el orquestador relanza solo a los revisores con hallazgos Media o superiores abiertos; cada uno comprueba solo sus hallazgos, prueba como máximo 2 entradas nuevas sobre esas correcciones y para; lo nuevo de severidad Baja o fuera de esos hallazgos es «observación» y no bloquea. Añade al final de su informe «## Verificación focalizada <sha>» con «Veredicto focalizado: APROBADO | RECHAZADO».
-- RF-10: `specs.mjs dod` toma el veredicto vigente de cada rol: el último «Veredicto focalizado» del informe más reciente si existe y, si no, su «## Veredicto»; acepta el veredicto en negrita o en texto plano.
-- RF-11: Los revisores no repiten verificaciones ya hechas por la persona (adenda de verificación externa) o por el CI del commit, ni ejecutan comandos que su sandbox no puede completar (Chrome, puertos, red); citan esa evidencia y no la marcan «No verificado». Los scripts temporales van al directorio temporal del sistema, nunca al repositorio.
-- RF-12: El validador usa el nivel `flash` (su trabajo es contrastar CA, pruebas y evidencia); `modelos.md` lo documenta.
-- RF-13: Los bloques de git que el agente entrega a la persona no usan `Read-Host` y van en dos partes (preparar + `git diff --cached --stat`; commit/push). `node tools/specs.mjs pr <ID>` imprime el título del PR con el formato que exige `validate` (`<tipo>(<scope>): <descripción> (#<issue>)`) y escribe el cuerpo en `.tmp/pr-<ID>.md`; `node tools/specs.mjs fill <ID> <issue>` pone el Issue y la rama en la spec.
-- RF-14: `AGENTS.md` y las skills generan el informe de ESLint con `-o <archivo>` (no con `>`, que en PowerShell 5 sale en UTF-16).
-- RF-15: `node tools/cov-files.mjs <archivo…>` muestra la cobertura de líneas por archivo desde `coverage/unit/lcov.info` y falla si alguno baja de 90 %; las skills lo usan cuando `coverage:diff` da N/A (regularizaciones).
-- RF-16: `docs/agent-workflow/` documenta cómo ejecutar Karma fuera del sandbox de Antigravity en una sesión de Claude (Chromium de la sesión) y registra en `lecciones.md` los créditos por historia y fase.
-- RF-17: `npm run test:api` ejecuta las sondas en serie (`--test-concurrency=1`) para no provocar `429` por inicios de sesión en paralelo.
-- RF-18: `eslint.config.mjs` declara `Intl` como global del navegador (código ES5), sin comentarios `/* global */` por archivo.
-- RF-19: El job E2E del CI falla si el build deja cambios en el `index.html` versionado (`git diff --exit-code -- index.html`), para que la plantilla y el archivo no se desalineen.
-- RF-20: La skill `implementar-spec` describe el modo **regularización** (código ya integrado: verificar y completar sin reescribir; por cada CA, meter el error a propósito y confirmar que la prueba falla; evidencia nueva sin sobrescribir la anterior, que va a `historico/`; cobertura por archivo con `cov-files`), para que el mensaje al implementador sea solo `/implementar-spec <ID>` y los datos de la historia.
+- **RF-1** — Job de CI programado y manual que ejecuta `npm run test:api` contra el entorno de pruebas con credenciales del tenant `sdd-test` en *secrets*; con `API_REQUIRED=1` una sonda omitida cuenta como fallo.
+- **RF-2** — La plantilla de informe de rol declara «Contexto: subagente limpio | misma sesión»; `specs.mjs dod` falla si un informe de validador, contendiente o calidad-seguridad no es de contexto limpio.
+- **RF-3** — `AGENTS.md` y las skills usan `npm run coverage:diff -- --base <rama-base>`, el mismo filtro que CI.
+- **RF-4** — `E2E_FORCE_BUILD=1` obliga a `ensure-build` a compilar aunque `app/` esté al día, para evidencia de CA de build.
+- **RF-6** — `specs.mjs dod` falla si un informe de rol deja sin rellenar «Agente / modelo efectivo» o si el contendiente declara el mismo modelo que la sesión principal sin marcarlo como limitación aceptada.
+- **RF-7** — `specs.mjs dod` solo acepta etiquetas `[<ID> CA-n]` en nombres de prueba ejecutables (no en comentarios ni en pruebas con `skip`/`todo`) y, si hay varios informes de un rol, evalúa el más reciente.
+- **RF-8** — Las skills de revisión (validador, contendiente, calidad-seguridad) no piden salir del sandbox para Karma, Playwright, `npm audit` ni gitleaks: citan la verificación externa de la persona (adenda del informe del implementador) o el run de CI del commit; solo si no existe ninguna de las dos marcan «No verificado» y lo piden en el resumen.
+- **RF-5** — `docs/agent-workflow/` documenta los permisos de terminal y red que necesita Antigravity para Karma, Playwright y `npx`.
+- **RF-9** — Verificación focalizada con presupuesto: tras corregir, el orquestador relanza solo a los revisores con hallazgos Media o superiores abiertos; cada uno comprueba solo sus hallazgos, prueba como máximo 2 entradas nuevas sobre esas correcciones y para; lo nuevo de severidad Baja o fuera de esos hallazgos es «observación» y no bloquea. Añade al final de su informe «## Verificación focalizada <sha>» con «Veredicto focalizado: APROBADO | RECHAZADO».
+- **RF-10** — `specs.mjs dod` toma el veredicto vigente de cada rol: el último «Veredicto focalizado» del informe más reciente si existe y, si no, su «## Veredicto»; acepta el veredicto en negrita o en texto plano.
+- **RF-11** — Los revisores no repiten verificaciones ya hechas por la persona (adenda de verificación externa) o por el CI del commit, ni ejecutan comandos que su sandbox no puede completar (Chrome, puertos, red); citan esa evidencia y no la marcan «No verificado». Los scripts temporales van al directorio temporal del sistema, nunca al repositorio.
+- **RF-12** — El validador usa el nivel `flash` (su trabajo es contrastar CA, pruebas y evidencia); `modelos.md` lo documenta.
+- **RF-13** — Los bloques de git que el agente entrega a la persona no usan `Read-Host` y van en dos partes (preparar + `git diff --cached --stat`; commit/push). `node tools/specs.mjs pr <ID>` imprime el título del PR con el formato que exige `validate` (`<tipo>(<scope>): <descripción> (#<issue>)`) y escribe el cuerpo en `.tmp/pr-<ID>.md`; `node tools/specs.mjs fill <ID> <issue>` pone el Issue y la rama en la spec.
+- **RF-14** — `AGENTS.md` y las skills generan el informe de ESLint con `-o <archivo>` (no con `>`, que en PowerShell 5 sale en UTF-16).
+- **RF-15** — `node tools/cov-files.mjs <archivo…>` muestra la cobertura de líneas por archivo desde `coverage/unit/lcov.info` y falla si alguno baja de 90 %; las skills lo usan cuando `coverage:diff` da N/A (regularizaciones).
+- **RF-16** — `docs/agent-workflow/` documenta cómo ejecutar Karma fuera del sandbox de Antigravity en una sesión de Claude (Chromium de la sesión) y registra en `lecciones.md` los créditos por historia y fase.
+- **RF-17** — `npm run test:api` ejecuta las sondas en serie (`--test-concurrency=1`) para no provocar `429` por inicios de sesión en paralelo.
+- **RF-18** — `eslint.config.mjs` declara `Intl` como global del navegador (código ES5), sin comentarios `/* global */` por archivo.
+- **RF-19** — El job E2E del CI falla si el build deja cambios en el `index.html` versionado (`git diff --exit-code -- index.html`), para que la plantilla y el archivo no se desalineen.
+- **RF-20** — La skill `implementar-spec` describe el modo **regularización** (código ya integrado: verificar y completar sin reescribir; por cada CA, meter el error a propósito y confirmar que la prueba falla; evidencia nueva sin sobrescribir la anterior, que va a `historico/`; cobertura por archivo con `cov-files`), para que el mensaje al implementador sea solo `/implementar-spec <ID>` y los datos de la historia.
 
 **No funcionales**
 - RNF-1: Las credenciales del tenant de pruebas solo en *secrets*; nunca en logs, evidencia ni código.
@@ -135,3 +156,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-02 | **[D5]** RF-1 (job de sondas) queda creado y probado con `API_REQUIRED=1`; CA-2 se verifica cuando la persona cargue los *secrets* del tenant `sdd-test` en GitHub | Las credenciales solo las puede cargar la persona | Harold Avenia (2026-12-02) |
 | 2026-12-02 | **[D7]** Revisiones con Gemini 4 Carbon en el selector (sin créditos de IA); el contendiente declara «Limitación aceptada: misma familia Gemini por costo (D7)». Registrado en `modelos.md` y `lecciones.md` (FND-005: 0 créditos) | Actividad por hora: FND-005 (Gemini) sin consumo; FND-004 (Claude) 1452 | Harold Avenia (2026-12-02) |
 | 2026-12-02 | **[D6]** Alcance: `units.js` pierde el comentario `/* global Intl */` (con `Intl` global en ESLint, el comentario da `no-redeclare`); `orquestador.md` y `tests/api/_client.mjs` entran en la §3 (regla de git en dos partes y `API_REQUIRED`) | Consecuencia directa de RF-1, RF-13 y RF-18 | Harold Avenia (2026-12-02) |
+| 2026-12-02 | **[D8]** Correcciones del ciclo 1 de revisión (validador, contendiente y calidad-seguridad FAIL): rutas de Windows en pruebas (`fileURLToPath`, `pathToFileURL`); `taggedTests` ignora comentarios de bloque, cadenas y suites omitidas y acepta `skip: false` y nombres multilínea; `verdict` ancla «Veredicto focalizado» a inicio de línea (con negrita); `dod` ordena informes del mismo día (`AAAA-MM-DD-N-<rol>.md`), normaliza tildes en «Contexto», rechaza marcadores `<…>` en la cabecera y compara modelos por contención; `pr` solo marca regularización con la viñeta «- Regularización:» y cita el título con comillas simples; `lint`, `dod`, `estado` y `context` resuelven specs de cualquier iniciativa y `dod` cuenta `tools/test`; RF en formato estándar para que `lint HAR-002` pase; `_client.mjs` trata variables en blanco como ausentes; `api-probes.yml` con `concurrency`; `cov-files` une LCOV fusionado, acepta `./`, trunca el porcentaje y valida argumentos; `calidad-seguridad.md` usa `coverage:diff`; `sandbox.md`: la persona ejecuta `npm test` en Windows | Revisiones del 2026-12-02 | Harold Avenia (2026-12-02) |

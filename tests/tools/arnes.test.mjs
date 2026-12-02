@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (f) => readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');
@@ -29,12 +29,15 @@ test('[HAR-002 CA-2] el job programado de sondas exige ejecutarlas y publica su 
   assert.match(wf, /reports\/junit-api\.xml/);
   for (const s of ['BACKEND_URL', 'SDD_TEST_EMAIL', 'SDD_TEST_PASSWORD', 'BACKEND_CA_PEM']) assert.match(wf, new RegExp(`secrets\\.${s}`));
   assert.doesNotMatch(wf, /echo "\$\{?(BACKEND_CA_PEM|SDD_TEST_PASSWORD)/, 'nunca imprime secretos');
+  assert.match(wf, /concurrency:\s*\n\s*group: api-probes/, 'una sola ejecución a la vez (misma cuenta de pruebas)');
+  assert.match(read('tests/api/_client.mjs'), /\.trim\(\)/, 'variables en blanco = ausentes');
 });
 
 test('[HAR-002 CA-4] el comando de cobertura de AGENTS.md es el mismo que el del CI', () => {
   assert.match(read('AGENTS.md'), /npm run coverage:diff -- --base <rama-base>/);
   assert.match(read('.github/workflows/ci.yml'), /npm run --silent coverage:diff -- --base/);
   assert.match(skill('implementar-spec'), /npm run coverage:diff -- --base <base>/);
+  assert.match(read('.agents/agents/calidad-seguridad.md'), /npm run coverage:diff -- --base <base>/);
 });
 
 test('[HAR-002 CA-6] existe la guía de qué ejecuta cada sitio (sandbox, Windows, sesión de Claude, CI)', () => {
@@ -117,7 +120,7 @@ test('[HAR-002 CA-18] test:api ejecuta las sondas en serie', () => {
 });
 
 test('[HAR-002 CA-19] Intl es global en la configuración ES5 del navegador, sin comentarios por archivo', async () => {
-  const cfg = (await import(path.join(root, 'eslint.config.mjs'))).default;
+  const cfg = (await import(pathToFileURL(path.join(root, 'eslint.config.mjs')).href)).default;
   const es5 = cfg.find((c) => c.files && c.files.includes('master/js/**/*.js'));
   assert.equal(es5.languageOptions.globals.Intl, 'readonly');
   assert.doesNotMatch(read('master/js/modules/services/units.js'), /\/\* global Intl \*\//);

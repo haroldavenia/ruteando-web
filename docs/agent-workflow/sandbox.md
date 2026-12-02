@@ -19,5 +19,6 @@ Los agentes de Antigravity trabajan dentro de un sandbox: terminal sin navegador
 ## Reglas
 - El implementador marca «No verificado (lo ejecuta la persona)» lo que su sandbox no completa; la persona lo ejecuta en Windows y se añade como **adenda de verificación externa** al informe del implementador.
 - Los revisores **citan** esa adenda o el CI del commit; no repiten ni piden salir del sandbox (skills de revisión, sección «Ejecución sin esperas y sin repetir»).
+- `npm test` (arnés) también lo ejecuta la persona en **Windows** en la verificación externa: el CI y las sesiones de Claude corren en Linux y no detectan rutas como `new URL(import.meta.url).pathname` (`/C:/…`) o `import('C:\\…')`; usar siempre `fileURLToPath` y `pathToFileURL` (HAR-002, revisión del 2026-12-02).
 - Scripts temporales de cualquier agente: solo en el directorio temporal del sistema (`$env:TEMP`, `os.tmpdir()`), nunca en el repositorio.
 - Si se quiere que un agente ejecute algo de la columna «No», hay que darle permisos de terminal y red en Antigravity (Configuración → Agente → Terminal: permitir comandos; Red: permitir `registry.npmjs.org`) y aun así Karma y E2E necesitan un navegador que el sandbox no trae: la vía recomendada sigue siendo la persona o la sesión de Claude.

@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   header, sections, ids, ticks, loadSpecs, find, lint, dod, legacyHits, trace, traceMarkdown, next, setEstado,
   lintUi, contractDiff, context, parseArgs, main, Report, INITIATIVE, issue, postmanEndpoints, matchEndpoint, postmanDiff,
-  parseEndpoint, contractRefs, fixtureBase, contextPack, verdict, taggedTests, findSpecFile, fillSpec, prInfo,
+  parseEndpoint, contractRefs, fixtureBase, contextPack, verdict, taggedTests, codeOnly, findSpecFile, fillSpec, prInfo,
 } from '../specs.mjs';
 
 // Cabecera mínima válida de un informe de rol (HAR-002 RF-2, RF-6).
@@ -501,7 +502,7 @@ test('[HAR-002 CA-8] dod solo cuenta etiquetas en nombres de pruebas ejecutables
 test('[HAR-002 CA-14] fill y pr: Issue y rama en la spec; título con el formato de pr-conventions', () => {
   const root = repo({
     [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('| Issue | #<n> (pendiente) |', '| Issue | #<n> (pendiente) |\n| Rama | `feat/<n>-algo` |'),
-    'specs/fabrica-agentica/f1-arnes/HAR-009-x.md': '# HAR-009: Ajustar el arnés\n\n| Campo | Valor |\n| --- | --- |\n| Issue | #<n> (pendiente) |\n| Rama | `chore/<n>-x` |\n\nRegularización: no.\n',
+    'specs/fabrica-agentica/f1-arnes/HAR-009-x.md': '# HAR-009: Ajustar el arnés\n\n| Campo | Valor |\n| --- | --- |\n| Issue | #<n> (pendiente) |\n| Rama | `chore/<n>-x` |\n\n## 9. Dependencias\n\n- Regularización: el código entró sin PR.\n',
   });
   const file = findSpecFile(root, 'HAR-009');
   assert.equal(fillSpec(file, 97), 'chore/97-x');
@@ -509,7 +510,7 @@ test('[HAR-002 CA-14] fill y pr: Issue y rama en la spec; título con el formato
   assert.throws(() => fillSpec(file, 98), /no tiene marcadores/);
   assert.throws(() => fillSpec(file, 'abc'), /no válido/);
   assert.throws(() => findSpecFile(root, 'ZZZ-001'), /No existe/);
-  const workflow = readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', '.github', 'workflows', 'pr-conventions.yml'), 'utf8');
+  const workflow = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '.github', 'workflows', 'pr-conventions.yml'), 'utf8');
   const types = /const types = '([^']+)'/.exec(workflow)[1];
   const valid = new RegExp(`^(${types})(\\([a-z0-9-]+\\))?!?: .+ \\(#[0-9]+\\)$`);
   const p = prInfo(readFileSync(file, 'utf8'), 'specs/fabrica-agentica/f1-arnes/HAR-009-x.md');
@@ -523,4 +524,89 @@ test('[HAR-002 CA-14] fill y pr: Issue y rama en la spec; título con el formato
   assert.equal(main(['pr', 'FND-001'], o, root), 0);
   assert.match(o.o.join('\n'), /FND-001: Issue #12, rama feat\/12-algo[\s\S]*feat\(fnd-001\): historia de prueba \(#12\)[\s\S]*--body-file \.tmp\/pr-FND-001\.md/);
   assert.match(readFileSync(path.join(root, '.tmp', 'pr-FND-001.md'), 'utf8'), /Closes #12/);
+});
+
+test('[HAR-002 CA-8] taggedTests ignora comentarios de bloque, cadenas y suites omitidas; acepta skip: false y nombres multilínea', () => {
+  const tag = '[X-001 CA-1]';
+  const n = (src) => taggedTests(src, tag);
+  assert.equal(n("describe('s', { skip: true }, () => { it('[X-001 CA-1] a', () => {}); });"), 0);
+  assert.equal(n("describe.skip('s', () => { it('[X-001 CA-1] a', () => {}); });"), 0);
+  assert.equal(n("xdescribe('s', function () { it('[X-001 CA-1] a', function () {}); });"), 0);
+  assert.equal(n("/* it('[X-001 CA-1] a', () => {}); */"), 0);
+  assert.equal(n("const s = \"it('[X-001 CA-1] a', () => {})\";"), 0);
+  assert.equal(n("foo(); // it('[X-001 CA-1] a', () => {});"), 0);
+  assert.equal(n("test('[X-001 CA-1] a', { skip: false }, () => {});"), 1);
+  assert.equal(n("test('[X-001 CA-1] a', { meta: {}, skip: true }, () => {});"), 0);
+  assert.equal(n("it(`[X-001 CA-1] línea uno\nlínea dos`, () => {});"), 1);
+  assert.equal(n("describe('s', { skip: false }, () => { it('[X-001 CA-1] a', () => {}); });"), 1);
+  assert.equal(n("describe('s', () => { it('[X-001 CA-1] a', () => {}); });\ndescribe.skip('t', () => { it('[X-001 CA-2] b', () => {}); });"), 1);
+  // El control de pruebas enfocadas u omitidas tampoco cuenta ejemplos dentro de cadenas o comentarios.
+  assert.equal(/\bxit\s*\(/.test(codeOnly("const s = \"xit('a')\"; // fit('b')")), false);
+  assert.equal(/\bxit\s*\(/.test(codeOnly("xit('a', () => {});")), true);
+});
+
+test('[HAR-002 CA-11] verdict solo acepta el veredicto focalizado al inicio de línea (con o sin negrita)', () => {
+  assert.deepEqual(verdict('## Veredicto\nFAIL\n\nNota: no usar `Veredicto focalizado: APROBADO`.\n'), { value: 'FAIL' });
+  assert.deepEqual(verdict('## Veredicto\nFAIL\n\n**Veredicto focalizado**: APROBADO\n'), { value: 'PASS', focal: 'APROBADO' });
+  assert.deepEqual(verdict('## Veredicto\nFAIL\n\n**Veredicto focalizado:** RECHAZADO\n'), { value: 'FAIL', focal: 'RECHAZADO' });
+});
+
+test('[HAR-002 CA-11] dod elige el informe más reciente aunque haya varios el mismo día (AAAA-MM-DD-N-<rol>.md)', () => {
+  const E = `${F}/evidencia/FND-001`;
+  const ctx = context(repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('| CA-1 | | | x |', '| CA-1 | t | c | x |'),
+    [`${E}/2026-11-20-implementador.md`]: '- Agente / modelo efectivo: implementador / Claude',
+    [`${E}/2026-11-20-validador.md`]: INF('PASS'),
+    [`${E}/2026-11-20-2-validador.md`]: INF('FAIL'),
+    [`${E}/2026-11-20-contendiente.md`]: INF('PASS', { modelo: 'contendiente / Gemini Pro' }),
+    [`${E}/2026-11-20-calidad-seguridad.md`]: INF('PASS'),
+    'tests/unit/a.spec.js': "it('[FND-001 CA-1] hace algo', () => {});",
+  }));
+  assert.match(dod(ctx.specs[0], ctx).toString(), /\[FAIL\] veredicto de validador: FAIL/);
+});
+
+test('[HAR-002 CA-3] dod: contexto «misma sesion» sin tilde o «no limpio», y marcadores <…> en la cabecera, fallan', () => {
+  const E = `${F}/evidencia/FND-001`;
+  const ctx = context(repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('| CA-1 | | | x |', '| CA-1 | t | c | x |'),
+    [`${E}/2026-11-20-implementador.md`]: 'TBD',
+    [`${E}/2026-11-20-validador.md`]: INF('PASS', { contexto: 'misma sesion (no limpio)' }),
+    [`${E}/2026-11-20-contendiente.md`]: INF('PASS', { modelo: 'contendiente / Claude Opus 5.5 (subagente)', extra: '- Modelo de la sesión principal: Claude Opus 5.5' }),
+    [`${E}/2026-11-20-calidad-seguridad.md`]: INF('PASS', { extra: '- Modelo de la sesión principal: <modelo del selector>' }),
+    'tests/unit/a.spec.js': "it('[FND-001 CA-1] hace algo', () => {});",
+  }));
+  const fails = dod(ctx.specs[0], ctx).rows.filter((x) => x[0] === 'FAIL').map((x) => x[1]).join('\n');
+  assert.match(fails, /implementador\.md: «Agente \/ modelo efectivo» declarado/);
+  assert.match(fails, /validador\.md: contexto limpio \(misma sesion \(no limpio\)\)/);
+  assert.match(fails, /contendiente\.md: modelo distinto al de la sesión/);
+  assert.match(fails, /calidad-seguridad\.md: cabecera sin marcadores <…>/);
+});
+
+test('[HAR-002 CA-14] pr: solo «- Regularización:» en una lista marca el título; el comando impreso no expande $ ni comillas', () => {
+  const nueva = '# MAE-001: Alta de "vehículo" ($dev)\n\n| Campo | Valor |\n| --- | --- |\n| Issue | #42 |\n| Rama | `feat/42-x` |\n\nNo es una regularización.\n';
+  assert.equal(prInfo(nueva, 'x').title, 'feat(mae-001): alta de "vehículo" ($dev) (#42)');
+  const root = repo({ 'specs/f/MAE-001-x.md': nueva });
+  const o = io();
+  assert.equal(main(['pr', 'MAE-001'], o, root), 0);
+  assert.match(o.o.join('\n'), /--title 'feat\(mae-001\): alta de "vehículo" \(\$dev\) \(#42\)'/);
+  assert.equal(prInfo(nueva.replace("No es una regularización.", "- Regularización: entró sin PR."), 'x').title, 'feat(mae-001): alta de "vehículo" ($dev), regularización (#42)');
+  const comilla = nueva.replace('Alta de "vehículo" ($dev)', "Alta de l'agente");
+  const o2 = io();
+  main(['pr', 'MAE-001'], o2, repo({ 'specs/f/MAE-001-x.md': comilla }));
+  assert.match(o2.o.join('\n'), /--title 'feat\(mae-001\): alta de l''agente \(#42\)'/);
+});
+
+test('[HAR-002 CA-11] lint, dod y estado aceptan specs de cualquier iniciativa (HAR-*)', () => {
+  const root = repo({
+    'specs/fabrica-agentica/f1-arnes/HAR-009-x.md': SPEC('HAR-009').replace('| CA-1 | | | x |', '| CA-1 | t | c | x |'),
+    'specs/fabrica-agentica/f1-arnes/evidencia/HAR-009/2026-11-20-implementador.md': '- Agente / modelo efectivo: implementador / Claude',
+    'tools/test/x.test.mjs': "test('[HAR-009 CA-1] algo', () => {});",
+  });
+  const o = io();
+  assert.equal(main(['lint', 'HAR-009'], o, root), 0, o.o.join('\n'));
+  assert.equal(main(['dod', 'HAR-009'], o, root), 1);
+  assert.match(o.o.join('\n'), /\[PASS\] CA-1 tiene prueba ejecutable etiquetada \[HAR-009 CA-1\]/);
+  assert.match(o.o.join('\n'), /informe de validador en evidencia\/HAR-009/);
+  assert.equal(main(['estado', 'HAR-009', 'En progreso'], o, root), 0);
+  assert.match(readFileSync(path.join(root, 'specs/fabrica-agentica/f1-arnes/HAR-009-x.md'), 'utf8'), /\| Estado \| En progreso \|/);
 });

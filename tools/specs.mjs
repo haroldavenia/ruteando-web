@@ -103,6 +103,12 @@ export function find(specs, id) {
 }
 
 /** Ruta de la spec <ID> en cualquier iniciativa de specs/ (fill y pr también sirven para HAR-*). */
+/** Spec por ID: primero en la iniciativa de la migración; si no, en cualquier iniciativa de specs/ (HAR-*). */
+export function resolveSpec(ctx, id) {
+  const s = ctx.specs.find((x) => x.id === id);
+  return s || parseSpec(findSpecFile(ctx.root, id), ctx.root);
+}
+
 export function findSpecFile(root, id) {
   const re = new RegExp(`/${id}-[^/]+\\.md$`);
   const f = walk(path.join(root, 'specs'), (p) => re.test(p.split(path.sep).join('/')) && !p.includes(`${path.sep}evidencia${path.sep}`))[0];
@@ -161,25 +167,75 @@ export function lint(s, ctx) {
  * RECHAZADO → FAIL) si existe; si no, el de «## Veredicto». Acepta negrita.
  */
 export function verdict(text) {
-  const focal = [...text.matchAll(/Veredicto focalizado:\s*\**\s*(APROBADO|RECHAZADO)\b/g)].pop();
+  // Solo al inicio de línea (con o sin negrita): una cita en prosa no cuenta.
+  const focal = [...text.matchAll(/^[ \t>*-]*\**Veredicto focalizado\**\s*:\s*\**\s*(APROBADO|RECHAZADO)\b/gm)].pop();
   if (focal) return { value: focal[1] === 'APROBADO' ? 'PASS' : 'FAIL', focal: focal[1] };
   const m = /## Veredicto\s*\n+\s*\**\s*(PASS WITH GAPS|PASS|FAIL)\b/.exec(text);
   return { value: m ? m[1] : undefined };
 }
 
 /** Pruebas ejecutables con la etiqueta (HAR-002 RF-7): nombre de it()/test(), sin skip/todo, no comentarios. */
-export function taggedTests(src, tag) {
-  const calls = /(?<![\w.$])(?:it|test)\s*\(\s*(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1\s*,\s*(\{[^}]*\})?/g;
-  return [...src.replace(/^\s*\/\/.*$/gm, '').matchAll(calls)]
-    .filter((m) => m[2].includes(tag) && !/\b(skip|todo)\b/.test(m[3] || '')).length;
+const STR = String.raw`'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|${'`'}(?:[^${'`'}\\]|\\.)*${'`'}`;
+const SKIPPED = /\b(skip|todo)\s*:(?!\s*false\b)/;
+
+/** Quita comentarios de bloque y de línea sin tocar los literales de cadena. */
+function stripComments(src) {
+  return src.replace(new RegExp(`${STR}|\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*`, 'g'), (m) => (m.startsWith('/') ? ' ' : m));
 }
 
-const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** Código sin comentarios y con los literales de cadena vaciados. */
+export function codeOnly(src) {
+  return stripComments(src).replace(new RegExp(STR, 'g'), (m) => m[0] + m[0]);
+}
+
+/** Índice del cierre de la llave que abre en `open` (ignora llaves dentro de cadenas). */
+function closing(src, open) {
+  const re = new RegExp(`${STR}|[{}]`, 'g');
+  re.lastIndex = open;
+  let depth = 0;
+  for (let m = re.exec(src); m; m = re.exec(src)) {
+    if (m[0] === '{') depth++;
+    else if (m[0] === '}' && --depth === 0) return m.index;
+  }
+  return src.length;
+}
+
+/** Elimina el cuerpo de las suites omitidas: xdescribe, describe.skip y describe(…, { skip: true }, …). */
+function dropSkippedSuites(src) {
+  const re = new RegExp(`(?<![\\w.$])(?:xdescribe\\s*\\(|describe\\.skip\\s*\\(|describe\\s*\\(\\s*(?:${STR})\\s*,\\s*(\\{[^{}]*(?:\\{[^{}]*\\}[^{}]*)*\\})\\s*,)`, 'g');
+  let out = src;
+  for (let m = re.exec(out); m; m = re.exec(out)) {
+    if (m[1] && !SKIPPED.test(m[1])) continue;
+    const body = out.indexOf('{', m.index + m[0].length);
+    if (body < 0) break;
+    const end = closing(out, body);
+    out = out.slice(0, m.index) + out.slice(end + 1);
+    re.lastIndex = m.index;
+  }
+  return out;
+}
+
+/** Pruebas ejecutables con la etiqueta (HAR-002 RF-7): nombre de it()/test() en código, sin skip/todo ni suite omitida. */
+export function taggedTests(src, tag) {
+  const code = dropSkippedSuites(stripComments(src));
+  const calls = new RegExp(`(?<=^|[\\s;{}(),])(?:it|test)\\s*\\(\\s*(${STR})\\s*,\\s*(\\{[^{}]*(?:\\{[^{}]*\\}[^{}]*)*\\})?`, 'g');
+  // Las cadenas que contienen «it(» no son llamadas: se descartan las coincidencias dentro de otro literal.
+  const literals = [...code.matchAll(new RegExp(STR, 'g'))].map((m) => [m.index, m.index + m[0].length]);
+  return [...code.matchAll(calls)].filter((m) => {
+    const at = m.index;
+    if (literals.some(([a, b]) => at > a && at < b)) return false;
+    return m[1].includes(tag) && !SKIPPED.test(m[2] || '');
+  }).length;
+}
+
+const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 export function dod(s, ctx) {
   const r = new Report(`DoD ${s.id}`);
   const ev = path.join(path.dirname(s.file), 'evidencia', s.id);
-  const files = existsSync(ev) ? readdirSync(ev).sort() : [];
+  // Orden por fecha y secuencia del día: AAAA-MM-DD-<rol>.md < AAAA-MM-DD-2-<rol>.md < día siguiente.
+  const key = (f) => { const m = /^(\d{4}-\d{2}-\d{2})(?:-(\d+))?-/.exec(f) || []; return `${m[1] || ''}:${String(m[2] || 0).padStart(4, '0')}`; };
+  const files = existsSync(ev) ? readdirSync(ev).sort((a, b) => key(a).localeCompare(key(b)) || a.localeCompare(b)) : [];
   for (const rol of ROLES) {
     // El informe más reciente del rol (nombres AAAA-MM-DD-<rol>.md).
     const f = files.filter((x) => x.endsWith(`-${rol}.md`)).pop();
@@ -188,14 +244,18 @@ export function dod(s, ctx) {
     const modelo = (/Agente \/ modelo efectivo:\s*(.+)$/m.exec(t) || [])[1];
     r.check(Boolean(modelo) && !/<[^>]+>/.test(modelo), `${f}: «Agente / modelo efectivo» declarado`);
     if (rol === 'implementador') continue;
+    const cabecera = t.split(/^## /m)[0];
+    r.check(!/<[^>\n]+>/.test(cabecera), `${f}: cabecera sin marcadores <…> de la plantilla`);
     const v = verdict(t);
     r.check(v.value === 'PASS' || v.value === 'PASS WITH GAPS', `veredicto de ${rol}: ${v.value ?? 'sin veredicto'}${v.focal ? ` (focalizado: ${v.focal})` : ''}`);
     const contexto = (/Contexto:\s*(.+)$/m.exec(t) || [])[1];
-    r.check(Boolean(contexto) && !/misma sesión/i.test(contexto) && /limpio|aparte/i.test(contexto), `${f}: contexto limpio (${contexto ? contexto.trim() : 'sin declarar'})`);
+    const ctxNorm = norm(contexto);
+    r.check(Boolean(contexto) && !/misma sesion|no limpio/.test(ctxNorm) && /limpio|aparte/.test(ctxNorm), `${f}: contexto limpio (${contexto ? contexto.trim() : 'sin declarar'})`);
     if (rol === 'contendiente') {
       const sesion = (/Modelo de la sesión principal:\s*(.+)$/m.exec(t) || [])[1];
       const propio = modelo ? modelo.split('/').pop() : '';
-      const igual = sesion && norm(sesion) === norm(propio);
+      const [a, b] = [norm(String(sesion || '').split(/[—(]/)[0]), norm(String(propio).split(/[—(]/)[0])];
+      const igual = Boolean(a && b) && (a.includes(b) || b.includes(a));
       r.check(!igual || /limitación aceptada/i.test(t), `${f}: modelo distinto al de la sesión o limitación aceptada`);
     }
   }
@@ -203,7 +263,8 @@ export function dod(s, ctx) {
     const tag = `[${s.id} CA-${c.n}]`;
     r.check(ctx.tests.some(([, src]) => taggedTests(src, tag) > 0), `CA-${c.n} tiene prueba ejecutable etiquetada ${tag}`);
   }
-  const focus = ctx.tests.filter(([, t]) => /\b(fit|fdescribe|xit|xdescribe)\s*\(|\.(only|skip)\s*\(/.test(t)).map(([f]) => f);
+  // Sin comentarios ni literales: un ejemplo dentro de una cadena (p. ej. en las pruebas de esta herramienta) no cuenta.
+  const focus = ctx.tests.filter(([, t]) => /\b(fit|fdescribe|xit|xdescribe)\s*\(|\.(only|skip)\s*\(/.test(codeOnly(t))).map(([f]) => f);
   r.check(focus.length === 0, `sin pruebas enfocadas u omitidas ${focus.join(', ')}`);
   const traz = s.sec['10. Trazabilidad (se completa al cerrar)'] || '';
   const vacias = traz.split('\n').filter((l) => /^\| CA-\d+ \|\s*\|/.test(l)).length;
@@ -480,7 +541,8 @@ export function prInfo(text, rel) {
   if (!issueN) throw new Error('La spec no tiene Issue: ejecuta antes «fill <ID> <issue>»');
   const rama = ticks(h.Rama)[0] || '';
   const tipo = (/^(feat|fix|chore|docs|refactor|test|ci|perf|build|revert|hotfix)\//.exec(rama) || [])[1] || 'feat';
-  const regular = /Regularización/.test(text);
+  // Solo la viñeta «- Regularización: …» (§9) marca la historia; una mención en prosa no.
+  const regular = /^- Regularización:/m.test(text);
   const desc = t[2].charAt(0).toLowerCase() + t[2].slice(1) + (regular ? ', regularización' : '');
   const title = `${tipo}(${t[1].toLowerCase()}): ${desc} (#${issueN})`;
   const body = [`## ${t[1]} · ${t[2]}${regular ? ' (regularización)' : ''}`, '', `Closes #${issueN}`, '', `Spec: \`${rel}\``, '',
@@ -497,7 +559,8 @@ export function context(root) {
   return {
     root, specs: loadSpecs(root), legacy: json('legacy-inventory.json'), coverage: json('endpoint-coverage.json'),
     mockup: existsSync(mock) ? readFileSync(mock, 'utf8') : undefined,
-    tests: walk(path.join(root, 'tests'), (p) => /\.(js|mjs|cjs)$/.test(p) && !p.includes(`${path.sep}fixtures${path.sep}`)).map((f) => [path.relative(root, f), readFileSync(f, 'utf8')]),
+    tests: ['tests', path.join('tools', 'test')].flatMap((d) => walk(path.join(root, d), (p) => /\.(js|mjs|cjs)$/.test(p) && !p.includes(`${path.sep}fixtures${path.sep}`)))
+      .map((f) => [path.relative(root, f), readFileSync(f, 'utf8')]),
   };
 }
 
@@ -548,7 +611,7 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         return 0;
       }
       case 'lint': {
-        const list = a.all ? ctx.specs : [find(ctx.specs, id)];
+        const list = a.all ? ctx.specs : [resolveSpec(ctx, id)];
         let ok = true;
         for (const s of list) {
           const r = lint(s, ctx);
@@ -569,7 +632,7 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         return 0;
       }
       case 'context': {
-        const pack = contextPack(find(ctx.specs, id), ctx, { full: Boolean(a.full) });
+        const pack = contextPack(resolveSpec(ctx, id), ctx, { full: Boolean(a.full) });
         if (a.write) {
           const dir = path.join(root, '.tmp', 'context');
           mkdirSync(dir, { recursive: true });
@@ -590,11 +653,12 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         mkdirSync(path.join(root, '.tmp'), { recursive: true });
         writeFileSync(path.join(root, '.tmp', `pr-${id}.md`), p.body);
         io.out(p.title);
-        io.out(`gh pr create --draft --base angularjs-main --title "${p.title}" --body-file .tmp/pr-${id}.md`);
+        // Comillas simples: PowerShell no expande $ ni ` dentro de ellas; una comilla simple se duplica.
+        io.out(`gh pr create --draft --base angularjs-main --title '${p.title.replace(/'/g, "''")}' --body-file .tmp/pr-${id}.md`);
         return 0;
       }
-      case 'dod': { const r = dod(find(ctx.specs, id), ctx); io.out(r.toString()); return r.passed ? 0 : 1; }
-      case 'estado': { setEstado(find(ctx.specs, id), valor, { humano: a.humano, motivo: a.motivo }); io.out(`${id} → ${valor}`); return 0; }
+      case 'dod': { const r = dod(resolveSpec(ctx, id), ctx); io.out(r.toString()); return r.passed ? 0 : 1; }
+      case 'estado': { setEstado(resolveSpec(ctx, id), valor, { humano: a.humano, motivo: a.motivo }); io.out(`${id} → ${valor}`); return 0; }
       case 'trace': {
         const t = trace(ctx, { fase: a.fase });
         io.out(t.resumen);

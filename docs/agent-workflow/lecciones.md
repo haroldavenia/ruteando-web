@@ -10,6 +10,7 @@ Cada entrada: fecha, historia, lección, acción. Se borra cuando la acción que
 | 2026-11-20 | FND-002 | Los servidores HTTP de prueba no cierran con conexiones keep-alive abiertas por `fetch`. | `shut()` con `closeAllConnections()` en `tests/server/helpers.mjs`. |
 | 2026-11-20 | FND-003 | Los fixtures capturados antes del contrato v3 traen `Role` en mayúsculas y `JourneyStatus.planned`. | Recapturar con `tests/tools/capture-fixture.mjs` en ACC-005/JOR-002 (anotado en `contract-gaps.md`). |
 | 2026-11-20 | FND-002 | `/zones` no es paginado (arreglo) aunque el resto de listados sí. | Prueba de contrato lo fija; MAE-004 lee `/zones` con `ApiClient.get` (sin `page()`). |
+| 2026-12-02 | HAR-002 | Las pruebas del arnés pasaban en el CI y en las sesiones de Claude (Linux) pero fallaban en Windows por rutas (`new URL(import.meta.url).pathname`, `import('C:\\…')`). | `fileURLToPath`/`pathToFileURL` siempre; la verificación externa de la persona incluye `npm test` en Windows (`sandbox.md`). |
 
 ## Créditos de Antigravity por historia (HAR-002)
 

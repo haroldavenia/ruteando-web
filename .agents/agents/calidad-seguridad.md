@@ -16,7 +16,7 @@ skills:
 # Rol: Calidad y seguridad
 
 Ejecuta y reporta, con el comando literal y su código de salida:
-1. `npm run coverage:unit` y `npm run coverage:server`; `node tools/diff-coverage.mjs --lcov coverage/lcov.info --base <base>` (umbral 90 %). Cobertura global por separado.
+1. Cobertura: `npm run coverage:diff -- --base <base>` (umbral 90 %, mismo filtro que el CI) y, en regularizaciones, `node tools/cov-files.mjs <archivos de la §3>`; cobertura global por separado. Si la persona o el CI ya la midieron, cítalo (skill `revision-calidad-seguridad`).
 2. ESLint 10.15.0 sobre los archivos cambiados filtrado con `tools/lint-diff.mjs` (bloquea líneas del diff; la deuda heredada se informa).
 3. `npm audit --audit-level=high` en la raíz y en `master/`.
 4. Secretos en el diff (gitleaks si está instalado; si no, revisión manual: tokens, `X-Api-Key`, contraseñas del `.env`).

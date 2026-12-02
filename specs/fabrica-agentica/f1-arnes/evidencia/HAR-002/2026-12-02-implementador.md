@@ -54,3 +54,24 @@ node tools/specs.mjs dod FND-001..FND-005 -> las etiquetas de todas las historia
 - Karma no cambia (solo se retira un comentario de `units.js`): lo confirma el CI del PR.
 - CA-2 y CA-20 se confirman en GitHub Actions (job programado con *secrets*; job `e2e` con build real).
 - Los informes de FND-001 a FND-005 no declaran «Contexto»: `dod` de esas historias ya cerradas fallaría ahora; no se reabren.
+
+## Adenda 2026-12-02 · correcciones del ciclo 1 de revisión (D8)
+
+Revisiones con Gemini 4 Carbon (D7): validador (`flash`) FAIL, contendiente FAIL, calidad-seguridad FAIL. TDD: 9 pruebas nuevas o ampliadas en rojo con `15d2f982`, verdes tras el cambio.
+
+| Hallazgo | Corrección | Prueba |
+| --- | --- | --- |
+| Rutas de Windows (los tres, Alta/Media) | `fileURLToPath` en `specs.test.mjs`; `pathToFileURL` en `arnes.test.mjs`; `sandbox.md`: `npm test` también en Windows | CA-14, CA-19 |
+| `taggedTests` evadible (contendiente H-3) | Sin comentarios de bloque ni de línea, sin llamadas dentro de cadenas, sin suites omitidas (`xdescribe`, `describe.skip`, `{ skip: true }`); `skip: false` y nombres multilínea cuentan; el control de pruebas enfocadas ignora cadenas | CA-8 |
+| `dod` acepta cabeceras inválidas (contendiente H-4) | Tildes normalizadas («misma sesion»), «no limpio», marcadores `<…>` en la cabecera, modelos comparados por contención | CA-3, CA-7 |
+| `verdict` con cita en prosa; varios informes el mismo día (H-6, calidad H-3) | «Veredicto focalizado» solo a inicio de línea (con negrita); orden `AAAA-MM-DD-N-<rol>.md` | CA-11 |
+| `pr`: regularización por mención y comillas (H-5, validador H-3, calidad H-4) | Solo la viñeta «- Regularización:»; título entre comillas simples para PowerShell | CA-14 |
+| `variables en blanco` (H-7) | `BACKEND_URL` y credenciales con `trim()` | CA-2 |
+| `lint`/`dod` no aceptan HAR-* (H-8) | `resolveSpec` en `lint`, `dod`, `estado`, `context`; `dod` cuenta `tools/test`; RF de HAR-002 en formato estándar: `lint HAR-002` PASS | CA-11 |
+| `cov-files` (H-9, calidad H-5) | LCOV fusionado unido por líneas DA, `./`, porcentaje truncado, argumentos y archivo validados | CA-16 |
+| `api-probes.yml` sin `concurrency` (H-10) | `concurrency: api-probes` | CA-2 |
+| `calidad-seguridad.md` con comando antiguo (calidad H-6) | `npm run coverage:diff -- --base` (D8) | CA-4 |
+
+Resultados (VM de la carpeta, Linux): `node --test tools/test tests/tools` 103/103; `coverage:tools` 99,21 % (`specs.mjs` 99,86 %, `cov-files.mjs` 100 %); ESLint 0; `lint --all` 41 specs; `lint HAR-002` PASS; `dod HAR-002` solo falla por los veredictos (pendiente de la verificación focalizada); `dod FND-001..005` reconoce todas sus etiquetas.
+
+Pendiente: `npm test` en Windows (la persona) y verificación focalizada de los tres revisores.

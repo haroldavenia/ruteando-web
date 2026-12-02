@@ -16,7 +16,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const envFile = path.join(root, '.env');
 if (existsSync(envFile) && !process.env.SDD_NO_ENV_FILE) process.loadEnvFile(envFile);
 
-export const BACKEND_URL = (process.env.BACKEND_URL || '').replace(/\/+$/, '');
+export const BACKEND_URL = (process.env.BACKEND_URL || '').trim().replace(/\/+$/, '');
 
 // Mismo PEM que el proxy (BACKEND_CA_FILE o NODE_EXTRA_CA_CERTS): fetch no lo aplica si llega por .env.
 const require = createRequire(import.meta.url);
@@ -38,7 +38,8 @@ if (BACKEND_URL.startsWith('https:') && !caMissing) {
 export function missing(vars = []) {
   if (!BACKEND_URL) return 'BACKEND_URL no está definido (.env): sonda no ejecutada';
   if (caError) return caError;
-  const absent = vars.filter((v) => !process.env[v]);
+  // Una variable en blanco cuenta como ausente: nunca se llama al backend con credenciales vacías.
+  const absent = vars.filter((v) => !String(process.env[v] || '').trim());
   return absent.length ? `faltan variables ${absent.join(', ')} (.env): sonda no ejecutada` : null;
 }
 
