@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | En revisión |
+| Estado | Hecha |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | F0-05 · `UI-SYSTEM` |
 | Depende de | FND-001, FND-003 |
@@ -165,3 +165,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-01 | **[D7]** Idiomas de la plataforma: español (`es`), inglés (`en`) y portugués de Brasil (`pt_BR`). FND-005 crea `master/i18n/pt_BR.json` con `ui.*` y `errors.*`; `es_AR` se mantiene para las claves existentes. Retirar `es_AR`, traducir el resto del diccionario a `pt_BR`, añadirlo al selector de idioma y a `Units` (`pt-BR`) queda para una historia de idiomas aparte. | Indicación de Harold Avenia (2026-12-01) | Harold Avenia (2026-12-01) |
 | 2026-12-01 | **[D8]** Correcciones del ciclo 2 (verificación focalizada del contendiente, RECHAZADO): `rw-confirm` con atributo `autofocus` en «Cancelar» (ui-bootstrap 0.12.1 enfocaba la ventana después) y `rw-focus-trap` escuchando en la ventana `.modal`; `RwConfirm.ask` devuelve el diálogo abierto en vez de apilar otro; `rw-data-table` compara ids como texto (`1` y `'1'`); `rw-status-badge` se actualiza con `$translateChangeSuccess`. Se mantiene fuera de alcance (D6): rol `driver` en la maqueta (app móvil excluida) y estados por pantalla en las maquetas. | Verificación focalizada del 2026-12-01 | Harold Avenia (2026-12-01) |
 | 2026-12-01 | **[D9]** Observación Baja del contendiente (ciclo 3): una segunda llamada a `RwConfirm.ask()` con otro diálogo abierto heredaba su confirmación (D8 devolvía la misma promesa). Ahora se rechaza con `'busy'`: nunca ejecuta una acción no confirmada. Cambio que solo restringe; probado en Karma y con ui-bootstrap 0.12.1 real; sin nuevo ciclo de revisión (máximo de 3 alcanzado). | Observación del contendiente, ciclo 3 | Harold Avenia (2026-12-01) |
+| 2026-12-02 | Estado → Hecha | — | true |
