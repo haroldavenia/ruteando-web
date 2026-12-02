@@ -1,7 +1,8 @@
 /**
  * Cliente de sondas API contra el backend real (FND-001). Lee .env (nunca imprime secretos).
  * Si falta BACKEND_URL o la cuenta de pruebas, las sondas se marcan como omitidas (skip) con el
- * motivo: no hay falsos verdes.
+ * motivo: no hay falsos verdes. Con API_REQUIRED=1 (job programado del CI, HAR-002 RF-1) una sonda que
+ * no se puede ejecutar falla con ese motivo en vez de omitirse.
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -41,10 +42,14 @@ export function missing(vars = []) {
   return absent.length ? `faltan variables ${absent.join(', ')} (.env): sonda no ejecutada` : null;
 }
 
-/** test() que se omite con motivo si falta configuración. */
+/** test() que se omite con motivo si falta configuración; con API_REQUIRED=1, falla con el motivo. */
 export function probe(name, vars, fn) {
   const reason = missing(vars);
-  return reason ? test(name, { skip: reason }, () => {}) : test(name, fn);
+  if (!reason) return test(name, fn);
+  if (process.env.API_REQUIRED === '1') {
+    return test(name, () => { throw new Error(`API_REQUIRED=1: ${reason}`); });
+  }
+  return test(name, { skip: reason }, () => {});
 }
 
 /** Petición JSON a /api/v1 con verificación TLS completa (sin desactivar nombres ni CA). */

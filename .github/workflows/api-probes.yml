@@ -1,0 +1,57 @@
+name: api-probes
+
+# Sondas contra el backend real (HAR-002 RF-1). Con API_REQUIRED=1 una sonda que no se puede ejecutar
+# (falta BACKEND_URL, el certificado o la cuenta de pruebas) falla en vez de omitirse: no hay falsos verdes.
+# Secrets (los carga la persona en GitHub → Settings → Secrets and variables → Actions):
+#   BACKEND_URL, BACKEND_CA_PEM (contenido del certificado público), BACKEND_HOST_IP (si el nombre no resuelve
+#   en el runner), SDD_TEST_TENANT_ID, SDD_TEST_EMAIL, SDD_TEST_PASSWORD, SDD_TEST_AGENT_BASIC_EMAIL,
+#   SDD_TEST_AGENT_BASIC_PASSWORD. Nunca se imprimen.
+on:
+  schedule:
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probes:
+    name: probes
+    runs-on: ubuntu-latest
+    env:
+      API_REQUIRED: "1"
+      SDD_NO_ENV_FILE: "1"
+      BACKEND_URL: ${{ secrets.BACKEND_URL }}
+      SDD_TEST_TENANT_ID: ${{ secrets.SDD_TEST_TENANT_ID }}
+      SDD_TEST_EMAIL: ${{ secrets.SDD_TEST_EMAIL }}
+      SDD_TEST_PASSWORD: ${{ secrets.SDD_TEST_PASSWORD }}
+      SDD_TEST_AGENT_BASIC_EMAIL: ${{ secrets.SDD_TEST_AGENT_BASIC_EMAIL }}
+      SDD_TEST_AGENT_BASIC_PASSWORD: ${{ secrets.SDD_TEST_AGENT_BASIC_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Certificado y nombre del backend (sin imprimirlos)
+        env:
+          BACKEND_CA_PEM: ${{ secrets.BACKEND_CA_PEM }}
+          BACKEND_HOST_IP: ${{ secrets.BACKEND_HOST_IP }}
+        run: |
+          set -euo pipefail
+          if [ -n "${BACKEND_CA_PEM:-}" ]; then
+            printf '%s\n' "$BACKEND_CA_PEM" > "$RUNNER_TEMP/backend-ca.pem"
+            echo "BACKEND_CA_FILE=$RUNNER_TEMP/backend-ca.pem" >> "$GITHUB_ENV"
+          fi
+          if [ -n "${BACKEND_HOST_IP:-}" ] && [ -n "${BACKEND_URL:-}" ]; then
+            host=$(node -e "console.log(new URL(process.env.BACKEND_URL).hostname)")
+            echo "$BACKEND_HOST_IP $host" | sudo tee -a /etc/hosts > /dev/null
+          fi
+      - name: Sondas (falla si alguna no se ejecuta)
+        run: npm run test:api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-api
+          path: reports/junit-api.xml

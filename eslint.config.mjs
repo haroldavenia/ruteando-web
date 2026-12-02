@@ -7,7 +7,9 @@ const nodeGlobals = g(['require', 'module', 'exports', '__dirname', '__filename'
   'fetch', 'FormData', 'Blob', 'AbortSignal', 'structuredClone']);
 
 const browserGlobals = g(['window', 'document', 'navigator', 'console', 'setTimeout', 'clearTimeout', 'setInterval',
-  'clearInterval', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'location', 'JSON', 'Infinity', 'URL', 'Blob']);
+  'clearInterval', 'XMLHttpRequest', 'localStorage', 'sessionStorage', 'location', 'JSON', 'Infinity', 'URL', 'Blob',
+  // API estándar del navegador que el preset ES5 no declara (Units.formatNumber, HAR-002 RF-18).
+  'Intl']);
 
 // AngularJS 1.3: el módulo vive en el global `App` (master/js/app.init.js) y se concatena con Gulp.
 const angularGlobals = { ...g(['angular', '$', 'jQuery', 'ol', 'moment', '_']), App: 'readonly' };

@@ -6,8 +6,12 @@ import path from 'node:path';
 import {
   header, sections, ids, ticks, loadSpecs, find, lint, dod, legacyHits, trace, traceMarkdown, next, setEstado,
   lintUi, contractDiff, context, parseArgs, main, Report, INITIATIVE, issue, postmanEndpoints, matchEndpoint, postmanDiff,
-  parseEndpoint, contractRefs, fixtureBase, contextPack,
+  parseEndpoint, contractRefs, fixtureBase, contextPack, verdict, taggedTests, findSpecFile, fillSpec, prInfo,
 } from '../specs.mjs';
+
+// Cabecera mínima válida de un informe de rol (HAR-002 RF-2, RF-6).
+const INF = (v, { modelo = 'validador / Claude Opus 5.5', contexto = 'subagente limpio', extra = '' } = {}) =>
+  `# Informe\n\n- Agente / modelo efectivo: ${modelo}\n- Contexto: ${contexto}\n${extra}\n## Veredicto\n${v}\n`;
 
 const SPEC = (id, { estado = 'Borrador', deps = '—', eps = '—', maq = '—', issue = '#<n> (pendiente)', extra = '', ca = null } = {}) => `# ${id}: Historia de prueba
 
@@ -125,12 +129,12 @@ test('lint: detecta fallos de DoR', () => {
 });
 
 test('dod: evidencia, pruebas etiquetadas, trazabilidad y legacy-scan', () => {
-  const ok = 'x\n## Veredicto\nPASS\n';
+  const ok = INF('PASS');
   const base = {
     [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('| CA-1 | | | x |', '| CA-1 | t | c | x |'),
-    [`${F}/evidencia/FND-001/2026-11-20-implementador.md`]: 'informe',
+    [`${F}/evidencia/FND-001/2026-11-20-implementador.md`]: '- Agente / modelo efectivo: implementador / Claude Opus 5.5\ninforme',
     [`${F}/evidencia/FND-001/2026-11-20-validador.md`]: ok,
-    [`${F}/evidencia/FND-001/2026-11-20-contendiente.md`]: 'x\n## Veredicto\nPASS WITH GAPS\n',
+    [`${F}/evidencia/FND-001/2026-11-20-contendiente.md`]: INF('PASS WITH GAPS', { modelo: 'contendiente / Gemini Pro', extra: '- Modelo de la sesión principal: Claude Opus 5.5' }),
     [`${F}/evidencia/FND-001/2026-11-20-calidad-seguridad.md`]: ok,
     'tests/unit/a.spec.js': "it('[FND-001 CA-1] hace algo', () => {});",
   };
@@ -147,7 +151,7 @@ test('dod: evidencia, pruebas etiquetadas, trazabilidad y legacy-scan', () => {
     'master/js/viejo.js': "var u = 'oauth/token';",
   }));
   const fails = dod(ctx.specs[0], ctx).rows.filter((x) => x[0] === 'FAIL').map((x) => x[1]).join('\n');
-  for (const frag of ['validador: FAIL', 'contendiente: sin veredicto', 'CA-1 tiene prueba', 'enfocadas', 'legacy-scan']) assert.match(fails, new RegExp(frag));
+  for (const frag of ['validador: FAIL', 'contendiente: sin veredicto', 'CA-1 tiene prueba', 'enfocadas', 'legacy-scan', 'implementador.md: «Agente']) assert.match(fails, new RegExp(frag));
   const vacio = context(repo({ [`${F}/FND-003-c.md`]: SPEC('FND-003') }));
   assert.match(dod(vacio.specs[0], vacio).toString(), /informe de implementador.*\n[\s\S]*sección 10 completa \(1 filas/);
 });
@@ -405,4 +409,118 @@ test('[HAR-003 CA-1] main context imprime el paquete y --write lo deja en .tmp/c
   assert.equal(main(['context', 'FND-001', '--write', '--full'], w, root), 0);
   assert.deepEqual(w.o, ['.tmp/context/FND-001.md']);
   assert.match(readFileSync(path.join(root, '.tmp', 'context', 'FND-001.md'), 'utf8'), /## 1\. Objetivo y contexto/);
+});
+
+test('[HAR-002 CA-11] verdict: veredicto vigente (último focalizado), negrita y sin veredicto', () => {
+  assert.deepEqual(verdict('## Veredicto\n**PASS WITH GAPS**\n'), { value: 'PASS WITH GAPS' });
+  assert.deepEqual(verdict('## Veredicto\nFAIL — RECHAZADO\n\n## Verificación focalizada a\nVeredicto focalizado: RECHAZADO\n\n## Verificación focalizada b\nVeredicto focalizado: **APROBADO**\n'), { value: 'PASS', focal: 'APROBADO' });
+  assert.deepEqual(verdict('## Veredicto\nPASS\nVeredicto focalizado: RECHAZADO'), { value: 'FAIL', focal: 'RECHAZADO' });
+  assert.deepEqual(verdict('nada'), { value: undefined });
+});
+
+test('[HAR-002 CA-11] dod toma el informe más reciente de cada rol y su veredicto vigente', () => {
+  const E = `${F}/evidencia/FND-001`;
+  const ctx = context(repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('| CA-1 | | | x |', '| CA-1 | t | c | x |'),
+    [`${E}/2026-11-20-implementador.md`]: '- Agente / modelo efectivo: implementador / Claude',
+    [`${E}/2026-11-20-validador.md`]: INF('FAIL'),
+    [`${E}/2026-11-21-validador.md`]: INF('**PASS**'),
+    [`${E}/2026-11-20-contendiente.md`]: INF('FAIL — RECHAZADO', { modelo: 'contendiente / Gemini Pro' }) + '\nVeredicto focalizado: APROBADO\n',
+    [`${E}/2026-11-20-calidad-seguridad.md`]: INF('PASS'),
+    'tests/unit/a.spec.js': "it('[FND-001 CA-1] hace algo', () => {});",
+  }));
+  const r = dod(ctx.specs[0], ctx);
+  assert.equal(r.passed, true, r.toString());
+  assert.match(r.toString(), /veredicto de contendiente: PASS \(focalizado: APROBADO\)/);
+});
+
+test('[HAR-002 CA-3] dod falla si un revisor no trabajó en contexto limpio y lo nombra', () => {
+  const E = `${F}/evidencia/FND-001`;
+  const ctx = context(repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('| CA-1 | | | x |', '| CA-1 | t | c | x |'),
+    [`${E}/2026-11-20-implementador.md`]: '- Agente / modelo efectivo: implementador / Claude',
+    [`${E}/2026-11-20-validador.md`]: INF('PASS', { contexto: 'misma sesión' }),
+    [`${E}/2026-11-20-contendiente.md`]: INF('PASS', { modelo: 'contendiente / Gemini Pro' }).replace(/- Contexto:.*\n/, ''),
+    [`${E}/2026-11-20-calidad-seguridad.md`]: INF('PASS'),
+    'tests/unit/a.spec.js': "it('[FND-001 CA-1] hace algo', () => {});",
+  }));
+  const fails = dod(ctx.specs[0], ctx).rows.filter((x) => x[0] === 'FAIL').map((x) => x[1]).join('\n');
+  assert.match(fails, /2026-11-20-validador\.md: contexto limpio \(misma sesión\)/);
+  assert.match(fails, /2026-11-20-contendiente\.md: contexto limpio \(sin declarar\)/);
+});
+
+test('[HAR-002 CA-7] dod falla si el modelo efectivo no está rellenado o el contendiente repite el de la sesión sin aceptarlo', () => {
+  const E = `${F}/evidencia/FND-001`;
+  const files = (contendiente) => context(repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('| CA-1 | | | x |', '| CA-1 | t | c | x |'),
+    [`${E}/2026-11-20-implementador.md`]: '- Agente / modelo efectivo: implementador / <modelo que muestra Antigravity>',
+    [`${E}/2026-11-20-validador.md`]: INF('PASS'),
+    [`${E}/2026-11-20-contendiente.md`]: contendiente,
+    [`${E}/2026-11-20-calidad-seguridad.md`]: INF('PASS'),
+    'tests/unit/a.spec.js': "it('[FND-001 CA-1] hace algo', () => {});",
+  }));
+  const same = INF('PASS', { modelo: 'contendiente / Gemini Pro', extra: '- Modelo de la sesión principal: gemini-pro' });
+  let ctx = files(same);
+  let fails = dod(ctx.specs[0], ctx).rows.filter((x) => x[0] === 'FAIL').map((x) => x[1]).join('\n');
+  assert.match(fails, /implementador\.md: «Agente \/ modelo efectivo» declarado/);
+  assert.match(fails, /contendiente\.md: modelo distinto al de la sesión o limitación aceptada/);
+  ctx = files(`${same}\n- Limitación aceptada: misma familia por disponibilidad del plan`);
+  fails = dod(ctx.specs[0], ctx).rows.filter((x) => x[0] === 'FAIL').map((x) => x[1]).join('\n');
+  assert.doesNotMatch(fails, /contendiente\.md: modelo/);
+});
+
+test('[HAR-002 CA-8] dod solo cuenta etiquetas en nombres de pruebas ejecutables', () => {
+  const src = [
+    "it('[X-001 CA-1] a', () => {});",
+    "test('[X-001 CA-2] b', { skip: 'pendiente' }, () => {});",
+    "// it('[X-001 CA-3] comentario')",
+    "xit('[X-001 CA-4] omitida', () => {});",
+    "test(`[X-001 CA-5] e`, async () => {});",
+    "test('[X-001 CA-6] con \"comillas\" dentro', () => {});",
+    "it.skip('[X-001 CA-7] omitida', () => {});",
+    "test('[X-001 CA-8] todo', { todo: true });",
+    "const nota = '[X-001 CA-9] solo texto';",
+  ].join('\n');
+  const n = (c) => taggedTests(src, `[X-001 CA-${c}]`);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n), [1, 0, 0, 0, 1, 1, 0, 0, 0]);
+  const E = `${F}/evidencia/FND-001`;
+  const ctx = context(repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('| CA-1 | | | x |', '| CA-1 | t | c | x |'),
+    [`${E}/2026-11-20-implementador.md`]: '- Agente / modelo efectivo: implementador / Claude',
+    [`${E}/2026-11-20-validador.md`]: INF('PASS'),
+    [`${E}/2026-11-21-validador.md`]: INF('FAIL'),
+    [`${E}/2026-11-20-contendiente.md`]: INF('PASS', { modelo: 'contendiente / Gemini Pro' }),
+    [`${E}/2026-11-20-calidad-seguridad.md`]: INF('PASS'),
+    'tests/unit/a.spec.js': "// it('[FND-001 CA-1] hace algo')\ntest('[FND-001 CA-1] x', { skip: true }, () => {});",
+  }));
+  const fails = dod(ctx.specs[0], ctx).rows.filter((x) => x[0] === 'FAIL').map((x) => x[1]).join('\n');
+  assert.match(fails, /veredicto de validador: FAIL/);
+  assert.match(fails, /CA-1 tiene prueba ejecutable etiquetada/);
+});
+
+test('[HAR-002 CA-14] fill y pr: Issue y rama en la spec; título con el formato de pr-conventions', () => {
+  const root = repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('| Issue | #<n> (pendiente) |', '| Issue | #<n> (pendiente) |\n| Rama | `feat/<n>-algo` |'),
+    'specs/fabrica-agentica/f1-arnes/HAR-009-x.md': '# HAR-009: Ajustar el arnés\n\n| Campo | Valor |\n| --- | --- |\n| Issue | #<n> (pendiente) |\n| Rama | `chore/<n>-x` |\n\nRegularización: no.\n',
+  });
+  const file = findSpecFile(root, 'HAR-009');
+  assert.equal(fillSpec(file, 97), 'chore/97-x');
+  assert.match(readFileSync(file, 'utf8'), /\| Issue \| #97 \|/);
+  assert.throws(() => fillSpec(file, 98), /no tiene marcadores/);
+  assert.throws(() => fillSpec(file, 'abc'), /no válido/);
+  assert.throws(() => findSpecFile(root, 'ZZZ-001'), /No existe/);
+  const workflow = readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', '.github', 'workflows', 'pr-conventions.yml'), 'utf8');
+  const types = /const types = '([^']+)'/.exec(workflow)[1];
+  const valid = new RegExp(`^(${types})(\\([a-z0-9-]+\\))?!?: .+ \\(#[0-9]+\\)$`);
+  const p = prInfo(readFileSync(file, 'utf8'), 'specs/fabrica-agentica/f1-arnes/HAR-009-x.md');
+  assert.equal(p.title, 'chore(har-009): ajustar el arnés, regularización (#97)');
+  assert.match(p.title, valid);
+  assert.match(p.body, /Closes #97/);
+  assert.throws(() => prInfo('# HAR-001: x\n| Issue | #<n> |', 'x'), /no tiene Issue/);
+  assert.throws(() => prInfo('sin título', 'x'), /no tiene título/);
+  const o = io();
+  assert.equal(main(['fill', 'FND-001', '12'], o, root), 0);
+  assert.equal(main(['pr', 'FND-001'], o, root), 0);
+  assert.match(o.o.join('\n'), /FND-001: Issue #12, rama feat\/12-algo[\s\S]*feat\(fnd-001\): historia de prueba \(#12\)[\s\S]*--body-file \.tmp\/pr-FND-001\.md/);
+  assert.match(readFileSync(path.join(root, '.tmp', 'pr-FND-001.md'), 'utf8'), /Closes #12/);
 });

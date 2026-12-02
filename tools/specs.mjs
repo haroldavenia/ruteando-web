@@ -102,6 +102,14 @@ export function find(specs, id) {
   return s;
 }
 
+/** Ruta de la spec <ID> en cualquier iniciativa de specs/ (fill y pr también sirven para HAR-*). */
+export function findSpecFile(root, id) {
+  const re = new RegExp(`/${id}-[^/]+\\.md$`);
+  const f = walk(path.join(root, 'specs'), (p) => re.test(p.split(path.sep).join('/')) && !p.includes(`${path.sep}evidencia${path.sep}`))[0];
+  if (!f) throw new Error(`No existe la spec ${id}`);
+  return f;
+}
+
 // ---------- reglas ----------
 export class Report {
   constructor(title) { this.title = title; this.rows = []; }
@@ -148,19 +156,53 @@ export function lint(s, ctx) {
   return r;
 }
 
+/**
+ * Veredicto vigente de un informe de rol (HAR-002 RF-10): el último «Veredicto focalizado» (APROBADO → PASS,
+ * RECHAZADO → FAIL) si existe; si no, el de «## Veredicto». Acepta negrita.
+ */
+export function verdict(text) {
+  const focal = [...text.matchAll(/Veredicto focalizado:\s*\**\s*(APROBADO|RECHAZADO)\b/g)].pop();
+  if (focal) return { value: focal[1] === 'APROBADO' ? 'PASS' : 'FAIL', focal: focal[1] };
+  const m = /## Veredicto\s*\n+\s*\**\s*(PASS WITH GAPS|PASS|FAIL)\b/.exec(text);
+  return { value: m ? m[1] : undefined };
+}
+
+/** Pruebas ejecutables con la etiqueta (HAR-002 RF-7): nombre de it()/test(), sin skip/todo, no comentarios. */
+export function taggedTests(src, tag) {
+  const calls = /(?<![\w.$])(?:it|test)\s*\(\s*(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1\s*,\s*(\{[^}]*\})?/g;
+  return [...src.replace(/^\s*\/\/.*$/gm, '').matchAll(calls)]
+    .filter((m) => m[2].includes(tag) && !/\b(skip|todo)\b/.test(m[3] || '')).length;
+}
+
+const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
 export function dod(s, ctx) {
   const r = new Report(`DoD ${s.id}`);
   const ev = path.join(path.dirname(s.file), 'evidencia', s.id);
-  const files = existsSync(ev) ? readdirSync(ev) : [];
+  const files = existsSync(ev) ? readdirSync(ev).sort() : [];
   for (const rol of ROLES) {
-    const f = files.find((x) => x.endsWith(`-${rol}.md`));
+    // El informe más reciente del rol (nombres AAAA-MM-DD-<rol>.md).
+    const f = files.filter((x) => x.endsWith(`-${rol}.md`)).pop();
     if (!r.check(Boolean(f), `informe de ${rol} en evidencia/${s.id}/`)) continue;
     const t = readFileSync(path.join(ev, f), 'utf8');
-    const v = (/## Veredicto\s*\n+\s*(PASS WITH GAPS|PASS|FAIL)\b/.exec(t) || [])[1];
-    if (rol !== 'implementador') r.check(v === 'PASS' || v === 'PASS WITH GAPS', `veredicto de ${rol}: ${v ?? 'sin veredicto'}`);
+    const modelo = (/Agente \/ modelo efectivo:\s*(.+)$/m.exec(t) || [])[1];
+    r.check(Boolean(modelo) && !/<[^>]+>/.test(modelo), `${f}: «Agente / modelo efectivo» declarado`);
+    if (rol === 'implementador') continue;
+    const v = verdict(t);
+    r.check(v.value === 'PASS' || v.value === 'PASS WITH GAPS', `veredicto de ${rol}: ${v.value ?? 'sin veredicto'}${v.focal ? ` (focalizado: ${v.focal})` : ''}`);
+    const contexto = (/Contexto:\s*(.+)$/m.exec(t) || [])[1];
+    r.check(Boolean(contexto) && !/misma sesión/i.test(contexto) && /limpio|aparte/i.test(contexto), `${f}: contexto limpio (${contexto ? contexto.trim() : 'sin declarar'})`);
+    if (rol === 'contendiente') {
+      const sesion = (/Modelo de la sesión principal:\s*(.+)$/m.exec(t) || [])[1];
+      const propio = modelo ? modelo.split('/').pop() : '';
+      const igual = sesion && norm(sesion) === norm(propio);
+      r.check(!igual || /limitación aceptada/i.test(t), `${f}: modelo distinto al de la sesión o limitación aceptada`);
+    }
   }
-  const tests = ctx.tests.map(([, t]) => t).join('\n');
-  for (const c of s.ca) r.check(tests.includes(`[${s.id} CA-${c.n}]`), `CA-${c.n} tiene prueba etiquetada [${s.id} CA-${c.n}]`);
+  for (const c of s.ca) {
+    const tag = `[${s.id} CA-${c.n}]`;
+    r.check(ctx.tests.some(([, src]) => taggedTests(src, tag) > 0), `CA-${c.n} tiene prueba ejecutable etiquetada ${tag}`);
+  }
   const focus = ctx.tests.filter(([, t]) => /\b(fit|fdescribe|xit|xdescribe)\s*\(|\.(only|skip)\s*\(/.test(t)).map(([f]) => f);
   r.check(focus.length === 0, `sin pruebas enfocadas u omitidas ${focus.join(', ')}`);
   const traz = s.sec['10. Trazabilidad (se completa al cerrar)'] || '';
@@ -417,6 +459,36 @@ export function contextPack(s, ctx, { full = false } = {}) {
   return `${text}\n\n_Paquete: ${text.split('\n').length} líneas, ~${Math.ceil(text.length / 4)} tokens (estimación). La spec completa manda ante cualquier duda._\n`;
 }
 
+// ---------- Issue, rama y PR (HAR-002 RF-13) ----------
+/** Pone el número de Issue y la rama en la spec (sustituye los marcadores `<n>`). Devuelve la rama. */
+export function fillSpec(file, n) {
+  if (!/^\d+$/.test(String(n))) throw new Error(`Número de Issue no válido: ${n}`);
+  const text = readFileSync(file, 'utf8');
+  const out = text.replace(/^\| Issue \| #<n>[^|\n]*\|/m, `| Issue | #${n} |`)
+    .replace(/^(\| Rama \| `[a-z]+\/)<n>(-[^`]+`)/m, `$1${n}$2`);
+  if (out === text) throw new Error('La spec no tiene marcadores <n> en Issue ni Rama');
+  writeFileSync(file, out);
+  return (/^\| Rama \| `([^`]+)`/m.exec(out) || [])[1];
+}
+
+/** Título y cuerpo del PR con el formato de pr-conventions.yml: `<tipo>(<scope>): <descripción> (#<issue>)`. */
+export function prInfo(text, rel) {
+  const h = header(text);
+  const t = /^# ([A-Z]{3}-\d{3}): (.+)$/m.exec(text);
+  if (!t) throw new Error('La spec no tiene título «# <ID>: <título>»');
+  const issueN = (/#(\d+)/.exec(h.Issue || '') || [])[1];
+  if (!issueN) throw new Error('La spec no tiene Issue: ejecuta antes «fill <ID> <issue>»');
+  const rama = ticks(h.Rama)[0] || '';
+  const tipo = (/^(feat|fix|chore|docs|refactor|test|ci|perf|build|revert|hotfix)\//.exec(rama) || [])[1] || 'feat';
+  const regular = /Regularización/.test(text);
+  const desc = t[2].charAt(0).toLowerCase() + t[2].slice(1) + (regular ? ', regularización' : '');
+  const title = `${tipo}(${t[1].toLowerCase()}): ${desc} (#${issueN})`;
+  const body = [`## ${t[1]} · ${t[2]}${regular ? ' (regularización)' : ''}`, '', `Closes #${issueN}`, '', `Spec: \`${rel}\``, '',
+    '### Pendiente', '- [ ] Decisiones de la §11 firmadas', '- [ ] Implementación y evidencia del implementador',
+    '- [ ] Verificación externa y CI en verde, sin checks pendientes', `- [ ] Revisiones independientes${regular ? ' sobre todos los archivos de la §3' : ''}`, ''].join('\n');
+  return { title, body, issue: Number(issueN), rama };
+}
+
 // ---------- CLI ----------
 export function context(root) {
   const t = path.join(root, INITIATIVE, 'trazabilidad');
@@ -452,7 +524,9 @@ export const HELP = `Uso: node tools/specs.mjs <comando>
   contract-diff --openapi <archivo>   Compara /v3/api-docs con endpoint-coverage.json
   contract-diff --postman <colección> Mapea cada petición de Postman a la cobertura (falla si hay rutas sin historia)
   issue <ID> [--write]                Título, etiquetas y cuerpo del Issue (con --write: .tmp/issues/<ID>.md para gh issue create)
-  context <ID> [--full] [--write]     Paquete de contexto compacto para subagentes (con --write: .tmp/context/<ID>.md)`;
+  context <ID> [--full] [--write]     Paquete de contexto compacto para subagentes (con --write: .tmp/context/<ID>.md)
+  fill <ID> <issue>                   Pone el Issue y la rama en la spec (cualquier iniciativa, también HAR-*)
+  pr <ID>                             Título del PR (formato de pr-conventions) y cuerpo en .tmp/pr-<ID>.md`;
 
 export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), err: (t) => process.stderr.write(`${t}\n`) }, root = process.cwd()) {
   const a = parseArgs(argv);
@@ -502,6 +576,21 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
           writeFileSync(path.join(dir, `${id}.md`), pack);
           io.out(`.tmp/context/${id}.md`);
         } else io.out(pack);
+        return 0;
+      }
+      case 'fill': {
+        const file = findSpecFile(root, id);
+        const rama = fillSpec(file, valor);
+        io.out(`${id}: Issue #${valor}, rama ${rama}`);
+        return 0;
+      }
+      case 'pr': {
+        const file = findSpecFile(root, id);
+        const p = prInfo(readFileSync(file, 'utf8'), path.relative(root, file).split(path.sep).join('/'));
+        mkdirSync(path.join(root, '.tmp'), { recursive: true });
+        writeFileSync(path.join(root, '.tmp', `pr-${id}.md`), p.body);
+        io.out(p.title);
+        io.out(`gh pr create --draft --base angularjs-main --title "${p.title}" --body-file .tmp/pr-${id}.md`);
         return 0;
       }
       case 'dod': { const r = dod(find(ctx.specs, id), ctx); io.out(r.toString()); return r.passed ? 0 : 1; }

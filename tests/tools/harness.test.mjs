@@ -94,8 +94,8 @@ test('[FND-001 CA-8] specs.mjs dod falla y lista el CA sin prueba etiquetada', (
   writeFileSync(path.join(tmp, 'tests', 'unit', 'a.spec.js'), `it('${tag} x', () => {});\n`);
   const r = spawnSync(process.execPath, ['tools/specs.mjs', 'dod', 'FND-004'], { cwd: tmp, encoding: 'utf8' });
   assert.notEqual(r.status, 0);
-  assert.match(r.stdout + r.stderr, /CA-2 tiene prueba etiquetada \[FND-004 CA-2\]/);
-  assert.match(r.stdout + r.stderr, /\[PASS\] CA-1 tiene prueba etiquetada/);
+  assert.match(r.stdout + r.stderr, /CA-2 tiene prueba ejecutable etiquetada \[FND-004 CA-2\]/);
+  assert.match(r.stdout + r.stderr, /\[PASS\] CA-1 tiene prueba ejecutable etiquetada/);
 });
 
 test('[FND-001 CA-9] el LCOV de Karma usa rutas relativas y diff-coverage lo procesa', () => {
