@@ -74,4 +74,6 @@ Revisiones con Gemini 4 Carbon (D7): validador (`flash`) FAIL, contendiente FAIL
 
 Resultados (VM de la carpeta, Linux): `node --test tools/test tests/tools` 103/103; `coverage:tools` 99,21 % (`specs.mjs` 99,86 %, `cov-files.mjs` 100 %); ESLint 0; `lint --all` 41 specs; `lint HAR-002` PASS; `dod HAR-002` solo falla por los veredictos (pendiente de la verificación focalizada); `dod FND-001..005` reconoce todas sus etiquetas.
 
-Pendiente: `npm test` en Windows (la persona) y verificación focalizada de los tres revisores.
+Verificación externa (Harold Avenia, Windows, sobre `3870de69`): `npm test` 103/103 (0 fallos); `node tools/specs.mjs lint HAR-002` PASS.
+
+Pendiente: verificación focalizada de los tres revisores.
