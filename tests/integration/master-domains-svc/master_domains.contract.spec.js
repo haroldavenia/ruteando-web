@@ -51,11 +51,16 @@ describe('Contrato de catálogos /api/v1/master-domains (FND-003)', function () 
     });
   }));
 
-  it('[FND-005 CA-5] rw-status-badge tiene tono e icono para cada estado real de paquete y geocodificación', inject(function (RW_STATUS_TONES) {
+  it('[FND-005 CA-5] rw-status-badge tiene tono e icono para cada estado real de paquete, jornada y geocodificación, y ninguno inventado', inject(function (RW_STATUS_TONES) {
     var domains = fixtureBody('get__master-domains');
-    ['PackageStatus', 'GeocodingStatus'].forEach(function (code) {
-      domains.filter(function (d) { return d.code === code; })[0].values.filter(function (v) { return v.active; }).forEach(function (v) {
+    ['PackageStatus', 'JourneyStatus', 'GeocodingStatus'].forEach(function (code) {
+      var values = domains.filter(function (d) { return d.code === code; })[0].values;
+      values.filter(function (v) { return v.active; }).forEach(function (v) {
         expect(RW_STATUS_TONES[code][v.key]).toBeDefined(code + '.' + v.key);
+      });
+      var real = values.map(function (v) { return v.key; });
+      Object.keys(RW_STATUS_TONES[code]).forEach(function (key) {
+        expect(real).toContain(key, code + '.' + key + ' no existe en el catálogo');
       });
     });
   }));

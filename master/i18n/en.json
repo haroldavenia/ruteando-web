@@ -834,7 +834,7 @@
     },
     "table": {
       "range": "{{from}}–{{to}} of {{total}}",
-      "selected": "{{count}} selected",
+      "selected": "Selected: {{count}}",
       "selectPage": "Select page",
       "selectRow": "Select row",
       "actions": "Actions",
@@ -843,11 +843,45 @@
       "next": "Next page"
     },
     "form": {
-      "unsaved": "Unsaved changes"
+      "unsaved": "Unsaved changes",
+      "leave": "You have unsaved changes. Leave without saving?"
     },
     "confirm": {
       "title": "Confirm",
       "message": "Are you sure you want to continue?"
+    },
+    "status": {
+      "none": "No status",
+      "PackageStatus": {
+        "pending": "Pending",
+        "attended": "Attended",
+        "unattended": "Unattended",
+        "cancelled": "Cancelled"
+      },
+      "JourneyStatus": {
+        "planning": "Planning",
+        "in_progress": "In progress",
+        "completed": "Completed",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "GeocodingStatus": {
+        "match": "Exact",
+        "mean": "Approximate",
+        "manual": "Manual",
+        "unmatch": "No match",
+        "unprocessed": "Not processed"
+      },
+      "Active": {
+        "true": "Active",
+        "false": "Inactive"
+      },
+      "InvitationStatus": {
+        "pending": "Pending",
+        "accepted": "Accepted",
+        "revoked": "Revoked",
+        "expired": "Expired"
+      }
     }
   }
 }

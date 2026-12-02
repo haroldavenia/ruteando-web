@@ -42,9 +42,24 @@ test('[FND-002 CA-18] OTP_DELIVERY_FAILED tiene texto propio, distinto del gené
   }
 });
 
-test('[FND-005 CA-1] las claves ui.* y errors.* coinciden en los tres idiomas', () => {
+test('[FND-005 CA-1] las claves ui.* y errors.* coinciden en todos los idiomas (es, en, pt_BR y es_AR mientras exista)', () => {
   const base = flat({ ui: dict('es').ui, errors: dict('es').errors }).sort();
-  for (const lang of ['en', 'es_AR']) {
+  for (const lang of ['en', 'pt_BR', 'es_AR']) {
     assert.deepEqual(flat({ ui: dict(lang).ui, errors: dict(lang).errors }).sort(), base, lang);
+  }
+});
+
+test('[FND-005 CA-5] cada estado de rw-status-badge tiene etiqueta en todos los idiomas', () => {
+  const source = readFileSync(path.join(root, 'master', 'js', 'modules', 'directives', 'rw-status-badge.js'), 'utf8');
+  const tones = JSON.parse(source.match(/RW_STATUS_TONES', (\{[\s\S]*?\n  \})\);/)[1]
+    .replace(/(\w+):/g, '"$1":').replace(/'/g, '"').replace(/""(\w+)""/g, '"$1"'));
+  for (const lang of ['es', 'en', 'pt_BR', 'es_AR']) {
+    const status = dict(lang).ui.status;
+    assert.ok(status.none, `${lang}: ui.status.none`);
+    for (const domain of Object.keys(tones)) {
+      for (const key of Object.keys(tones[domain])) {
+        assert.ok(status[domain] && status[domain][key], `${lang}: ui.status.${domain}.${key}`);
+      }
+    }
   }
 });

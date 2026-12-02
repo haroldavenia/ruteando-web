@@ -10,6 +10,8 @@
 @rw-warning:   #ff902b;
 @rw-danger:    #f05050;
 @rw-muted:     #909fa7;
+// Texto secundario: contraste ≥ 4,5:1 sobre @rw-surface y @rw-canvas (WCAG 1.4.3). @rw-muted queda para bordes e iconos.
+@rw-muted-text: darken(@rw-muted, 20%);
 @rw-text:      #3a3f51;
 @rw-surface:   #ffffff;
 @rw-canvas:    #f5f7fa;
@@ -27,10 +29,10 @@
 }
 
 // Cabecera de pantalla
-.rw-page-head { display: block; .rw-page-title { display: inline-block; margin: 0; font-size: 20px; } .rw-page-head-actions > * { margin-left: @rw-space-2; } }
+.rw-page-head { display: block; .rw-page-title { display: inline-block; margin: 0; font-size: 20px; } .rw-page-subtitle { display: block; color: @rw-muted-text; } .rw-page-head-actions > * { margin-left: @rw-space-2; } }
 
 // Estados de listado
-.rw-list-state .rw-state { padding: @rw-space-4; text-align: center; color: @rw-muted; }
+.rw-list-state .rw-state { padding: @rw-space-4; text-align: center; color: @rw-muted-text; }
 .rw-list-state .rw-state-empty p { margin: @rw-space-2 0 @rw-space-3; }
 .rw-list-state .rw-state-error { text-align: left; .btn { margin-left: @rw-space-3; } }
 
@@ -42,28 +44,30 @@
   .rw-col-actions { width: 1%; }
   .rw-sort { padding: 0; color: inherit; font-weight: 600; }
   .rw-row-selected > td { background: fade(@rw-primary, 10%) !important; }
-  .rw-table-foot { padding: @rw-space-2 @rw-space-3; border-top: 1px solid @rw-border; line-height: 30px; color: @rw-muted; }
+  .rw-table-foot { padding: @rw-space-2 @rw-space-3; border-top: 1px solid @rw-border; line-height: 30px; color: @rw-muted-text; }
   .rw-selected { margin-left: @rw-space-3; color: @rw-text; font-weight: 600; }
   td .btn + .btn { margin-left: @rw-space-1; }
 }
 
-// Insignias (color + icono + texto; nunca solo color)
+// Insignias (color + icono + texto; nunca solo color). El oscurecido de cada tono se calculó para que el texto
+// tenga contraste ≥ 4,5:1 sobre su fondo (fade 15 % sobre blanco): success 5,05 · info 4,78 · warning 4,76 ·
+// danger 4,72 · primary 4,76 · muted 4,77. Si cambia un token, recalcular (docs/ui/sistema-ui.md §4).
 .rw-badge {
   display: inline-block; padding: 2px @rw-space-2; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap;
   .fa { margin-right: 2px; }
 }
-.rw-badge-tone(@c) { color: darken(@c, 18%); background: fade(@c, 15%); border: 1px solid fade(@c, 40%); }
-.rw-badge-success { .rw-badge-tone(@rw-success); }
-.rw-badge-info    { .rw-badge-tone(@rw-info); }
-.rw-badge-warning { .rw-badge-tone(@rw-warning); }
-.rw-badge-danger  { .rw-badge-tone(@rw-danger); }
-.rw-badge-primary { .rw-badge-tone(@rw-primary); }
-.rw-badge-muted   { .rw-badge-tone(@rw-muted); }
+.rw-badge-tone(@c; @darken) { color: darken(@c, @darken); background: fade(@c, 15%); border: 1px solid fade(@c, 40%); }
+.rw-badge-success { .rw-badge-tone(@rw-success; 18%); }
+.rw-badge-info    { .rw-badge-tone(@rw-info; 20%); }
+.rw-badge-warning { .rw-badge-tone(@rw-warning; 25%); }
+.rw-badge-danger  { .rw-badge-tone(@rw-danger; 19%); }
+.rw-badge-primary { .rw-badge-tone(@rw-primary; 20%); }
+.rw-badge-muted   { .rw-badge-tone(@rw-muted; 20%); }
 
 // Barra fija de acciones de formulario
 .rw-form-actions {
   position: sticky; bottom: 0; z-index: 2; padding: @rw-space-3; margin-top: @rw-space-4; text-align: right;
   background: @rw-surface; border-top: 1px solid @rw-border;
   .btn { margin-left: @rw-space-2; }
-  .rw-form-dirty { float: left; line-height: 34px; }
+  .rw-form-dirty { float: left; line-height: 34px; color: darken(@rw-warning, 25%); } // ≥ 4,5:1 sobre blanco (text-warning del tema no llega)
 }
