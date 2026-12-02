@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | En revisión |
+| Estado | Hecha |
 | Iniciativa / Fase | `fabrica-agentica` / `f1-arnes` |
 | Depende de | — |
 | Issue | #102 |
@@ -179,3 +179,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-02 | **[D6]** Alcance: `units.js` pierde el comentario `/* global Intl */` (con `Intl` global en ESLint, el comentario da `no-redeclare`); `orquestador.md` y `tests/api/_client.mjs` entran en la §3 (regla de git en dos partes y `API_REQUIRED`) | Consecuencia directa de RF-1, RF-13 y RF-18 | Harold Avenia (2026-12-02) |
 | 2026-12-02 | **[D8]** Correcciones del ciclo 1 de revisión (validador, contendiente y calidad-seguridad FAIL): rutas de Windows en pruebas (`fileURLToPath`, `pathToFileURL`); `taggedTests` ignora comentarios de bloque, cadenas y suites omitidas y acepta `skip: false` y nombres multilínea; `verdict` ancla «Veredicto focalizado» a inicio de línea (con negrita); `dod` ordena informes del mismo día (`AAAA-MM-DD-N-<rol>.md`), normaliza tildes en «Contexto», rechaza marcadores `<…>` en la cabecera y compara modelos por contención; `pr` solo marca regularización con la viñeta «- Regularización:» y cita el título con comillas simples; `lint`, `dod`, `estado` y `context` resuelven specs de cualquier iniciativa y `dod` cuenta `tools/test`; RF en formato estándar para que `lint HAR-002` pase; `_client.mjs` trata variables en blanco como ausentes; `api-probes.yml` con `concurrency`; `cov-files` une LCOV fusionado, acepta `./`, trunca el porcentaje y valida argumentos; `calidad-seguridad.md` usa `coverage:diff`; `sandbox.md`: la persona ejecuta `npm test` en Windows | Revisiones del 2026-12-02 | Harold Avenia (2026-12-02) |
 | 2026-12-02 | **[D9]** `dod` exige una fila de trazabilidad por CA (una tabla vacía pasaba); detectado por el orquestador al cerrar. Solo restringe: sin nuevo ciclo de revisión | Nota del orquestador en la verificación focalizada | Harold Avenia (2026-12-02) |
+| 2026-12-02 | Estado → Hecha | — | Harold Avenia |
