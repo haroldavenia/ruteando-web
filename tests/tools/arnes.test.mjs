@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { X509Certificate, createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -27,7 +28,8 @@ test('[HAR-002 CA-2] el job programado de sondas exige ejecutarlas y publica su 
   assert.match(wf, /API_REQUIRED: "1"/);
   assert.match(wf, /run: npm run test:api/);
   assert.match(wf, /reports\/junit-api\.xml/);
-  for (const s of ['BACKEND_URL', 'SDD_TEST_EMAIL', 'SDD_TEST_PASSWORD', 'BACKEND_CA_PEM']) assert.match(wf, new RegExp(`secrets\\.${s}`));
+  // El certificado es público y está versionado (HAR-004): no hace falta como secret.
+  for (const s of ['BACKEND_URL', 'SDD_TEST_EMAIL', 'SDD_TEST_PASSWORD']) assert.match(wf, new RegExp(`secrets\\.${s}`));
   assert.doesNotMatch(wf, /echo "\$\{?(BACKEND_CA_PEM|SDD_TEST_PASSWORD)/, 'nunca imprime secretos');
   assert.match(wf, /concurrency:\s*\n\s*group: api-probes/, 'una sola ejecución a la vez (misma cuenta de pruebas)');
   assert.match(read('tests/api/_client.mjs'), /\.trim\(\)/, 'variables en blanco = ausentes');
@@ -136,4 +138,58 @@ test('[HAR-002 CA-21] implementar-spec describe el modo regularización', () => 
   const t = skill('implementar-spec');
   assert.match(t, /## Modo regularización/);
   for (const frag of ['no reescribas', 'mete el error a propósito', 'historico/', 'cov-files', '/implementar-spec <ID>']) assert.ok(t.includes(frag), frag);
+});
+
+/** Archivos de texto bajo una ruta (sin node_modules ni bower_components). */
+function textFiles(dir) {
+  const full = path.join(root, dir);
+  if (!existsSync(full)) return [];
+  if (statSync(full).isFile()) return [dir];
+  return readdirSync(full, { withFileTypes: true })
+    .filter((e) => !['node_modules', 'bower_components'].includes(e.name))
+    .flatMap((e) => (e.isDirectory() ? textFiles(path.join(dir, e.name)) : /\.(md|mjs|js|cjs|yml|yaml|json)$/.test(e.name) ? [path.join(dir, e.name)] : []));
+}
+
+test('[HAR-004 CA-1] angularjs-main solo queda en ADR-0001, ADR-0008 e historias cerradas', () => {
+  const vivos = ['.github', 'tools', '.agents', 'AGENTS.md', 'docs/engineering', 'docs/agent-workflow', 'README.md', '.env.example', 'package.json']
+    .flatMap(textFiles).filter((f) => !/[\\/]test[\\/]|\.test\.mjs$/.test(f));
+  const con = vivos.filter((f) => read(f).includes('angularjs-main'));
+  assert.deepEqual(con, []);
+  for (const wf of ['ci.yml', 'pr-conventions.yml', 'security.yml']) assert.match(read(`.github/workflows/${wf}`), /branches: \[main\]/, wf);
+});
+
+test('[HAR-004 CA-2] ADR-0008 aceptado y ADR-0001 reemplazado', () => {
+  const a8 = read('docs/architecture/adr/0008-main-linea-angularjs.md');
+  assert.match(a8, /Estado: \*\*Aceptado\*\*/);
+  for (const frag of ['archive/angular21', 'angular21-final', 'Reemplaza a ADR-0001']) assert.ok(a8.includes(frag), frag);
+  assert.match(read('docs/architecture/adr/0001-github-flow-y-rama-base.md'), /Estado: \*\*Reemplazado por ADR-0008\*\*/);
+  const idx = read('docs/architecture/adr/README.md');
+  assert.match(idx, /\| \[0001\][^\n]*\| Reemplazado por ADR-0008/);
+  assert.match(idx, /\| \[0008\]\(0008-main-linea-angularjs\.md\)[^\n]*\| Aceptado/);
+});
+
+test('[HAR-004 CA-3] api-probes entra por Tailscale con el environment test, a diario y a mano, nunca en PR', () => {
+  const wf = read('.github/workflows/api-probes.yml');
+  assert.match(wf, /environment: test/);
+  assert.match(wf, /schedule:\s*\n\s*- cron: "17 10 \* \* \*"/);
+  assert.match(wf, /workflow_dispatch:/);
+  assert.doesNotMatch(wf, /pull_request/);
+  assert.match(wf, /uses: tailscale\/github-action@v3/);
+  assert.match(wf, /authkey: \$\{\{ secrets\.TAILSCALE_AUTHKEY \}\}/);
+  assert.match(wf, /vars\.BACKEND_HOST_IP/);
+  assert.match(wf, /BACKEND_CA_FILE: config\/certs\/backend-public\.pem/);
+  assert.doesNotMatch(wf, /BACKEND_CA_PEM/);
+});
+
+test('[HAR-004 CA-4] el certificado del backend de AWS es público, CN=hanoit y su huella coincide con el README', () => {
+  const pem = read('config/certs/backend-public.pem');
+  assert.equal((pem.match(/-----BEGIN /g) || []).length, 1);
+  assert.doesNotMatch(pem, /PRIVATE KEY/);
+  const cert = new X509Certificate(pem);
+  assert.match(cert.subject, /CN=hanoit/);
+  assert.match(cert.subjectAltName, /DNS:hanoit/);
+  assert.ok(read('config/certs/README.md').includes(cert.fingerprint256), 'huella SHA-256 en el README');
+  assert.ok(createHash('sha256'));
+  assert.match(read('.env.example'), /^BACKEND_CA_FILE=config\/certs\/backend-public\.pem$/m);
+  assert.match(read('.env.example'), /Tailscale/);
 });

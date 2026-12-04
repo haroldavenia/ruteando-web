@@ -1,13 +1,13 @@
 name: ci
 
 # Controles bloqueantes de ruteando-web (línea AngularJS). Ver docs/engineering/calidad-y-ci.md y ADR-0005.
-# Rama base: ADR-0001 (propuesta `angularjs-main`; `main` mientras no se decida).
+# Rama base: main (línea AngularJS, ADR-0008).
 on:
   pull_request:
-    branches: [main, angularjs-main]
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   push:
-    branches: [main, angularjs-main]
+    branches: [main]
 
 permissions:
   contents: read

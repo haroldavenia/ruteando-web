@@ -623,3 +623,23 @@ test('[HAR-002 CA-8] dod exige una fila de trazabilidad por CA (la tabla vacía 
   }));
   assert.match(dod(ctx.specs[0], ctx).toString(), /\[FAIL\] sección 10 con una fila por CA \(faltan CA-1\)/);
 });
+
+test('[HAR-004 CA-1] pr imprime gh pr create con --base main', () => {
+  const root = repo({ 'specs/f/MAE-001-x.md': '# MAE-001: Algo\n\n| Campo | Valor |\n| --- | --- |\n| Issue | #42 |\n| Rama | `feat/42-x` |\n' });
+  const o = io();
+  assert.equal(main(['pr', 'MAE-001'], o, root), 0);
+  assert.match(o.o.join('\n'), /gh pr create --draft --base main --title/);
+  assert.doesNotMatch(o.o.join('\n'), /angularjs-main/);
+});
+
+test('[HAR-004 CA-6] lint reconoce dependencias de otras iniciativas (HAR-*)', () => {
+  const root = repo({
+    'specs/fabrica-agentica/f1-arnes/HAR-002-x.md': '# HAR-002: Base\n\n| Campo | Valor |\n| --- | --- |\n| Estado | Hecha |\n',
+    'specs/fabrica-agentica/f1-arnes/HAR-009-y.md': SPEC('HAR-009', { deps: 'HAR-002, ZZZ-001' }),
+  });
+  const o = io();
+  main(['lint', 'HAR-009'], o, root);
+  const out = o.o.join('\n');
+  assert.match(out, /\[PASS\] dependencia HAR-002 existe/);
+  assert.match(out, /\[FAIL\] dependencia ZZZ-001 existe/);
+});

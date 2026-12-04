@@ -4,7 +4,7 @@ name: pr-conventions
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review]
-    branches: [main, angularjs-main]
+    branches: [main]
 
 permissions:
   contents: read

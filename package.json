@@ -43,6 +43,7 @@
     "test:server": "node --test \"tests/server/*.test.mjs\"",
     "test:server:quiet": "node --test --test-reporter=dot \"tests/server/*.test.mjs\"",
     "test:e2e": "node tests/e2e/ensure-build.mjs && playwright test",
+    "check:env": "node tools/check-env.mjs",
     "test:api": "node -e \"require('fs').mkdirSync('reports',{recursive:true})\" && node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit-api.xml \"tests/api/*.api.test.mjs\"",
     "test:all": "npm test && npm run test:unit && npm run test:integration && npm run test:server",
     "coverage": "npm run coverage:tools",

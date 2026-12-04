@@ -129,9 +129,11 @@ export class Report {
 export function lint(s, ctx) {
   const r = new Report(`DoR ${s.id}`);
   const known = new Set(ctx.specs.map((x) => x.id));
+  // Dependencias de otras iniciativas (HAR-*): existen si hay spec en specs/ (HAR-004 RF-6).
+  const exists = (d) => known.has(d) || (() => { try { return Boolean(findSpecFile(ctx.root, d)); } catch { return false; } })();
   r.check(ESTADOS.includes(s.estado), `Estado válido (${s.estado})`);
   r.check(Boolean(s.fase), 'Iniciativa / Fase informada');
-  for (const d of s.deps) r.check(known.has(d), `dependencia ${d} existe`);
+  for (const d of s.deps) r.check(exists(d), `dependencia ${d} existe`);
   for (const k of SECCIONES) r.check(k in s.sec && s.sec[k].trim().length > 0, `sección «${k}»`);
   r.check(s.rf.length > 0, `${s.rf.length} requisitos funcionales`);
   r.check(s.ca.length > 0, `${s.ca.length} criterios de aceptación`);
@@ -657,7 +659,7 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         writeFileSync(path.join(root, '.tmp', `pr-${id}.md`), p.body);
         io.out(p.title);
         // Comillas simples: PowerShell no expande $ ni ` dentro de ellas; una comilla simple se duplica.
-        io.out(`gh pr create --draft --base angularjs-main --title '${p.title.replace(/'/g, "''")}' --body-file .tmp/pr-${id}.md`);
+        io.out(`gh pr create --draft --base main --title '${p.title.replace(/'/g, "''")}' --body-file .tmp/pr-${id}.md`);
         return 0;
       }
       case 'dod': { const r = dod(resolveSpec(ctx, id), ctx); io.out(r.toString()); return r.passed ? 0 : 1; }
