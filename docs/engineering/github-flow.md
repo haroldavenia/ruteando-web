@@ -1,7 +1,7 @@
 # GitHub Flow y gestión del trabajo (ruteando-web)
 
-## 0. Rama base de la línea AngularJS (ADR-0001)
-`origin/main` contiene hoy la reescritura en Angular 21 (`ng-ruteando`) y no tiene `master/js`. Esta migración trabaja sobre la línea AngularJS, así que necesita su propia rama base protegida. Propuesta (ADR-0001, pendiente de aprobación): **`angularjs-main`**, creada desde el commit local actual de la línea AngularJS. Los workflows ya aceptan `main` y `angularjs-main`. Hasta que se decida, nada se empuja.
+## 0. Rama base (ADR-0008)
+`main` es la línea AngularJS y la rama por defecto del repositorio. La reescritura en Angular 21 se descartó (2026-12-04): queda en `archive/angular21` y en la etiqueta `angular21-final`, solo lectura. Al ser `main` la rama por defecto, `Closes #<issue>` cierra el Issue al fusionar y los workflows con `schedule` se ejecutan.
 
 ## 1. Jerarquía de trabajo en Issues
 | Tipo (Issue form) | Etiqueta | Contiene | Se cierra cuando |
@@ -16,7 +16,7 @@ Etiquetas: `fase:f0`…`fase:f8`, `area:fnd|acc|mae|paq|jor|seg|emp|pla|cie|har`
 `Status`: `Backlog` → `Ready` (spec `Lista`) → `In Progress` (rama creada) → `Review` (PR listo) → `Done` (fusionado). `Blocked` siempre con comentario. Campos extra: `Fase`, `Spec`, `Maqueta`, `Prioridad`.
 
 ## 3. Ramas
-- Desde la base actualizada: `git switch angularjs-main && git pull --ff-only && git switch -c <rama>`.
+- Desde la base actualizada: `git switch main && git pull --ff-only && git switch -c <rama>`.
 - Formato `<tipo>/<issue>-<slug>`; antes de existir el Issue, `<tipo>/<ID>-<slug>` (p. ej. `feat/MAE-005-lugares`). Tipos: `feat, fix, chore, docs, refactor, test, ci, perf, build, revert, hotfix`.
 - Vida corta (≤ 3 días). Una rama = una historia.
 - Windows/OneDrive: `git config core.fileMode false`; no cambiar los finales de línea de archivos legacy (CRLF).

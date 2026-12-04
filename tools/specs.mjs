@@ -91,6 +91,12 @@ export function parseSpec(file, root) {
   };
 }
 
+/** Specs de todas las iniciativas de specs/ (la migración y las demás, p. ej. HAR-*). */
+export function loadAllSpecs(root) {
+  return walk(path.join(root, 'specs'), (p) => /\/[A-Z]{3}-\d{3}-[^/]+\.md$/.test(p.split(path.sep).join('/')) && !p.includes(`${path.sep}evidencia${path.sep}`) && !p.includes(`${path.sep}_templates${path.sep}`))
+    .map((f) => parseSpec(f, root)).filter((s) => s.id).sort((a, b) => a.id.localeCompare(b.id));
+}
+
 export function loadSpecs(root) {
   return walk(path.join(root, INITIATIVE), (p) => /\/[A-Z]{3}-\d{3}-[^/]+\.md$/.test(p.split(path.sep).join('/')) && !p.includes(`${path.sep}evidencia${path.sep}`))
     .map((f) => parseSpec(f, root)).sort((a, b) => a.id.localeCompare(b.id));
@@ -105,7 +111,7 @@ export function find(specs, id) {
 /** Ruta de la spec <ID> en cualquier iniciativa de specs/ (fill y pr también sirven para HAR-*). */
 /** Spec por ID: primero en la iniciativa de la migración; si no, en cualquier iniciativa de specs/ (HAR-*). */
 export function resolveSpec(ctx, id) {
-  const s = ctx.specs.find((x) => x.id === id);
+  const s = ctx.specs.find((x) => x.id === id) || (ctx.allSpecs || []).find((x) => x.id === id);
   return s || parseSpec(findSpecFile(ctx.root, id), ctx.root);
 }
 
@@ -128,10 +134,12 @@ export class Report {
 
 export function lint(s, ctx) {
   const r = new Report(`DoR ${s.id}`);
-  const known = new Set(ctx.specs.map((x) => x.id));
+  const known = new Set([...ctx.specs, ...(ctx.allSpecs || [])].map((x) => x.id));
+  // Dependencias de otras iniciativas (HAR-*): existen si hay spec en specs/ (HAR-004 RF-6).
+  const exists = (d) => known.has(d) || (() => { try { return Boolean(findSpecFile(ctx.root, d)); } catch { return false; } })();
   r.check(ESTADOS.includes(s.estado), `Estado válido (${s.estado})`);
   r.check(Boolean(s.fase), 'Iniciativa / Fase informada');
-  for (const d of s.deps) r.check(known.has(d), `dependencia ${d} existe`);
+  for (const d of s.deps) r.check(exists(d), `dependencia ${d} existe`);
   for (const k of SECCIONES) r.check(k in s.sec && s.sec[k].trim().length > 0, `sección «${k}»`);
   r.check(s.rf.length > 0, `${s.rf.length} requisitos funcionales`);
   r.check(s.ca.length > 0, `${s.ca.length} criterios de aceptación`);
@@ -327,8 +335,9 @@ export function traceMarkdown(ctx) {
   return `${L.join('\n')}\n`;
 }
 
-export function next(specs) {
-  const st = Object.fromEntries(specs.map((s) => [s.id, s.estado]));
+export function next(specs, all = specs) {
+  // El estado de una dependencia se busca en todas las iniciativas (HAR-004): FND-010 puede depender de HAR-002.
+  const st = Object.fromEntries([...all, ...specs].map((s) => [s.id, s.estado]));
   const lista = (s) => s.deps.every((d) => CERRADOS.includes(st[d]));
   return {
     enCurso: specs.filter((s) => ['En progreso', 'En revisión'].includes(s.estado)).map((s) => s.id),
@@ -477,7 +486,7 @@ export function fixtureBase(ep) {
 /** Paquete compacto para un subagente: spec sin historia de cambios, contrato citado, fixtures, pruebas y archivos. */
 export function contextPack(s, ctx, { full = false } = {}) {
   const root = ctx.root;
-  const st = Object.fromEntries(ctx.specs.map((x) => [x.id, x.estado]));
+  const st = Object.fromEntries([...(ctx.allSpecs || []), ...ctx.specs].map((x) => [x.id, x.estado]));
   const out = [`# Contexto ${s.id}: ${s.title}`, '',
     `- Spec: \`${s.rel}\` · Estado: ${s.estado} · Fase: \`${s.fase}\``,
     `- Issue: ${s.h.Issue || '—'} · Rama: ${s.h.Rama || '—'}`,
@@ -560,7 +569,7 @@ export function context(root) {
   const json = (f) => (existsSync(path.join(t, f)) ? JSON.parse(readFileSync(path.join(t, f), 'utf8')).items : []);
   const mock = path.join(root, 'docs/ui/maquetas/index.html');
   return {
-    root, specs: loadSpecs(root), legacy: json('legacy-inventory.json'), coverage: json('endpoint-coverage.json'),
+    root, specs: loadSpecs(root), allSpecs: loadAllSpecs(root), legacy: json('legacy-inventory.json'), coverage: json('endpoint-coverage.json'),
     mockup: existsSync(mock) ? readFileSync(mock, 'utf8') : undefined,
     tests: ['tests', path.join('tools', 'test')].flatMap((d) => walk(path.join(root, d), (p) => /\.(js|mjs|cjs)$/.test(p) && !p.includes(`${path.sep}fixtures${path.sep}`)))
       .map((f) => [path.relative(root, f), readFileSync(f, 'utf8')]),
@@ -609,12 +618,15 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         return 0;
       }
       case 'next': {
-        const n = next(ctx.specs);
+        const n = next(ctx.specs, ctx.allSpecs);
         io.out(`En curso: ${n.enCurso.join(', ') || '—'}\nListas para implementar: ${n.listas.join(', ') || '—'}\nBorradores con dependencias cerradas (llevar a DoR): ${n.paraDoR.join(', ') || '—'}`);
         return 0;
       }
       case 'lint': {
-        const list = a.all ? ctx.specs : [resolveSpec(ctx, id)];
+        // --all: toda la migración y las specs de otras iniciativas que sigan abiertas (las HAR cerradas antes de
+        // HAR-004 usan un formato anterior y son historia).
+        const otras = ctx.allSpecs.filter((s) => !ctx.specs.some((x) => x.id === s.id) && !CERRADOS.includes(s.estado));
+        const list = a.all ? [...ctx.specs, ...otras] : [resolveSpec(ctx, id)];
         let ok = true;
         for (const s of list) {
           const r = lint(s, ctx);
@@ -625,7 +637,7 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         return ok ? 0 : 1;
       }
       case 'issue': {
-        const i = issue(find(ctx.specs, id));
+        const i = issue(resolveSpec(ctx, id));
         if (a.write) {
           const dir = path.join(root, '.tmp', 'issues');
           mkdirSync(dir, { recursive: true });
@@ -657,7 +669,7 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         writeFileSync(path.join(root, '.tmp', `pr-${id}.md`), p.body);
         io.out(p.title);
         // Comillas simples: PowerShell no expande $ ni ` dentro de ellas; una comilla simple se duplica.
-        io.out(`gh pr create --draft --base angularjs-main --title '${p.title.replace(/'/g, "''")}' --body-file .tmp/pr-${id}.md`);
+        io.out(`gh pr create --draft --base main --title '${p.title.replace(/'/g, "''")}' --body-file .tmp/pr-${id}.md`);
         return 0;
       }
       case 'dod': { const r = dod(resolveSpec(ctx, id), ctx); io.out(r.toString()); return r.passed ? 0 : 1; }

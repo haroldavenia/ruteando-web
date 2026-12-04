@@ -5,9 +5,9 @@ name: security
 # pineada como en la plantilla harness-engineering (8.30.1).
 on:
   pull_request:
-    branches: [main, angularjs-main]
+    branches: [main]
   push:
-    branches: [main, angularjs-main]
+    branches: [main]
   schedule:
     - cron: "17 6 * * 1"
 

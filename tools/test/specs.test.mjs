@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   header, sections, ids, ticks, loadSpecs, find, lint, dod, legacyHits, trace, traceMarkdown, next, setEstado,
   lintUi, contractDiff, context, parseArgs, main, Report, INITIATIVE, issue, postmanEndpoints, matchEndpoint, postmanDiff,
-  parseEndpoint, contractRefs, fixtureBase, contextPack, verdict, taggedTests, codeOnly, findSpecFile, fillSpec, prInfo,
+  parseEndpoint, contractRefs, fixtureBase, contextPack, verdict, taggedTests, codeOnly, resolveSpec, findSpecFile, fillSpec, prInfo,
 } from '../specs.mjs';
 
 // Cabecera mínima válida de un informe de rol (HAR-002 RF-2, RF-6).
@@ -622,4 +622,46 @@ test('[HAR-002 CA-8] dod exige una fila de trazabilidad por CA (la tabla vacía 
     'tests/unit/a.spec.js': "it('[FND-001 CA-1] hace algo', () => {});",
   }));
   assert.match(dod(ctx.specs[0], ctx).toString(), /\[FAIL\] sección 10 con una fila por CA \(faltan CA-1\)/);
+});
+
+test('[HAR-004 CA-1] pr imprime gh pr create con --base main', () => {
+  const root = repo({ 'specs/f/MAE-001-x.md': '# MAE-001: Algo\n\n| Campo | Valor |\n| --- | --- |\n| Issue | #42 |\n| Rama | `feat/42-x` |\n' });
+  const o = io();
+  assert.equal(main(['pr', 'MAE-001'], o, root), 0);
+  assert.match(o.o.join('\n'), /gh pr create --draft --base main --title/);
+  assert.doesNotMatch(o.o.join('\n'), /angularjs-main/);
+});
+
+test('[HAR-004 CA-6] lint reconoce dependencias de otras iniciativas (HAR-*)', () => {
+  const root = repo({
+    'specs/fabrica-agentica/f1-arnes/HAR-002-x.md': '# HAR-002: Base\n\n| Campo | Valor |\n| --- | --- |\n| Estado | Hecha |\n',
+    'specs/fabrica-agentica/f1-arnes/HAR-009-y.md': SPEC('HAR-009', { deps: 'HAR-002, ZZZ-001' }),
+  });
+  const o = io();
+  main(['lint', 'HAR-009'], o, root);
+  const out = o.o.join('\n');
+  assert.match(out, /\[PASS\] dependencia HAR-002 existe/);
+  assert.match(out, /\[FAIL\] dependencia ZZZ-001 existe/);
+});
+
+test('[HAR-004 CA-6] next, context, issue y lint --all conocen las specs de otras iniciativas (HAR-*)', () => {
+  const H = 'specs/fabrica-agentica/f1-arnes';
+  const root = repo({
+    [`${H}/HAR-002-x.md`]: SPEC('HAR-002', { estado: 'Hecha' }),
+    [`${H}/HAR-003-y.md`]: SPEC('HAR-003', { estado: 'Borrador' }).replace(/- \*\*RF-1\*\* — Hacer algo/, '- RF-1: formato antiguo'),
+    [`${H}/HAR-001-z.md`]: '# HAR-001: Antigua\n\n| Campo | Valor |\n| --- | --- |\n| Estado | Hecha |\n',
+    [`${F}/FND-010-a.md`]: SPEC('FND-010', { estado: 'Lista', deps: 'HAR-002' }),
+  });
+  const ctx = context(root);
+  assert.deepEqual(next(ctx.specs, ctx.allSpecs).listas, ['FND-010']);
+  assert.deepEqual(next(ctx.specs).listas, [], 'sin las demás iniciativas, HAR-002 no se conoce');
+  assert.match(contextPack(resolveSpec(ctx, 'FND-010'), ctx), /Depende de: HAR-002 \(Hecha\)/);
+  const o = io();
+  assert.equal(main(['issue', 'HAR-002'], o, root), 0);
+  assert.match(o.o.join('\n'), /\[HAR-002\] Historia de prueba/);
+  const l = io();
+  assert.equal(main(['lint', '--all'], l, root), 1);
+  const out = l.o.join('\n');
+  assert.match(out, /DoR HAR-003/, 'una HAR abierta con formato antiguo falla en lint --all');
+  assert.doesNotMatch(out, /DoR HAR-001/, 'las HAR cerradas antes de HAR-004 no se revalidan');
 });
