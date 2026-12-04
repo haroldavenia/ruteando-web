@@ -54,4 +54,6 @@ Revisiones con Gemini 4 Carbon: validador PASS, calidad-seguridad PASS (3 Baja),
 
 Resultados (VM de la carpeta): 116/116; `coverage:tools` OK; ESLint 0; `validate-harness` OK. `lint --all` pasa cuando la persona marque HAR-001 y HAR-003 como Hecha (D4).
 
-Pendiente: `npm test` en Windows y verificación focalizada del contendiente (único con hallazgos Media).
+Verificación externa (Harold Avenia, Windows, sobre `b6069ec5`): `npm test` 116/116; `check:env` correcto; HAR-001 y HAR-003 firmadas como Hecha (D4); `lint --all` 42 specs.
+
+Verificación focalizada (Gemini 4 Carbon): solo el contendiente (~2,5 min, sin peticiones de salir del sandbox): hallazgos 1–3 cerrados, veredicto focalizado APROBADO.

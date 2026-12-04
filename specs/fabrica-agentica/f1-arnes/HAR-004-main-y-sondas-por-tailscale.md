@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Lista |
+| Estado | Hecha |
 | Iniciativa / Fase | `fabrica-agentica` / `f1-arnes` |
 | Depende de | HAR-002 |
 | Issue | #104 |
@@ -110,12 +110,19 @@ Ninguna.
 
 - Dependencias: HAR-002 (Hecha). Configuración hecha por la persona: rama `main` por defecto, environment `test` con `TAILSCALE_AUTHKEY` y `BACKEND_HOST_IP`.
 - Riesgos: la clave de Tailscale caduca (máximo 90 días si es una auth key); conviene un OAuth client de Tailscale. Si el environment `test` no tiene los *secrets* de la cuenta de pruebas, el job falla con `API_REQUIRED=1` (comportamiento buscado).
+- Observación Baja del contendiente (verificación focalizada, no bloquea): una comilla sin cerrar seguida de una clave opcional cuyo valor tiene comillas internas puede no detectarse; `npm run test:api` lo revelaría (valor vacío o corrupto).
 - Pendiente de la persona: cerrar el puerto 8000 a internet en el Security Group, rotar las contraseñas de prueba y limitar `tag:ci` en las ACL de Tailscale al puerto 8000 de la máquina de AWS.
 
 ## 10. Trazabilidad (se completa al cerrar)
 
 | CA | Prueba(s) | Commit(s) | Evidencia |
 | --- | --- | --- | --- |
+| CA-1 | `tests/tools/arnes.test.mjs`, `tools/test/specs.test.mjs` | `e1d30f70`, `c08afc5a`, `b6069ec5` | `evidencia/HAR-004/2026-12-04-implementador.md` (adenda), `2026-12-04-validador.md`, `2026-12-04-contendiente.md` (focalizada `b6069ec5`: APROBADO), `2026-12-04-calidad-seguridad.md`; `npm test` 116/116 en Windows; CI del PR |
+| CA-2 | `tests/tools/arnes.test.mjs` | `c08afc5a` | `evidencia/HAR-004/2026-12-04-implementador.md` (adenda), `2026-12-04-validador.md`, `2026-12-04-contendiente.md` (focalizada `b6069ec5`: APROBADO), `2026-12-04-calidad-seguridad.md`; `npm test` 116/116 en Windows; CI del PR |
+| CA-3 | `tests/tools/arnes.test.mjs` | `e1d30f70`, `b6069ec5` | `evidencia/HAR-004/2026-12-04-implementador.md` (adenda), `2026-12-04-validador.md`, `2026-12-04-contendiente.md` (focalizada `b6069ec5`: APROBADO), `2026-12-04-calidad-seguridad.md`; `npm test` 116/116 en Windows; CI del PR — `npm run test:api` 6/6 por Tailscale en la máquina de la persona; primera ejecución en GitHub tras el merge |
+| CA-4 | `tests/tools/arnes.test.mjs` | `e1d30f70`, `c08afc5a` | `evidencia/HAR-004/2026-12-04-implementador.md` (adenda), `2026-12-04-validador.md`, `2026-12-04-contendiente.md` (focalizada `b6069ec5`: APROBADO), `2026-12-04-calidad-seguridad.md`; `npm test` 116/116 en Windows; CI del PR |
+| CA-5 | `tools/test/check-env.test.mjs` | `e1d30f70`, `b6069ec5` | `evidencia/HAR-004/2026-12-04-implementador.md` (adenda), `2026-12-04-validador.md`, `2026-12-04-contendiente.md` (focalizada `b6069ec5`: APROBADO), `2026-12-04-calidad-seguridad.md`; `npm test` 116/116 en Windows; CI del PR |
+| CA-6 | `tools/test/specs.test.mjs` | `e1d30f70`, `b6069ec5` | `evidencia/HAR-004/2026-12-04-implementador.md` (adenda), `2026-12-04-validador.md`, `2026-12-04-contendiente.md` (focalizada `b6069ec5`: APROBADO), `2026-12-04-calidad-seguridad.md`; `npm test` 116/116 en Windows; CI del PR |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -127,3 +134,4 @@ Ninguna.
 | 2026-12-04 | Estado → Lista | — | Harold Avenia |
 | 2026-12-04 | **[D3]** Correcciones del ciclo 1 de revisión (contendiente PASS WITH GAPS, calidad-seguridad con observaciones): `check:env` detecta BOM y valores que empiezan por `#`, acepta multilínea con `=` y nunca nombra fragmentos que no parecen variables; `specs.mjs` conoce las HAR-* en `next`, `context`, `issue` y `lint --all`; `api-probes` valida IP y URL antes de escribir en `/etc/hosts` y fija la acción de Tailscale por SHA; las guías remiten a ADR-0008. Alcance: `github-flow.md`, `iniciar-historia`, plantilla de PR y `docs/plan/README.md` | Revisiones del 2026-12-04 | Harold Avenia (2026-12-04) |
 | 2026-12-04 | **[D4]** `lint --all` valida también las specs abiertas de otras iniciativas; HAR-001 y HAR-003 (ya fusionadas, en «En revisión» y «Borrador») pasan a Hecha por la persona; las HAR cerradas en formato anterior no se revalidan | Si no, el CI fallaría por su formato antiguo | Harold Avenia (2026-12-04) |
+| 2026-12-04 | Estado → Hecha | — | Harold Avenia |
