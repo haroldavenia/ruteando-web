@@ -56,3 +56,28 @@ node --test --test-reporter=junit --test-reporter-destination="$env:TEMP\test-ju
   - **Verificación externa de la persona en Windows**: `npm test` (`112/112`, 0 fallos), `npm run check:env` (`exit 0`, sin valores impresos), `npm run test:api` por Tailscale (`6/6`, 2026-12-04).
   - **Verificación externa en VM Linux**: `node --test "tools/test/*.test.mjs" "tests/tools/*.test.mjs"` (`112 pass, 0 fail`), `npm run coverage:tools` (`99,26 %`), `npx -y eslint@10.15.0 tools tests/tools` (`exit 0`).
 - **Archivo excluido por instrucción**: no se leyó `specs/fabrica-agentica/f1-arnes/evidencia/HAR-004/2026-12-04-implementador.md` ni `.env`.
+
+## Verificación focalizada b6069ec5
+
+| Hallazgo | Estado (Cerrado/Abierto) | Evidencia / prueba |
+| --- | --- | --- |
+| `#1` (Media — falsos verdes en `check:env` con BOM UTF-8 y `#` sin comillas) | Cerrado | `tools/check-env.mjs:22-23,44-45,58,75,81` y pruebas `[HAR-004 CA-5]` en `tools/test/check-env.test.mjs` (`58/58` PASS). Re-ejecución en `$env:TEMP`: `\uFEFFBACKEND_URL=https://hanoit:8000` devuelve `exit 1` (aviso BOM) y `SDD_TEST_PASSWORD=#Secreta123` devuelve `exit 1` nombrando `SDD_TEST_PASSWORD`. |
+| `#2` (Media — fuga de prefijo previo a `=` en tokens y falso positivo multilínea con `=`) | Cerrado | `tools/check-env.mjs:13,38-42,62-63,80` (`ENV_NAME`, `raras`, multilínea). Re-ejecución en `$env:TEMP`: `YWJjZGVmZ2hpamts==` y `SDD_TEST_PASSWORD="unclosed\ndG9rZW5TZWNyZXRvMTIz=` no imprimen ningún prefijo de token (solo `1 líneas que no parecen variables`); `NOTE="line1\nFOO=bar\nline3"\nB=2` devuelve `exit 0`. |
+| `#3` (Media — `HAR-*` ignoradas en `next`, `contextPack`, `lint --all` e `issue`) | Cerrado | `tools/specs.mjs:95-98,113-116,338-340,489,621,628-629,640` y prueba `[HAR-004 CA-6]` en `tools/test/specs.test.mjs`. `node tools/specs.mjs lint --all` valida 42 specs (`42 specs: todas cumplen`); re-ejecución en `$env:TEMP` con `HAR-002` `Hecha`, `HAR-003` `Borrador` inválida y `FND-010` `Lista` (`Depende de: HAR-002`): `next` devuelve `listas: ['FND-010']`, `contextPack` muestra `Depende de: HAR-002 (Hecha)`, `lint --all` falla con `DoR HAR-003` (`exit 1`) e `issue HAR-002` devuelve `[HAR-002] Titulo` (`exit 0`). |
+
+### Nuevas entradas probadas sobre las correcciones (2 / 2)
+1. **Corrección `#1/#2` (`tools/check-env.mjs`)**: `.env` con `A="sin cerrar\nB=valor "con comilla"\nC=1` y `.env.example` con `A=\nC=\n# [opcional]\nB=`. Observado: `checkEnv.main` devuelve `exit 0` (`✔ .env correcto (no se muestra ningún valor)`) porque `tools/check-env.mjs:41` solo trata una línea `KEY_LINE` siguiente como otra asignación si su valor empieza por comilla (`QUOTES.includes(next[2].trim()[0])`), mientras `node:util.parseEnv` absorbe `B` dentro de `A` (`{ A: 'sin cerrar\nB=valor ', C: '1' }`). Clasificación: **Observación (no bloquea)** (severidad Baja: requiere simultáneamente comilla sin cerrar, otra clave opcional o ausente de la plantilla y una comilla interna sin abrir al inicio de su valor).
+2. **Corrección `#3` (`tools/specs.mjs`)**: repo en `$env:TEMP` con `HAR-004` en `Lista`, `HAR-002` en `Descartada`, `FND-010` (`Depende de: HAR-004`) y `FND-011` (`Depende de: HAR-002`), más `main(['context', 'HAR-004'])` y `main(['dod', 'HAR-004'])`. Observado: `next` devuelve `listas: ['FND-011']` (mantiene bloqueada `FND-010` hasta cierre de `HAR-004`), `context HAR-004` devuelve `exit 0` con `# Contexto HAR-004` y `dod HAR-004` evalúa `== DoD HAR-004`. Sin brechas.
+
+### Comandos ejecutados y verificación externa citada (`b6069ec5`)
+```
+git rev-parse --abbrev-ref HEAD; git rev-parse HEAD -> exit 0 (chore/104-main-y-sondas-tailscale @ b6069ec57ddccbeda3841b88ddef5cbe7ecec816)
+git status --short -> exit 0 (limpio, sin cambios ni archivos temporales)
+node --test tools/test/check-env.test.mjs tools/test/specs.test.mjs tests/tools/arnes.test.mjs -> exit 0 (58 pass, 0 fail)
+node tools/specs.mjs lint --all -> exit 0 (42 specs: todas cumplen)
+node $env:TEMP\repro-har004-b6069ec5.mjs (re-ejecución #1..#3; borrado al terminar) -> exit 0
+node $env:TEMP\new2-har004-b6069ec5.mjs (2 entradas nuevas sobre #1..#3; borrado al terminar) -> exit 0
+```
+- **Verificación externa y CI en `b6069ec5` citados**: persona en Windows (`npm test` `116/116`, `npm run check:env` `exit 0`), VM Linux (`node --test tools/test tests/tools` `116/116`, `npm run coverage:tools` OK, ESLint `0`, `validate-harness` OK) y CI del PR en verde.
+
+Veredicto focalizado: APROBADO
