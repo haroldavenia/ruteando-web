@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Borrador |
+| Estado | Lista |
 | Iniciativa / Fase | `fabrica-agentica` / `f1-arnes` |
 | Depende de | HAR-002 |
 | Issue | #104 |
@@ -43,7 +43,7 @@ Como responsable de ingeniería, quiero que el repositorio refleje que `main` es
 - `docs/engineering/calidad-y-ci.md`
 - `docs/agent-workflow/sandbox.md`
 - `config/certs/README.md`
-- `config/certs/hanoit-aws.pem`
+- `config/certs/backend-public.pem`
 - `.env.example`
 - `package.json`
 - `tools/specs.mjs`
@@ -61,7 +61,7 @@ Como responsable de ingeniería, quiero que el repositorio refleje que `main` es
 - **RF-1** — Workflows, herramientas y guías usan `main` como rama base; `angularjs-main` solo aparece en ADR-0001, ADR-0008 y en specs y evidencias cerradas.
 - **RF-2** — ADR-0008 registra la decisión (Angular 21 descartada, `main` = línea AngularJS, archivo `archive/angular21` y etiqueta `angular21-final`) y ADR-0001 pasa a «Reemplazado por ADR-0008».
 - **RF-3** — `api-probes.yml` usa el environment `test`, entra a Tailscale con `tailscale/github-action` y el secret `TAILSCALE_AUTHKEY`, resuelve `hanoit` con `vars.BACKEND_HOST_IP`, valida TLS con el certificado versionado y se ejecuta a diario y a mano; nunca en pull requests.
-- **RF-4** — El certificado público del backend de AWS se versiona en `config/certs/hanoit-aws.pem` (sin clave privada), con su huella en `config/certs/README.md`; `.env.example` lo usa por defecto y explica la resolución de `hanoit` por Tailscale.
+- **RF-4** — El certificado público del backend de AWS se versiona en `config/certs/backend-public.pem` (sin clave privada), con su huella en `config/certs/README.md`; `.env.example` lo usa por defecto y explica la resolución de `hanoit` por Tailscale.
 - **RF-5** — `npm run check:env` compara `.env` con `.env.example`: lista claves que faltan, detecta comillas sin cerrar y valores con `#` sin comillas, y nunca imprime valores.
 - **RF-6** — `specs.mjs lint` reconoce dependencias de cualquier iniciativa (`HAR-*`), no solo de la migración.
 
@@ -74,7 +74,7 @@ Como responsable de ingeniería, quiero que el repositorio refleje que `main` es
 - **CA-1** (RF-1) — Dado el repositorio, Cuando busco `angularjs-main` fuera de ADR-0001, ADR-0008 y specs/evidencias cerradas, Entonces no aparece; y `node tools/specs.mjs pr <ID>` imprime `--base main`.
 - **CA-2** (RF-2) — Dado `docs/architecture/adr/`, Entonces ADR-0008 está «Aceptado» y ADR-0001 dice «Reemplazado por ADR-0008».
 - **CA-3** (RF-3) — Dado `api-probes.yml`, Entonces declara `environment: test`, `schedule` y `workflow_dispatch` sin `pull_request`, usa `tailscale/github-action` con `secrets.TAILSCALE_AUTHKEY`, mapea `hanoit` a `vars.BACKEND_HOST_IP` y `BACKEND_CA_FILE` apunta al certificado versionado.
-- **CA-4** (RF-4) — Dado `config/certs/hanoit-aws.pem`, Entonces es un único certificado público con `CN=hanoit`, sin clave privada, y su huella SHA-256 coincide con la de `config/certs/README.md`.
+- **CA-4** (RF-4) — Dado `config/certs/backend-public.pem`, Entonces es un único certificado público con `CN=hanoit`, sin clave privada, y su huella SHA-256 coincide con la de `config/certs/README.md`.
 - **CA-5** (RF-5) — Dado un `.env` con una comilla sin cerrar, una clave ausente y un valor con `#` sin comillas, Cuando ejecuto `check:env`, Entonces sale 1, nombra las tres claves y no imprime ningún valor.
 - **CA-6** (RF-6) — Dado una spec que depende de `HAR-002`, Cuando ejecuto `node tools/specs.mjs lint <ID>`, Entonces la dependencia cuenta como existente.
 
@@ -115,5 +115,6 @@ Ninguna.
 | Fecha | Decisión | Motivo | Aprobó |
 | --- | --- | --- | --- |
 | 2026-12-04 | Se crea tras el cambio de rama base (`angularjs-main` → `main`) y el backend en AWS por Tailscale | Decisión de Harold Avenia: línea Angular 21 descartada | Harold Avenia |
-| 2026-12-04 | **[D1]** El certificado nuevo se versiona como `hanoit-aws.pem`; `hanoit-dev.pem` se conserva para un backend local | `backend-public.pem` no dice a qué backend corresponde | pendiente |
-| 2026-12-04 | **[D2]** Las sondas en GitHub corren a diario a las 10:17 UTC (5:17 en Colombia) y a mano | Detectar cambios del backend antes de la jornada | pendiente |
+| 2026-12-04 | **[D1]** El certificado del backend de AWS se versiona con el nombre que ya usa el `.env`: `config/certs/backend-public.pem`; `hanoit-dev.pem` se conserva para un backend local y el README de `config/certs` explica cuál es cuál | Decisión de Harold Avenia | Harold Avenia (2026-12-04) |
+| 2026-12-04 | **[D2]** Las sondas en GitHub corren todos los días a las 10:17 UTC (5:17 en Colombia) y a mano (`gh workflow run api-probes.yml`) | Detectar cambios del backend antes de la jornada (opción B) | Harold Avenia (2026-12-04) |
+| 2026-12-04 | Estado → Lista | — | Harold Avenia |
