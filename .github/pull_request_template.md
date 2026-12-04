@@ -36,7 +36,7 @@ Cobertura del diff: <n> % (umbral 90 %). Cobertura global (informativa): <n> %.
 - 
 
 ## Checklist del autor
-- [ ] Rama creada desde la rama base (ADR-0001) y vinculada al Issue
+- [ ] Rama creada desde `main` (ADR-0008) y vinculada al Issue
 - [ ] Sin secretos, tokens ni datos personales en código, logs, fixtures o evidencia
 - [ ] Textos nuevos en `es`, `en` y `es_AR`
 - [ ] Spec actualizada si cambió el alcance (sección 11)

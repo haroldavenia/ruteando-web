@@ -3,7 +3,7 @@
 - Issues (generados desde las specs): [`issues.md`](issues.md).
 - Fases, historias, dependencias y olas: [`specs/migracion-api-v1/README.md`](../../specs/migracion-api-v1/README.md) (fuente única; `node tools/specs.mjs status` y `next` dan el estado vivo).
 - Pendientes del backend: `docs/contracts/contract-gaps.md` y `docs/contracts/known-backend-defects.md`.
-- Decisiones abiertas que bloquean publicar: ADR-0001 (rama base).
+- Rama base: `main` (ADR-0008, 2026-12-04); ya no bloquea publicar.
 
 ## Orden recomendado tras F0
 1. Ola 3: ACC-001 (sesión) y MAE-004 (geocodificación).

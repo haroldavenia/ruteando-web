@@ -45,21 +45,28 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Entrar a la red Tailscale (clave efímera)
-        uses: tailscale/github-action@v3
+        # Acción de terceros con acceso a la clave: fijada por SHA del tag v3 (no por la etiqueta, que es mutable).
+        uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3
         with:
           authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
           tags: tag:ci
       - name: Resolver hanoit a la IP Tailscale del backend
         env:
           BACKEND_HOST_IP: ${{ vars.BACKEND_HOST_IP }}
+        # Valida antes de escribir en /etc/hosts: IP real (net.isIP) y URL https con nombre; los errores nunca
+        # muestran el valor del secret.
         run: |
           set -euo pipefail
-          if [ -z "${BACKEND_HOST_IP:-}" ] || [ -z "${BACKEND_URL:-}" ]; then
-            echo "::error::Faltan BACKEND_HOST_IP (variable) o BACKEND_URL (secret) en el environment test."
-            exit 1
-          fi
-          host=$(node -e "console.log(new URL(process.env.BACKEND_URL).hostname)")
-          echo "$BACKEND_HOST_IP $host" | sudo tee -a /etc/hosts > /dev/null
+          line=$(node -e '
+            const net = require("node:net");
+            const ip = (process.env.BACKEND_HOST_IP || "").trim();
+            let host = "";
+            try { const u = new URL(process.env.BACKEND_URL || ""); if (u.protocol === "https:") host = u.hostname; } catch { /* sin detalle */ }
+            if (!net.isIP(ip)) { console.error("BACKEND_HOST_IP (variable del environment test) no es una IP válida"); process.exit(1); }
+            if (!/^[a-z0-9.-]+$/i.test(host)) { console.error("BACKEND_URL (secret del environment test) no es una URL https con nombre de host"); process.exit(1); }
+            process.stdout.write(`${ip} ${host}`);
+          ')
+          echo "$line" | sudo tee -a /etc/hosts > /dev/null
       - name: Sondas (falla si alguna no se ejecuta)
         run: npm run test:api
       - uses: actions/upload-artifact@v4

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | En revisión |
+| Estado | Hecha |
 | Iniciativa / Fase | `fabrica-agentica` / `f1-arnes` |
 | Issue | #<n> (pendiente) |
 | Rama | `chore/HAR-001-arnes-ruteando-web` |
@@ -68,3 +68,4 @@ Ninguna.
 | --- | --- | --- | --- |
 | 2026-11-20 | Spec creada | Adopción de harness-engineering | pendiente |
 | 2026-11-25 | `orquestador.md`: se añade `invoke_subagent` a `tools`. La lista `tools` es explícita y no lo incluía, así que el orquestador no podía delegar en implementador ni revisores (detectado al lanzar las revisiones de FND-001) | Documentación de subagentes de Antigravity (`tools`: lista explícita de herramientas permitidas) | Harold Avenia |
+| 2026-12-04 | Estado → Hecha | — | Harold Avenia |

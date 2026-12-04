@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Borrador |
+| Estado | Hecha |
 | Iniciativa / Fase | `fabrica-agentica` / `f1-arnes` |
 | Depende de | — |
 | Issue | #95 |
@@ -85,3 +85,4 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-01 | Se crea la historia: codebase-memory, graphify, paquete de contexto y salidas silenciosas | Reducir el uso de tokens de la fábrica | Harold Avenia |
 | 2026-12-01 | Obsidian queda fuera del alcance | No aporta a los agentes | Harold Avenia |
 | 2026-12-01 | Regla fija: git de escritura (add, commit, push, rebase, reset, merge) lo ejecuta la persona con un bloque de PowerShell que prepara el agente | Ahorro de créditos (FND-003 costó ~2 500 créditos, muchas vueltas de aprobación) y evitar commits con mensaje o contenido equivocados | Harold Avenia |
+| 2026-12-04 | Estado → Hecha | — | Harold Avenia |

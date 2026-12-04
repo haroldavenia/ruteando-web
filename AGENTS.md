@@ -5,7 +5,7 @@ Proyecto: **ruteando-web** — panel web de planificación de rutas en **Angular
 ## 1. Principios no negociables
 1. **Si no está en el repositorio, no existe.** Requisitos, contrato, decisiones y estado se leen de specs, `docs/contracts/`, ADR, Issues y PR; nunca de memoria de chat ni de un índice de código.
 2. **Sin spec no hay código.** Todo cambio corresponde a una historia con spec atómica (`specs/<iniciativa>/<fase>/<ID>-<slug>.md`), criterios de aceptación verificables y rama propia.
-3. **Nunca trabajes en la rama base.** Rama corta → Pull Request → CI → aprobación humana → squash merge. Los agentes no aprueban, no fusionan y no cambian reglas de GitHub. La rama base de esta línea AngularJS se define en ADR-0001.
+3. **Nunca trabajes en la rama base.** Rama corta → Pull Request → CI → aprobación humana → squash merge. Los agentes no aprueban, no fusionan y no cambian reglas de GitHub. La rama base es `main`, la línea AngularJS (ADR-0008).
 4. **No inventes** endpoints, campos, códigos de error, comandos, resultados de pruebas ni cumplimiento de criterios. Lo no verificado se reporta como "No verificado". El contrato del backend está en `docs/contracts/source/` (canónico: `migration-guide.md`).
 5. **Alcance cerrado.** Solo se editan los "Archivos autorizados" de la spec. Un cambio de alcance se registra primero en la sección 11 y lo aprueba un humano.
 6. **Seguridad.** Nunca escribas, copies ni imprimas secretos, tokens, contraseñas (tampoco las de `.env`) ni datos personales en código, evidencia o logs. Nunca ejecutes acciones destructivas contra el backend compartido ni `push --force`/`reset --hard` en ramas compartidas.

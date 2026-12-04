@@ -174,7 +174,9 @@ test('[HAR-004 CA-3] api-probes entra por Tailscale con el environment test, a d
   assert.match(wf, /schedule:\s*\n\s*- cron: "17 10 \* \* \*"/);
   assert.match(wf, /workflow_dispatch:/);
   assert.doesNotMatch(wf, /pull_request/);
-  assert.match(wf, /uses: tailscale\/github-action@v3/);
+  assert.match(wf, /uses: tailscale\/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3/, 'acción de terceros fijada por SHA');
+  assert.match(wf, /net\.isIP/, 'BACKEND_HOST_IP validada como IP');
+  assert.doesNotMatch(wf, /echo "\$BACKEND_HOST_IP/, 'no se escribe en /etc/hosts sin validar');
   assert.match(wf, /authkey: \$\{\{ secrets\.TAILSCALE_AUTHKEY \}\}/);
   assert.match(wf, /vars\.BACKEND_HOST_IP/);
   assert.match(wf, /BACKEND_CA_FILE: config\/certs\/backend-public\.pem/);
@@ -192,4 +194,11 @@ test('[HAR-004 CA-4] el certificado del backend de AWS es público, CN=hanoit y 
   assert.ok(createHash('sha256'));
   assert.match(read('.env.example'), /^BACKEND_CA_FILE=config\/certs\/backend-public\.pem$/m);
   assert.match(read('.env.example'), /Tailscale/);
+});
+
+test('[HAR-004 CA-1] las guías y plantillas remiten a ADR-0008 para la rama base', () => {
+  for (const f of ['AGENTS.md', '.agents/rules/github-flow.md', '.agents/skills/iniciar-historia/SKILL.md', '.github/pull_request_template.md', 'docs/plan/README.md']) {
+    assert.doesNotMatch(read(f), /ADR-0001/, f);
+  }
+  assert.match(read('AGENTS.md'), /ADR-0008/);
 });

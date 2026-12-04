@@ -42,3 +42,30 @@ test('[HAR-004 CA-5] check:env sale 0 con un .env correcto y 2 si falta un archi
   assert.match(out.join('\n'), /no existe[\s\S]*\.env correcto/);
   assert.deepEqual(parse('A="línea\nmultilínea"\nB=2').map((e) => e.key), ['A', 'B']);
 });
+
+test('[HAR-004 CA-5] check:env: BOM inicial, valor que empieza por # y multilínea con = dentro', () => {
+  const bom = check(parse('\uFEFFBACKEND_URL=https://hanoit:8000\nSDD_TEST_PASSWORD=#Secreta123\n'), parse('BACKEND_URL=\nSDD_TEST_PASSWORD=\n'));
+  assert.equal(bom.bom, true);
+  assert.deepEqual(bom.hash, ['SDD_TEST_PASSWORD']);
+  assert.deepEqual(bom.missing, []);
+  const multi = parse('NOTE="línea 1\nFOO=bar\nlínea 3"\nB=2\n');
+  assert.deepEqual(multi.map((e) => [e.key, e.unclosed]), [['NOTE', false], ['B', false]]);
+  const swallow = parse('A="sin cerrar\nB="otra"\n');
+  assert.deepEqual(swallow.map((e) => [e.key, e.unclosed]), [['A', true], ['B', false]]);
+});
+
+test('[HAR-004 CA-5] check:env no imprime fragmentos que no parecen nombres de variable (p. ej. tokens con =)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'env-'));
+  writeFileSync(path.join(dir, '.env.example'), 'A=\n');
+  writeFileSync(path.join(dir, '.env'), 'A=1\nYWJjZGVmZ2hpamts==\ndG9rZW5TZWNyZXRvMTIz=x\nOTRA_CLAVE=1\n\uFEFF');
+  const out = [];
+  main([], { out: (t) => out.push(t) }, dir);
+  const text = out.join('\n');
+  assert.ok(!text.includes('YWJjZGVmZ2hpamts') && !text.includes('dG9rZW5TZWNyZXRvMTIz'), text);
+  assert.match(text, /OTRA_CLAVE/);
+  assert.match(text, /2 líneas que no parecen variables/);
+  writeFileSync(path.join(dir, '.env'), '\uFEFFA=1\n');
+  out.length = 0;
+  assert.equal(main([], { out: (t) => out.push(t) }, dir), 1);
+  assert.match(out.join('\n'), /BOM/);
+});

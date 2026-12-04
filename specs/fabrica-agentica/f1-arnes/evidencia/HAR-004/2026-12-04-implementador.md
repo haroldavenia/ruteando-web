@@ -38,3 +38,20 @@ npm run test:api (persona, Windows, por Tailscale, 2026-12-04) -> 6/6
 ## Limitaciones y no verificado
 - CA-3 en GitHub: la primera ejecución real del job (`gh workflow run api-probes.yml`) se hace tras el merge, con los *secrets* del environment `test` completos.
 - `npm test` en Windows: lo ejecuta la persona (verificación externa).
+
+## Adenda 2026-12-04 · correcciones del ciclo 1 de revisión (D3, D4)
+
+Revisiones con Gemini 4 Carbon: validador PASS, calidad-seguridad PASS (3 Baja), contendiente PASS WITH GAPS (3 Media, 2 Baja). TDD: 5 pruebas en rojo con `c08afc5a`, verdes tras el cambio.
+
+| Hallazgo | Corrección | Prueba |
+| --- | --- | --- |
+| Contendiente 1, calidad H-3 (BOM; `#` al inicio del valor) | `parse` detecta BOM (error) y cualquier `#` en un valor sin comillas | CA-5 «BOM inicial, valor que empieza por #…» |
+| Contendiente 2 (fragmentos de token impresos; multilínea con `=`) | Solo se nombran claves `MAYÚSCULAS_Y_GUIONES`; el resto se cuenta sin mostrar; multilínea válida si la cierra una línea que no es otra asignación con comillas | CA-5 «no imprime fragmentos…» |
+| Contendiente 3 (HAR-* invisibles para `next`, `context`, `issue`, `lint --all`) | `allSpecs`; `lint --all` incluye las specs abiertas de otras iniciativas (D4) | CA-6 «next, context, issue y lint --all…» |
+| Contendiente 4, calidad H-1 (`/etc/hosts` sin validar) | `net.isIP` y URL https con nombre antes de escribir; errores sin valores | CA-3 |
+| Calidad H-2 (acción por etiqueta) | `tailscale/github-action@6cae46e2… # v3` | CA-3 |
+| Contendiente 5 (guías con ADR-0001) | AGENTS.md, regla `github-flow`, `iniciar-historia`, plantilla de PR y `docs/plan` remiten a ADR-0008 | CA-1 «las guías y plantillas remiten a ADR-0008» |
+
+Resultados (VM de la carpeta): 116/116; `coverage:tools` OK; ESLint 0; `validate-harness` OK. `lint --all` pasa cuando la persona marque HAR-001 y HAR-003 como Hecha (D4).
+
+Pendiente: `npm test` en Windows y verificación focalizada del contendiente (único con hallazgos Media).

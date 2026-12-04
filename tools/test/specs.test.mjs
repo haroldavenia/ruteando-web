@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   header, sections, ids, ticks, loadSpecs, find, lint, dod, legacyHits, trace, traceMarkdown, next, setEstado,
   lintUi, contractDiff, context, parseArgs, main, Report, INITIATIVE, issue, postmanEndpoints, matchEndpoint, postmanDiff,
-  parseEndpoint, contractRefs, fixtureBase, contextPack, verdict, taggedTests, codeOnly, findSpecFile, fillSpec, prInfo,
+  parseEndpoint, contractRefs, fixtureBase, contextPack, verdict, taggedTests, codeOnly, resolveSpec, findSpecFile, fillSpec, prInfo,
 } from '../specs.mjs';
 
 // Cabecera mínima válida de un informe de rol (HAR-002 RF-2, RF-6).
@@ -642,4 +642,26 @@ test('[HAR-004 CA-6] lint reconoce dependencias de otras iniciativas (HAR-*)', (
   const out = o.o.join('\n');
   assert.match(out, /\[PASS\] dependencia HAR-002 existe/);
   assert.match(out, /\[FAIL\] dependencia ZZZ-001 existe/);
+});
+
+test('[HAR-004 CA-6] next, context, issue y lint --all conocen las specs de otras iniciativas (HAR-*)', () => {
+  const H = 'specs/fabrica-agentica/f1-arnes';
+  const root = repo({
+    [`${H}/HAR-002-x.md`]: SPEC('HAR-002', { estado: 'Hecha' }),
+    [`${H}/HAR-003-y.md`]: SPEC('HAR-003', { estado: 'Borrador' }).replace(/- \*\*RF-1\*\* — Hacer algo/, '- RF-1: formato antiguo'),
+    [`${H}/HAR-001-z.md`]: '# HAR-001: Antigua\n\n| Campo | Valor |\n| --- | --- |\n| Estado | Hecha |\n',
+    [`${F}/FND-010-a.md`]: SPEC('FND-010', { estado: 'Lista', deps: 'HAR-002' }),
+  });
+  const ctx = context(root);
+  assert.deepEqual(next(ctx.specs, ctx.allSpecs).listas, ['FND-010']);
+  assert.deepEqual(next(ctx.specs).listas, [], 'sin las demás iniciativas, HAR-002 no se conoce');
+  assert.match(contextPack(resolveSpec(ctx, 'FND-010'), ctx), /Depende de: HAR-002 \(Hecha\)/);
+  const o = io();
+  assert.equal(main(['issue', 'HAR-002'], o, root), 0);
+  assert.match(o.o.join('\n'), /\[HAR-002\] Historia de prueba/);
+  const l = io();
+  assert.equal(main(['lint', '--all'], l, root), 1);
+  const out = l.o.join('\n');
+  assert.match(out, /DoR HAR-003/, 'una HAR abierta con formato antiguo falla en lint --all');
+  assert.doesNotMatch(out, /DoR HAR-001/, 'las HAR cerradas antes de HAR-004 no se revalidan');
 });

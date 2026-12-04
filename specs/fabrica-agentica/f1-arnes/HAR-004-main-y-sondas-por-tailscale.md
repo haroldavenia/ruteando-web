@@ -52,6 +52,12 @@ Como responsable de ingeniería, quiero que el repositorio refleje que `main` es
 - `tools/test/check-env.test.mjs`
 - `tests/tools/arnes.test.mjs`
 - `AGENTS.md`
+- `.agents/rules/github-flow.md` (ADR-0008; D3)
+- `.agents/skills/iniciar-historia/SKILL.md` (ADR-0008; D3)
+- `.github/pull_request_template.md` (ADR-0008; D3)
+- `docs/plan/README.md` (ADR-0008; D3)
+- `specs/fabrica-agentica/f1-arnes/HAR-001-arnes-ruteando-web.md` (solo estado; D4)
+- `specs/fabrica-agentica/f1-arnes/HAR-003-memoria-y-contexto.md` (solo estado; D4)
 - `specs/fabrica-agentica/f1-arnes/evidencia/HAR-004/**`
 
 ## 4. Requisitos
@@ -82,7 +88,8 @@ Como responsable de ingeniería, quiero que el repositorio refleje que `main` es
 
 - `tools/specs.mjs`: el comando impreso por `pr` usa `--base main`.
 - `tools/check-env.mjs` sin dependencias, con `parse`/`check` exportados para pruebas; lee `.env` y `.env.example` de la raíz.
-- `api-probes.yml`: `tailscale/github-action@v3` con `authkey`, `tags: tag:ci`; el paso de `hosts` usa `vars.BACKEND_HOST_IP`.
+- `api-probes.yml`: `tailscale/github-action` fijada por SHA del tag `v3` (`6cae46e2…`), con `authkey` y `tags: tag:ci`; el paso de `hosts` valida `vars.BACKEND_HOST_IP` con `net.isIP` y la URL https antes de escribir, sin mostrar valores.
+- `specs.mjs`: `context()` carga todas las iniciativas (`allSpecs`); `next`, `context`, `issue`, `lint`, `dod` y `estado` conocen las HAR-*; `lint --all` valida la migración y las specs abiertas de otras iniciativas.
 
 ## 7. Casos de prueba esperados
 
@@ -118,3 +125,5 @@ Ninguna.
 | 2026-12-04 | **[D1]** El certificado del backend de AWS se versiona con el nombre que ya usa el `.env`: `config/certs/backend-public.pem`; `hanoit-dev.pem` se conserva para un backend local y el README de `config/certs` explica cuál es cuál | Decisión de Harold Avenia | Harold Avenia (2026-12-04) |
 | 2026-12-04 | **[D2]** Las sondas en GitHub corren todos los días a las 10:17 UTC (5:17 en Colombia) y a mano (`gh workflow run api-probes.yml`) | Detectar cambios del backend antes de la jornada (opción B) | Harold Avenia (2026-12-04) |
 | 2026-12-04 | Estado → Lista | — | Harold Avenia |
+| 2026-12-04 | **[D3]** Correcciones del ciclo 1 de revisión (contendiente PASS WITH GAPS, calidad-seguridad con observaciones): `check:env` detecta BOM y valores que empiezan por `#`, acepta multilínea con `=` y nunca nombra fragmentos que no parecen variables; `specs.mjs` conoce las HAR-* en `next`, `context`, `issue` y `lint --all`; `api-probes` valida IP y URL antes de escribir en `/etc/hosts` y fija la acción de Tailscale por SHA; las guías remiten a ADR-0008. Alcance: `github-flow.md`, `iniciar-historia`, plantilla de PR y `docs/plan/README.md` | Revisiones del 2026-12-04 | Harold Avenia (2026-12-04) |
+| 2026-12-04 | **[D4]** `lint --all` valida también las specs abiertas de otras iniciativas; HAR-001 y HAR-003 (ya fusionadas, en «En revisión» y «Borrador») pasan a Hecha por la persona; las HAR cerradas en formato anterior no se revalidan | Si no, el CI fallaría por su formato antiguo | Harold Avenia (2026-12-04) |
