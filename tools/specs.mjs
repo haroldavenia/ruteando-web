@@ -102,6 +102,20 @@ export function find(specs, id) {
   return s;
 }
 
+/** Ruta de la spec <ID> en cualquier iniciativa de specs/ (fill y pr también sirven para HAR-*). */
+/** Spec por ID: primero en la iniciativa de la migración; si no, en cualquier iniciativa de specs/ (HAR-*). */
+export function resolveSpec(ctx, id) {
+  const s = ctx.specs.find((x) => x.id === id);
+  return s || parseSpec(findSpecFile(ctx.root, id), ctx.root);
+}
+
+export function findSpecFile(root, id) {
+  const re = new RegExp(`/${id}-[^/]+\\.md$`);
+  const f = walk(path.join(root, 'specs'), (p) => re.test(p.split(path.sep).join('/')) && !p.includes(`${path.sep}evidencia${path.sep}`))[0];
+  if (!f) throw new Error(`No existe la spec ${id}`);
+  return f;
+}
+
 // ---------- reglas ----------
 export class Report {
   constructor(title) { this.title = title; this.rows = []; }
@@ -148,24 +162,116 @@ export function lint(s, ctx) {
   return r;
 }
 
+/**
+ * Veredicto vigente de un informe de rol (HAR-002 RF-10): el último «Veredicto focalizado» (APROBADO → PASS,
+ * RECHAZADO → FAIL) si existe; si no, el de «## Veredicto». Acepta negrita.
+ */
+export function verdict(text) {
+  // Solo al inicio de línea (con o sin negrita): una cita en prosa no cuenta.
+  const focal = [...text.matchAll(/^[ \t>*-]*\**Veredicto focalizado\**\s*:\s*\**\s*(APROBADO|RECHAZADO)\b/gm)].pop();
+  if (focal) return { value: focal[1] === 'APROBADO' ? 'PASS' : 'FAIL', focal: focal[1] };
+  const m = /## Veredicto\s*\n+\s*\**\s*(PASS WITH GAPS|PASS|FAIL)\b/.exec(text);
+  return { value: m ? m[1] : undefined };
+}
+
+/** Pruebas ejecutables con la etiqueta (HAR-002 RF-7): nombre de it()/test(), sin skip/todo, no comentarios. */
+const STR = String.raw`'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|${'`'}(?:[^${'`'}\\]|\\.)*${'`'}`;
+const SKIPPED = /\b(skip|todo)\s*:(?!\s*false\b)/;
+
+/** Quita comentarios de bloque y de línea sin tocar los literales de cadena. */
+function stripComments(src) {
+  return src.replace(new RegExp(`${STR}|\\/\\*[\\s\\S]*?\\*\\/|\\/\\/[^\\n]*`, 'g'), (m) => (m.startsWith('/') ? ' ' : m));
+}
+
+/** Código sin comentarios y con los literales de cadena vaciados. */
+export function codeOnly(src) {
+  return stripComments(src).replace(new RegExp(STR, 'g'), (m) => m[0] + m[0]);
+}
+
+/** Índice del cierre de la llave que abre en `open` (ignora llaves dentro de cadenas). */
+function closing(src, open) {
+  const re = new RegExp(`${STR}|[{}]`, 'g');
+  re.lastIndex = open;
+  let depth = 0;
+  for (let m = re.exec(src); m; m = re.exec(src)) {
+    if (m[0] === '{') depth++;
+    else if (m[0] === '}' && --depth === 0) return m.index;
+  }
+  return src.length;
+}
+
+/** Elimina el cuerpo de las suites omitidas: xdescribe, describe.skip y describe(…, { skip: true }, …). */
+function dropSkippedSuites(src) {
+  const re = new RegExp(`(?<![\\w.$])(?:xdescribe\\s*\\(|describe\\.skip\\s*\\(|describe\\s*\\(\\s*(?:${STR})\\s*,\\s*(\\{[^{}]*(?:\\{[^{}]*\\}[^{}]*)*\\})\\s*,)`, 'g');
+  let out = src;
+  for (let m = re.exec(out); m; m = re.exec(out)) {
+    if (m[1] && !SKIPPED.test(m[1])) continue;
+    const body = out.indexOf('{', m.index + m[0].length);
+    if (body < 0) break;
+    const end = closing(out, body);
+    out = out.slice(0, m.index) + out.slice(end + 1);
+    re.lastIndex = m.index;
+  }
+  return out;
+}
+
+/** Pruebas ejecutables con la etiqueta (HAR-002 RF-7): nombre de it()/test() en código, sin skip/todo ni suite omitida. */
+export function taggedTests(src, tag) {
+  const code = dropSkippedSuites(stripComments(src));
+  const calls = new RegExp(`(?<=^|[\\s;{}(),])(?:it|test)\\s*\\(\\s*(${STR})\\s*,\\s*(\\{[^{}]*(?:\\{[^{}]*\\}[^{}]*)*\\})?`, 'g');
+  // Las cadenas que contienen «it(» no son llamadas: se descartan las coincidencias dentro de otro literal.
+  const literals = [...code.matchAll(new RegExp(STR, 'g'))].map((m) => [m.index, m.index + m[0].length]);
+  return [...code.matchAll(calls)].filter((m) => {
+    const at = m.index;
+    if (literals.some(([a, b]) => at > a && at < b)) return false;
+    return m[1].includes(tag) && !SKIPPED.test(m[2] || '');
+  }).length;
+}
+
+const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
 export function dod(s, ctx) {
   const r = new Report(`DoD ${s.id}`);
   const ev = path.join(path.dirname(s.file), 'evidencia', s.id);
-  const files = existsSync(ev) ? readdirSync(ev) : [];
+  // Orden por fecha y secuencia del día: AAAA-MM-DD-<rol>.md < AAAA-MM-DD-2-<rol>.md < día siguiente.
+  const key = (f) => { const m = /^(\d{4}-\d{2}-\d{2})(?:-(\d+))?-/.exec(f) || []; return `${m[1] || ''}:${String(m[2] || 0).padStart(4, '0')}`; };
+  const files = existsSync(ev) ? readdirSync(ev).sort((a, b) => key(a).localeCompare(key(b)) || a.localeCompare(b)) : [];
   for (const rol of ROLES) {
-    const f = files.find((x) => x.endsWith(`-${rol}.md`));
+    // El informe más reciente del rol (nombres AAAA-MM-DD-<rol>.md).
+    const f = files.filter((x) => x.endsWith(`-${rol}.md`)).pop();
     if (!r.check(Boolean(f), `informe de ${rol} en evidencia/${s.id}/`)) continue;
     const t = readFileSync(path.join(ev, f), 'utf8');
-    const v = (/## Veredicto\s*\n+\s*(PASS WITH GAPS|PASS|FAIL)\b/.exec(t) || [])[1];
-    if (rol !== 'implementador') r.check(v === 'PASS' || v === 'PASS WITH GAPS', `veredicto de ${rol}: ${v ?? 'sin veredicto'}`);
+    const modelo = (/Agente \/ modelo efectivo:\s*(.+)$/m.exec(t) || [])[1];
+    r.check(Boolean(modelo) && !/<[^>]+>/.test(modelo), `${f}: «Agente / modelo efectivo» declarado`);
+    if (rol === 'implementador') continue;
+    const cabecera = t.split(/^## /m)[0];
+    r.check(!/<[^>\n]+>/.test(cabecera), `${f}: cabecera sin marcadores <…> de la plantilla`);
+    const v = verdict(t);
+    r.check(v.value === 'PASS' || v.value === 'PASS WITH GAPS', `veredicto de ${rol}: ${v.value ?? 'sin veredicto'}${v.focal ? ` (focalizado: ${v.focal})` : ''}`);
+    const contexto = (/Contexto:\s*(.+)$/m.exec(t) || [])[1];
+    const ctxNorm = norm(contexto);
+    r.check(Boolean(contexto) && !/misma sesion|no limpio/.test(ctxNorm) && /limpio|aparte/.test(ctxNorm), `${f}: contexto limpio (${contexto ? contexto.trim() : 'sin declarar'})`);
+    if (rol === 'contendiente') {
+      const sesion = (/Modelo de la sesión principal:\s*(.+)$/m.exec(t) || [])[1];
+      const propio = modelo ? modelo.split('/').pop() : '';
+      const [a, b] = [norm(String(sesion || '').split(/[—(]/)[0]), norm(String(propio).split(/[—(]/)[0])];
+      const igual = Boolean(a && b) && (a.includes(b) || b.includes(a));
+      r.check(!igual || /limitación aceptada/i.test(t), `${f}: modelo distinto al de la sesión o limitación aceptada`);
+    }
   }
-  const tests = ctx.tests.map(([, t]) => t).join('\n');
-  for (const c of s.ca) r.check(tests.includes(`[${s.id} CA-${c.n}]`), `CA-${c.n} tiene prueba etiquetada [${s.id} CA-${c.n}]`);
-  const focus = ctx.tests.filter(([, t]) => /\b(fit|fdescribe|xit|xdescribe)\s*\(|\.(only|skip)\s*\(/.test(t)).map(([f]) => f);
+  for (const c of s.ca) {
+    const tag = `[${s.id} CA-${c.n}]`;
+    r.check(ctx.tests.some(([, src]) => taggedTests(src, tag) > 0), `CA-${c.n} tiene prueba ejecutable etiquetada ${tag}`);
+  }
+  // Sin comentarios ni literales: un ejemplo dentro de una cadena (p. ej. en las pruebas de esta herramienta) no cuenta.
+  const focus = ctx.tests.filter(([, t]) => /\b(fit|fdescribe|xit|xdescribe)\s*\(|\.(only|skip)\s*\(/.test(codeOnly(t))).map(([f]) => f);
   r.check(focus.length === 0, `sin pruebas enfocadas u omitidas ${focus.join(', ')}`);
   const traz = s.sec['10. Trazabilidad (se completa al cerrar)'] || '';
   const vacias = traz.split('\n').filter((l) => /^\| CA-\d+ \|\s*\|/.test(l)).length;
   r.check(vacias === 0, `sección 10 completa (${vacias} filas sin prueba)`);
+  // Cada CA necesita su fila en la trazabilidad (una tabla vacía no cuenta como completa).
+  const sinFila = s.ca.filter((c) => !new RegExp(`^\\| CA-${c.n} \\|`, 'm').test(traz)).map((c) => `CA-${c.n}`);
+  r.check(sinFila.length === 0, `sección 10 con una fila por CA${sinFila.length ? ` (faltan ${sinFila.join(', ')})` : ''}`);
   const hits = legacyHits(ctx.root).filter((h) => h.owner === s.id);
   r.check(hits.length === 0, `legacy-scan de ${s.id}: ${hits.length} coincidencias`);
   return r;
@@ -417,6 +523,37 @@ export function contextPack(s, ctx, { full = false } = {}) {
   return `${text}\n\n_Paquete: ${text.split('\n').length} líneas, ~${Math.ceil(text.length / 4)} tokens (estimación). La spec completa manda ante cualquier duda._\n`;
 }
 
+// ---------- Issue, rama y PR (HAR-002 RF-13) ----------
+/** Pone el número de Issue y la rama en la spec (sustituye los marcadores `<n>`). Devuelve la rama. */
+export function fillSpec(file, n) {
+  if (!/^\d+$/.test(String(n))) throw new Error(`Número de Issue no válido: ${n}`);
+  const text = readFileSync(file, 'utf8');
+  const out = text.replace(/^\| Issue \| #<n>[^|\n]*\|/m, `| Issue | #${n} |`)
+    .replace(/^(\| Rama \| `[a-z]+\/)<n>(-[^`]+`)/m, `$1${n}$2`);
+  if (out === text) throw new Error('La spec no tiene marcadores <n> en Issue ni Rama');
+  writeFileSync(file, out);
+  return (/^\| Rama \| `([^`]+)`/m.exec(out) || [])[1];
+}
+
+/** Título y cuerpo del PR con el formato de pr-conventions.yml: `<tipo>(<scope>): <descripción> (#<issue>)`. */
+export function prInfo(text, rel) {
+  const h = header(text);
+  const t = /^# ([A-Z]{3}-\d{3}): (.+)$/m.exec(text);
+  if (!t) throw new Error('La spec no tiene título «# <ID>: <título>»');
+  const issueN = (/#(\d+)/.exec(h.Issue || '') || [])[1];
+  if (!issueN) throw new Error('La spec no tiene Issue: ejecuta antes «fill <ID> <issue>»');
+  const rama = ticks(h.Rama)[0] || '';
+  const tipo = (/^(feat|fix|chore|docs|refactor|test|ci|perf|build|revert|hotfix)\//.exec(rama) || [])[1] || 'feat';
+  // Solo la viñeta «- Regularización: …» (§9) marca la historia; una mención en prosa no.
+  const regular = /^- Regularización:/m.test(text);
+  const desc = t[2].charAt(0).toLowerCase() + t[2].slice(1) + (regular ? ', regularización' : '');
+  const title = `${tipo}(${t[1].toLowerCase()}): ${desc} (#${issueN})`;
+  const body = [`## ${t[1]} · ${t[2]}${regular ? ' (regularización)' : ''}`, '', `Closes #${issueN}`, '', `Spec: \`${rel}\``, '',
+    '### Pendiente', '- [ ] Decisiones de la §11 firmadas', '- [ ] Implementación y evidencia del implementador',
+    '- [ ] Verificación externa y CI en verde, sin checks pendientes', `- [ ] Revisiones independientes${regular ? ' sobre todos los archivos de la §3' : ''}`, ''].join('\n');
+  return { title, body, issue: Number(issueN), rama };
+}
+
 // ---------- CLI ----------
 export function context(root) {
   const t = path.join(root, INITIATIVE, 'trazabilidad');
@@ -425,7 +562,8 @@ export function context(root) {
   return {
     root, specs: loadSpecs(root), legacy: json('legacy-inventory.json'), coverage: json('endpoint-coverage.json'),
     mockup: existsSync(mock) ? readFileSync(mock, 'utf8') : undefined,
-    tests: walk(path.join(root, 'tests'), (p) => /\.(js|mjs|cjs)$/.test(p) && !p.includes(`${path.sep}fixtures${path.sep}`)).map((f) => [path.relative(root, f), readFileSync(f, 'utf8')]),
+    tests: ['tests', path.join('tools', 'test')].flatMap((d) => walk(path.join(root, d), (p) => /\.(js|mjs|cjs)$/.test(p) && !p.includes(`${path.sep}fixtures${path.sep}`)))
+      .map((f) => [path.relative(root, f), readFileSync(f, 'utf8')]),
   };
 }
 
@@ -452,7 +590,9 @@ export const HELP = `Uso: node tools/specs.mjs <comando>
   contract-diff --openapi <archivo>   Compara /v3/api-docs con endpoint-coverage.json
   contract-diff --postman <colección> Mapea cada petición de Postman a la cobertura (falla si hay rutas sin historia)
   issue <ID> [--write]                Título, etiquetas y cuerpo del Issue (con --write: .tmp/issues/<ID>.md para gh issue create)
-  context <ID> [--full] [--write]     Paquete de contexto compacto para subagentes (con --write: .tmp/context/<ID>.md)`;
+  context <ID> [--full] [--write]     Paquete de contexto compacto para subagentes (con --write: .tmp/context/<ID>.md)
+  fill <ID> <issue>                   Pone el Issue y la rama en la spec (cualquier iniciativa, también HAR-*)
+  pr <ID>                             Título del PR (formato de pr-conventions) y cuerpo en .tmp/pr-<ID>.md`;
 
 export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), err: (t) => process.stderr.write(`${t}\n`) }, root = process.cwd()) {
   const a = parseArgs(argv);
@@ -474,7 +614,7 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         return 0;
       }
       case 'lint': {
-        const list = a.all ? ctx.specs : [find(ctx.specs, id)];
+        const list = a.all ? ctx.specs : [resolveSpec(ctx, id)];
         let ok = true;
         for (const s of list) {
           const r = lint(s, ctx);
@@ -495,7 +635,7 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         return 0;
       }
       case 'context': {
-        const pack = contextPack(find(ctx.specs, id), ctx, { full: Boolean(a.full) });
+        const pack = contextPack(resolveSpec(ctx, id), ctx, { full: Boolean(a.full) });
         if (a.write) {
           const dir = path.join(root, '.tmp', 'context');
           mkdirSync(dir, { recursive: true });
@@ -504,8 +644,24 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         } else io.out(pack);
         return 0;
       }
-      case 'dod': { const r = dod(find(ctx.specs, id), ctx); io.out(r.toString()); return r.passed ? 0 : 1; }
-      case 'estado': { setEstado(find(ctx.specs, id), valor, { humano: a.humano, motivo: a.motivo }); io.out(`${id} → ${valor}`); return 0; }
+      case 'fill': {
+        const file = findSpecFile(root, id);
+        const rama = fillSpec(file, valor);
+        io.out(`${id}: Issue #${valor}, rama ${rama}`);
+        return 0;
+      }
+      case 'pr': {
+        const file = findSpecFile(root, id);
+        const p = prInfo(readFileSync(file, 'utf8'), path.relative(root, file).split(path.sep).join('/'));
+        mkdirSync(path.join(root, '.tmp'), { recursive: true });
+        writeFileSync(path.join(root, '.tmp', `pr-${id}.md`), p.body);
+        io.out(p.title);
+        // Comillas simples: PowerShell no expande $ ni ` dentro de ellas; una comilla simple se duplica.
+        io.out(`gh pr create --draft --base angularjs-main --title '${p.title.replace(/'/g, "''")}' --body-file .tmp/pr-${id}.md`);
+        return 0;
+      }
+      case 'dod': { const r = dod(resolveSpec(ctx, id), ctx); io.out(r.toString()); return r.passed ? 0 : 1; }
+      case 'estado': { setEstado(resolveSpec(ctx, id), valor, { humano: a.humano, motivo: a.motivo }); io.out(`${id} → ${valor}`); return 0; }
       case 'trace': {
         const t = trace(ctx, { fase: a.fase });
         io.out(t.resumen);

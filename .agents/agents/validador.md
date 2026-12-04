@@ -3,7 +3,7 @@ name: validador
 description: Verifica de forma independiente que la implementación cumple cada criterio de aceptación de la spec, ejecutando las pruebas unitarias, de contrato, E2E y de regresión pertinentes, y recorriendo la pantalla contra su maqueta. Solo lectura.
 mainAgent: false
 subagent: true
-model: inherit
+model: flash
 commandExecutionPolicy: sandbox
 tools:
   - view_file

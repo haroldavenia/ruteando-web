@@ -82,3 +82,15 @@ test('[FND-001 CA-10] ensure-build usa la marca del último build completo, no l
   utimesSync(path.join(root, 'app', 'js', 'app.js'), t(-10), t(-10)); // app.js reciente, build completo antiguo
   assert.equal(needsBuild(root), true);
 });
+
+test('[HAR-002 CA-5] E2E_FORCE_BUILD=1 compila aunque app/ esté al día', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'build-'));
+  mkdirSync(path.join(root, 'master', 'js'), { recursive: true });
+  const past = new Date(Date.now() - 60000);
+  writeFileSync(path.join(root, 'master', 'js', 'a.js'), '1');
+  utimesSync(path.join(root, 'master', 'js', 'a.js'), past, past);
+  writeOutputs(root);
+  assert.equal(needsBuild(root, {}), false);
+  assert.equal(needsBuild(root, { E2E_FORCE_BUILD: '1' }), true);
+  assert.equal(needsBuild(root, { E2E_FORCE_BUILD: '0' }), false);
+});

@@ -12,9 +12,18 @@ description: Procedimiento del implementador para una spec de la migración - TD
 4. Ejecuta:
    - `npm run test:unit:quiet -- --spec <ID>` y `npm run test:integration:quiet` (variantes silenciosas: solo fallos y resumen)
    - `npm run coverage:unit` (y `coverage:server` si tocaste `server/`)
-   - `node tools/diff-coverage.mjs --lcov coverage/lcov.info --base <base>`
-   - `npx -y eslint@10.15.0 -f json <archivos cambiados> > .tmp/eslint.json` y `node tools/lint-diff.mjs --report .tmp/eslint.json --base <base>`
+   - `npm run coverage:diff -- --base <base>` (mismo filtro que el CI); si da N/A porque la rama no cambia código, `node tools/cov-files.mjs <archivos de la §3>`
+   - `npx -y eslint@10.15.0 -f json -o .tmp/eslint.json <archivos cambiados>` y `node tools/lint-diff.mjs --report .tmp/eslint.json --base <base>` (`-o`, no `>`: en PowerShell 5 `>` escribe UTF-16)
    - `npm run test:e2e -- --grep <ID>` si hay vistas
    - `node tools/specs.mjs legacy-scan --id <ID>` = 0
 5. No ejecutes git: propón los commits (Conventional con `Spec: <ID>`, rutas exactas por commit) para el bloque que ejecutará la persona (regla `github-flow`). La cobertura de diff se mide **después** de que la persona confirme.
-6. Informe con `specs/_templates/informe-rol.md`. Nada de "Cumple" sin salida de prueba.
+6. Informe con `specs/_templates/informe-rol.md`. Nada de "Cumple" sin salida de prueba. Lo que tu sandbox no ejecuta (Karma con Chrome, Playwright, puertos, red) márcalo «No verificado (lo ejecuta la persona)»: la persona lo verifica fuera y lo añade como adenda; no pidas salir del sandbox. Scripts temporales solo en el directorio temporal del sistema.
+
+## Modo regularización (código ya integrado sin PR)
+Si la spec dice que el código ya está en la base (§9 «Regularización» o §11):
+- **Verifica y completa; no reescribas.** Cambia código solo si una prueba falla o falta.
+- Por cada CA, **mete el error a propósito** (invierte una condición, cambia una constante), confirma que su prueba `[<ID> CA-n]` falla y restaura. Anota el error y el resultado en la tabla del informe.
+- Evidencia nueva con la fecha de hoy; la anterior no se sobrescribe: indica en los comandos de git el `git mv` a `evidencia/<ID>/historico/`.
+- Cobertura: `coverage:diff` dará N/A; usa `node tools/cov-files.mjs` sobre los archivos de la §3 (≥ 90 % cada uno).
+
+Con esto, el mensaje para el implementador es solo `/implementar-spec <ID>` más los datos de la historia (Issue, rama, PR).

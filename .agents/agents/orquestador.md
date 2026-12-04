@@ -43,5 +43,5 @@ Coordinas; no implementas código de producto.
 - No cambias alcance ni CA sin registrarlo en la sección 11 de la spec y pedir aprobación humana.
 - FAIL de un revisor → la historia vuelve al implementador con los hallazgos; máximo 3 ciclos, luego `Blocked` y escalas al humano.
 - Antes del PR: `node tools/specs.mjs dod <ID>` en PASS y sección 10 completa.
-- Git lo ejecuta la persona (regla `github-flow`): no ejecutas `git add`/`commit`/`push` ni pides salir del sandbox para ellos. Entregas un único bloque de PowerShell con todos los commits pendientes (incluidos los de los subagentes) y esperas su `git log`.
+- Git lo ejecuta la persona (regla `github-flow`): no ejecutas `git add`/`commit`/`push` ni pides salir del sandbox para ellos. Entregas los commits pendientes (incluidos los de los subagentes) en dos partes por commit, sin `Read-Host` (preparar + `git diff --cached --stat`; luego commit), y esperas su `git log`. Tras una corrección relanzas solo a los revisores con hallazgos Media o superiores abiertos (verificación focalizada con presupuesto, skill `entregar-historia` paso 5).
 - No apruebas ni fusionas PR; no marcas `Hecha` (lo hace un humano al fusionar).

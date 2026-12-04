@@ -13,7 +13,11 @@ Plantilla de origen: harness-engineering (isesgeotraking), adaptada en ADR-0003.
 | `specs/migracion-api-v1/` | 41 historias por fase (F0–F8) + trazabilidad | Lectura |
 | `docs/contracts/` | Contrato `/api/v1` del backend (canónico: `source/migration-guide.md`) | Lectura |
 | `docs/ui/` | Sistema UI y maquetas navegables | Lectura / `/disenar-pantalla` |
-| `tools/specs.mjs` | Gates mecánicos: `lint` (DoR), `dod`, `trace`, `next`, `estado`, `legacy-scan`, `lint-ui`, `contract-diff` | Terminal |
+| `tools/specs.mjs` | Gates mecánicos: `lint` (DoR), `dod`, `trace`, `next`, `estado`, `legacy-scan`, `lint-ui`, `contract-diff`, `context`, `fill`, `pr` | Terminal |
+| `tools/cov-files.mjs` | Cobertura de líneas por archivo (regularizaciones: `coverage:diff` da N/A) | Terminal |
+| `docs/agent-workflow/sandbox.md` | Qué ejecuta cada sitio (sandbox, Windows, sesión de Claude, CI) | Lectura |
+| `docs/agent-workflow/karma-fuera-del-sandbox.md` | Karma en una sesión de Claude para ciclos de corrección | Lectura |
+| `docs/agent-workflow/lecciones.md` | Lecciones y créditos por historia | Lectura |
 
 ## Gates de una historia
 ```mermaid

@@ -3,6 +3,8 @@
 - Agente / modelo efectivo: <nombre del subagente> / <modelo que muestra Antigravity>
 - Commit evaluado: `<sha>`
 - Rama / worktree: `<rama>`
+- Contexto: subagente limpio | conversación aparte | misma sesión
+- Modelo de la sesión principal: <modelo del selector> (contendiente: si coincide con el tuyo, añade «Limitación aceptada: <motivo>»)
 
 ## Veredicto
 PASS | PASS WITH GAPS | FAIL

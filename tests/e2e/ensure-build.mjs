@@ -33,7 +33,9 @@ export const REQUIRED_OUTPUTS = ['app/js/app.js', 'app/js/base.js', 'index.html'
 /** Lo escribe `gulp build` al terminar sin errores (master/gulpfile.js): marca cuándo se compiló todo. */
 export const BUILD_STAMP = 'app/.build-stamp';
 
-export function needsBuild(rootDir = root) {
+/** E2E_FORCE_BUILD=1 compila aunque app/ esté al día (evidencia de CA de build, HAR-002 RF-4). */
+export function needsBuild(rootDir = root, env = process.env) {
+  if (env.E2E_FORCE_BUILD === '1') return true;
   if ([...REQUIRED_OUTPUTS, BUILD_STAMP].some((f) => !existsSync(path.join(rootDir, f)))) return true;
   const built = statSync(path.join(rootDir, BUILD_STAMP)).mtimeMs;
   const config = BUILD_CONFIG.map((f) => path.join(rootDir, 'master', f)).filter((f) => existsSync(f)).map((f) => statSync(f).mtimeMs);
