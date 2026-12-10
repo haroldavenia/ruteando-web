@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Lista |
+| Estado | Hecha |
 | Iniciativa / Fase | `fabrica-agentica` / `f1-arnes` |
 | Depende de | HAR-004 |
 | Issue | #113 |
@@ -80,6 +80,9 @@ Ninguna (sin código de producto).
 
 | CA | Prueba(s) | Commit(s) | Evidencia |
 | --- | --- | --- | --- |
+| CA-1 | `tests/tools/arnes.test.mjs` | `dd41974b`, `0ba42cfd` | `evidencia/HAR-005/2026-12-10-implementador.md` (adenda), `2026-12-10-1-validador.md`, `2026-12-10-2-contendiente.md` (focalizada `0ba42cfd`: `2026-12-10-4-contendiente.md`, APROBADO), `2026-12-10-3-calidad-seguridad.md`; `npm test` 118/118 en Windows; CI del PR #114 |
+| CA-2 | `tests/tools/arnes.test.mjs` | `dd41974b`, `0ba42cfd` | `evidencia/HAR-005/2026-12-10-implementador.md` (adenda), `2026-12-10-1-validador.md`, `2026-12-10-2-contendiente.md` (focalizada `0ba42cfd`: `2026-12-10-4-contendiente.md`, APROBADO), `2026-12-10-3-calidad-seguridad.md`; `npm test` 118/118 en Windows; CI del PR #114 |
+| CA-3 | `tests/tools/arnes.test.mjs` | `0ba42cfd` | `evidencia/HAR-005/2026-12-10-implementador.md` (adenda), `2026-12-10-1-validador.md`, `2026-12-10-2-contendiente.md` (focalizada `0ba42cfd`: `2026-12-10-4-contendiente.md`, APROBADO), `2026-12-10-3-calidad-seguridad.md`; `npm test` 118/118 en Windows; CI del PR #114 — ejecución real de `api-probes` con identidad federada tras el merge (`gh workflow run api-probes.yml`; su identificador se registra en la siguiente historia, como en HAR-004) |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -88,3 +91,4 @@ Ninguna (sin código de producto).
 | 2026-12-09 | Se crea tras configurar etiquetas, política y credencial federada en Tailscale | Endurecer el acceso del runner (pendiente de HAR-004 §9) | Harold Avenia |
 | 2026-12-09 | Estado → Lista | — | Harold Avenia |
 | 2026-12-10 | **[D1]** Correcciones del ciclo 1 de revisión (contendiente PASS WITH GAPS, 2 Media): CA-3 remite a RF-1 para que `lint`, `issue` y `dod` lo vean, con prueba `[HAR-005 CA-3]` además de la ejecución manual; pruebas de CA-1 y CA-2 sin falsos verdes (`id-token` solo en el job; cada `secrets` como `clave: ${{ secrets.NOMBRE }}`); la cuenta de pruebas solo en el paso de sondas y se retira `SDD_TEST_TENANT_ID` (Baja). El fijado por SHA de las acciones `actions/*` (Baja, H-2) queda fuera, en §9 | Revisiones del 2026-12-10 | Harold Avenia (2026-12-10) |
+| 2026-12-10 | Estado → Hecha | — | Harold Avenia |
