@@ -37,3 +37,26 @@ npm run test:e2e (persona, Windows, recompilado) -> 9 pass, 0 fail
 - `npm test` (Karma, servidor, herramientas) en Windows: lo ejecuta la persona (verificación externa).
 - Instalación limpia de bower con `resolutions` en el CI: se verifica en el job `e2e` del PR.
 - Revisión visual de pantallas que usan `button-loading` (login, «Rutear»): cubierta por CA-3 sobre el plugin; sin prueba con backend real.
+
+## Adenda — correcciones del ciclo 1 (D1), 2026-12-10
+
+En respuesta a `2026-12-10-3-calidad-seguridad.md` (FAIL: #1 Alta) y `2026-12-10-2-contendiente.md` (#1 y #2 Media, #3–#6 Baja).
+
+| Hallazgo | Corrección | Prueba |
+| --- | --- | --- |
+| C-S #1 Alta (ESLint `no-undef` en la E2E) | `tests/e2e/vendor-bootstrap.e2e.mjs` usa `globalThis` en el código del navegador | `npx --yes eslint@10.15.0 tests/e2e/vendor-bootstrap.e2e.mjs tests/tools/vendor-bootstrap.test.mjs master/js/modules/constants.js` → exit 0, sin problemas |
+| Contendiente #1 Media («Rutear» bloqueado con Bootstrap 3) | `itinerary_list.jade:76`: `loading-status="true"` → `Itinerary.routingLoading`; RF-4/CA-5 | `[FND-006 CA-5]` (rojo antes del cambio de la vista, verde después) |
+| Contendiente #2 Media (ventana de `setTimeout(0)`) | Aceptado en §9: guardia en el controlador (login ya la tiene; JOR-001 para «Rutear») | — |
+| Contendiente #3 Baja (falso verde en CA-1) | Detector `esBootstrap` (clave, repositorio `twbs/bootstrap`, `bootstrap#…`, archivos `.zip`/`.tar.gz`) en los tres bloques; exige exactamente `dependencies` y `resolutions` = 3.4.1 | `[FND-006 CA-1]` (2 pruebas) |
+| Contendiente #4 Baja (`ensure-build`) | Anotado en §9 como mejora futura del arnés | — |
+| Contendiente #5 / C-S #2 Baja (HTML sin sanitizar en `data-loading-text`) | Regla en `.agents/rules/seguridad.md` | — |
+| Contendiente #6 Baja (columna CA del plan) | `docs/plan/issues.md`: 5 | — |
+| C-S #3 Baja (espera fija de 50 ms) | La E2E espera por condición (máx. 2 s) | `[FND-006 CA-3]` |
+
+```
+node --test tests/tools/vendor-bootstrap.test.mjs -> exit 0 (4 pass; antes del cambio de la vista: CA-5 en rojo)
+node tools/specs.mjs lint FND-006 -> PASS (5 criterios de aceptación)
+node tools/validate-harness.mjs . -> exit 0
+npx --yes eslint@10.15.0 (3 archivos JS/MJS del diff) -> exit 0
+```
+Pendiente de la persona: `npm run test:e2e` y `npm test` en Windows tras estas correcciones.

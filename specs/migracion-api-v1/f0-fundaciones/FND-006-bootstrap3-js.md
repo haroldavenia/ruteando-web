@@ -59,6 +59,8 @@ Como usuario de Ruteando, quiero que los botones de iniciar sesión y de rutear 
 - `master/bower.json`
 - `master/js/modules/constants.js` (solo la entrada `'loadGoogleMapsJS'`)
 - `master/gulpfile.js` (solo si la copia de `VENDOR_FIXED` necesita otra ruta)
+- `master/jade/views/pages/itinerary/itinerary_list.jade` (solo `loading-status` del botón «Rutear»; D1)
+- `.agents/rules/seguridad.md` (regla de atributos `data-*` de Bootstrap; D1)
 - `tests/e2e/vendor-bootstrap.e2e.mjs`
 - `tests/tools/vendor-bootstrap.test.mjs`
 - `docs/plan/issues.md` (fila de FND-006)
@@ -71,6 +73,7 @@ Como usuario de Ruteando, quiero que los botones de iniciar sesión y de rutear 
 - **RF-1** — `master/bower.json` declara `"bootstrap": "3.4.1"` en `dependencies` y en `resolutions`; ninguna otra versión de Bootstrap queda fijada.
 - **RF-2** — En la SPA compilada, al entrar en `#/access/login`, el Bootstrap cargado es 3.4.1 (`$.fn.button.Constructor.VERSION`, `$.fn.modal.Constructor.VERSION`) y `button('loading')` pone el texto de `data-loading-text` y deshabilita el botón; `button('reset')` lo devuelve a su estado inicial.
 - **RF-3** — `constants.js` no contiene `'loadGoogleMapsJS'`.
+- **RF-4** — Ningún botón con la clase `button-loading` enlaza `loading-status` a un valor fijo: el botón «Rutear» de `itinerary_list.jade` usa `Itinerary.routingLoading` (hoy indefinido, falso; JOR-001 lo conecta al ruteo real), para que no arranque deshabilitado con Bootstrap 3.
 
 **No funcionales**
 
@@ -82,6 +85,7 @@ Como usuario de Ruteando, quiero que los botones de iniciar sesión y de rutear 
 - **CA-2** (RF-2) — Dado la SPA compilada en `#/access/login`, Cuando se carga, Entonces `jQuery.fn.button.Constructor.VERSION` y `jQuery.fn.modal.Constructor.VERSION` valen `3.4.1` y no hay errores de página.
 - **CA-3** (RF-2) — Dado un botón con `data-loading-text="Cargando"` en esa página, Cuando se llama `button('loading')`, Entonces muestra «Cargando» y queda deshabilitado; Cuando se llama `button('reset')`, Entonces recupera su texto y se habilita.
 - **CA-4** (RF-3) — Dado `master/js/modules/constants.js`, Entonces no contiene `loadGoogleMapsJS` ni `load-google-maps`.
+- **CA-5** (RF-4) — Dado `master/jade/**/*.jade`, Entonces ninguna línea con `.button-loading` tiene `loading-status` vacío, literal (`true`, `false`, número o cadena) o ausente, y el botón «Rutear» usa `loading-status="Itinerary.routingLoading"`.
 
 ## 6. Diseño y restricciones técnicas
 
@@ -100,6 +104,7 @@ Como usuario de Ruteando, quiero que los botones de iniciar sesión y de rutear 
 | T-2 | CA-2 | E2E | `tests/e2e/vendor-bootstrap.e2e.mjs` |
 | T-3 | CA-3 | E2E | `tests/e2e/vendor-bootstrap.e2e.mjs` |
 | T-4 | CA-4 | herramienta | `tests/tools/vendor-bootstrap.test.mjs` |
+| T-5 | CA-5 | herramienta | `tests/tools/vendor-bootstrap.test.mjs` |
 
 ## 8. Excepciones de cobertura
 
@@ -110,6 +115,9 @@ Ninguna (sin código JS de producto nuevo; `constants.js` solo pierde una entrad
 - Dependencias: FND-001 (Hecha; arnés E2E).
 - Riesgo: algún plugin bower declara Bootstrap como dependencia con rango ≥ 4 y `bower install` lo resuelve distinto; `resolutions` lo fija y CA-2 lo detecta en la SPA compilada.
 - Riesgo: alguna pantalla usa sin saberlo una API de Bootstrap 5 (`data-bs-*`, `bootstrap.Modal`); búsqueda previa en `master/jade` y `master/js`: 0 usos.
+- Riesgo aceptado (D1, contendiente #2): Bootstrap 3 aplica `disabled` en un `setTimeout(0)`; durante ese instante el botón no bloquea un segundo clic. El login lo cubre con su guardia (`login_controller.js:24`, `account.loading`); todo botón nuevo con `button-loading` necesita la misma guardia en su controlador (JOR-001 para «Rutear»).
+- Riesgo aceptado (D1): Bootstrap 3.4.1 inserta `data-loading-text` como HTML sin sanitizar; hoy los tres textos son fijos o claves i18n. Regla añadida en `.agents/rules/seguridad.md`.
+- Mejora futura del arnés (fuera de alcance): `tests/e2e/ensure-build.mjs` no detecta cambios en `bower_components` y `bower install` no sustituye un paquete ya instalado; en local hace falta `bower install bootstrap#3.4.1` y recompilar (el CI instala desde cero).
 - Preguntas abiertas: ninguna.
 
 ## 10. Trazabilidad (se completa al cerrar)
@@ -123,3 +131,4 @@ Ninguna (sin código JS de producto nuevo; `constants.js` solo pierde una entrad
 | --- | --- | --- | --- |
 | 2026-12-10 | Se crea desde el Issue #74 (bug de base antes de MAE-004/ACC-001) | Recomendación aceptada por Harold Avenia | Harold Avenia |
 | 2026-12-10 | Estado → Lista | — | Harold Avenia |
+| 2026-12-10 | **[D1]** Correcciones del ciclo 1 de revisión (calidad-seguridad FAIL: ESLint `no-undef`; contendiente 2 Media): la E2E usa `globalThis` y espera por condición; RF-4/CA-5: el botón «Rutear» deja `loading-status="true"` (quedaba deshabilitado para siempre con Bootstrap 3) por `Itinerary.routingLoading`; prueba de `bower.json` estricta con alias y archivos; columna CA del plan = 5; regla de atributos `data-*` en `seguridad.md`. Alcance: `itinerary_list.jade` y `.agents/rules/seguridad.md`. Aceptados en §9: ventana de doble clic de `setTimeout(0)` (guardia en el controlador) y `ensure-build` sin vigilar `bower_components` | Revisiones del 2026-12-10 | Harold Avenia (2026-12-10) |
