@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Lista |
+| Estado | Hecha |
 | Iniciativa / Fase | `migracion-api-v1` / `f0-fundaciones` |
 | Clave anterior | — |
 | Depende de | FND-001 |
@@ -124,6 +124,11 @@ Ninguna (sin código JS de producto nuevo; `constants.js` solo pierde una entrad
 
 | CA | Prueba(s) | Commit(s) | Evidencia |
 | --- | --- | --- | --- |
+| CA-1 | `tests/tools/vendor-bootstrap.test.mjs` | `ff612959`, `cecd0c3f` | `evidencia/FND-006/2026-12-10-implementador.md` (adenda), `2026-12-10-1-validador.md`, `2026-12-10-2-contendiente.md` (focalizada `cecd0c3f`: `2026-12-10-4-contendiente.md`, APROBADO), `2026-12-10-3-calidad-seguridad.md` (focalizada `cecd0c3f`: `2026-12-10-5-calidad-seguridad.md`, APROBADO); `npm run test:e2e` 9/9 y `npm test` en Windows; CI del PR |
+| CA-2 | `tests/e2e/vendor-bootstrap.e2e.mjs` | `ff612959`, `cecd0c3f` | `evidencia/FND-006/2026-12-10-implementador.md` (adenda), `2026-12-10-1-validador.md`, `2026-12-10-2-contendiente.md` (focalizada `cecd0c3f`: `2026-12-10-4-contendiente.md`, APROBADO), `2026-12-10-3-calidad-seguridad.md` (focalizada `cecd0c3f`: `2026-12-10-5-calidad-seguridad.md`, APROBADO); `npm run test:e2e` 9/9 y `npm test` en Windows; CI del PR |
+| CA-3 | `tests/e2e/vendor-bootstrap.e2e.mjs` | `ff612959`, `cecd0c3f` | `evidencia/FND-006/2026-12-10-implementador.md` (adenda), `2026-12-10-1-validador.md`, `2026-12-10-2-contendiente.md` (focalizada `cecd0c3f`: `2026-12-10-4-contendiente.md`, APROBADO), `2026-12-10-3-calidad-seguridad.md` (focalizada `cecd0c3f`: `2026-12-10-5-calidad-seguridad.md`, APROBADO); `npm run test:e2e` 9/9 y `npm test` en Windows; CI del PR |
+| CA-4 | `tests/tools/vendor-bootstrap.test.mjs` | `ff612959` | `evidencia/FND-006/2026-12-10-implementador.md` (adenda), `2026-12-10-1-validador.md`, `2026-12-10-2-contendiente.md` (focalizada `cecd0c3f`: `2026-12-10-4-contendiente.md`, APROBADO), `2026-12-10-3-calidad-seguridad.md` (focalizada `cecd0c3f`: `2026-12-10-5-calidad-seguridad.md`, APROBADO); `npm run test:e2e` 9/9 y `npm test` en Windows; CI del PR |
+| CA-5 | `tests/tools/vendor-bootstrap.test.mjs` | `cecd0c3f` | `evidencia/FND-006/2026-12-10-implementador.md` (adenda), `2026-12-10-1-validador.md`, `2026-12-10-2-contendiente.md` (focalizada `cecd0c3f`: `2026-12-10-4-contendiente.md`, APROBADO), `2026-12-10-3-calidad-seguridad.md` (focalizada `cecd0c3f`: `2026-12-10-5-calidad-seguridad.md`, APROBADO); `npm run test:e2e` 9/9 y `npm test` en Windows; CI del PR |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -132,3 +137,4 @@ Ninguna (sin código JS de producto nuevo; `constants.js` solo pierde una entrad
 | 2026-12-10 | Se crea desde el Issue #74 (bug de base antes de MAE-004/ACC-001) | Recomendación aceptada por Harold Avenia | Harold Avenia |
 | 2026-12-10 | Estado → Lista | — | Harold Avenia |
 | 2026-12-10 | **[D1]** Correcciones del ciclo 1 de revisión (calidad-seguridad FAIL: ESLint `no-undef`; contendiente 2 Media): la E2E usa `globalThis` y espera por condición; RF-4/CA-5: el botón «Rutear» deja `loading-status="true"` (quedaba deshabilitado para siempre con Bootstrap 3) por `Itinerary.routingLoading`; prueba de `bower.json` estricta con alias y archivos; columna CA del plan = 5; regla de atributos `data-*` en `seguridad.md`. Alcance: `itinerary_list.jade` y `.agents/rules/seguridad.md`. Aceptados en §9: ventana de doble clic de `setTimeout(0)` (guardia en el controlador) y `ensure-build` sin vigilar `bower_components` | Revisiones del 2026-12-10 | Harold Avenia (2026-12-10) |
+| 2026-12-10 | Estado → Hecha | — | Harold Avenia |
