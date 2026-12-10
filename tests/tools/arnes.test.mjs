@@ -245,3 +245,9 @@ test('[HAR-004 CA-1] las guías y plantillas remiten a ADR-0008 para la rama bas
   }
   assert.match(read('AGENTS.md'), /ADR-0008/);
 });
+
+test('pr-conventions exime solo a los PR de Dependabot (usuario dependabot[bot] y rama dependabot/)', () => {
+  const wf = read('.github/workflows/pr-conventions.yml');
+  assert.match(wf, /pr\.user\.login === 'dependabot\[bot\]' && pr\.head\.ref\.startsWith\('dependabot\/'\)/);
+  assert.match(wf, /if \(!new RegExp\(`\^\(\$\{types\}\)\/\(\[0-9\]\+\|\[A-Z\]\{3\}-\[0-9\]\{3\}\)-/, 'el resto de PR sigue validando la rama');
+});

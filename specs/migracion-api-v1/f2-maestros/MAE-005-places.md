@@ -157,6 +157,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 - Riesgos: —
 - Preguntas abiertas: ninguna.
 - `GET /places/nearby` usa solo `lon`/`lat` (G21 cerrada 2026-11-24: no acepta `longitude`/`latitude`, que son de `GET /zones/containing` y de la posición del conductor). No mezclar los nombres entre las dos llamadas
+- Mock-api (hallazgo del contendiente de FND-001, 2026-11-25; traído del PR #75): el 409 de borrado no trae `details.referencedBy`/`ids` salvo en `batch-delete` con `x-mock-conflict-ids`. Ampliar el mock en esta historia (aplica también al resto de MAE-* con borrado).
 
 ## 10. Trazabilidad (se completa al cerrar)
 
