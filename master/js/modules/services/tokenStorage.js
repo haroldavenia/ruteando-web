@@ -26,9 +26,11 @@
     /** Guarda una LoginResponse `{accessToken, refreshToken, expiresIn}`. */
     function set(session) {
       session = session || {};
-      accessToken = session.accessToken || null;
-      expiresAt = typeof session.expiresIn === 'number' ? Date.now() + session.expiresIn * 1000 : null;
+      // Primero el refresh: si localStorage falla (cuota), no queda un access token sin su refresh.
       setRefreshToken(session.refreshToken);
+      accessToken = session.accessToken || null;
+      var seconds = Number(session.expiresIn);
+      expiresAt = typeof session.expiresIn === 'number' && isFinite(seconds) && seconds >= 0 ? Date.now() + seconds * 1000 : null;
     }
 
     function getRefreshToken() {

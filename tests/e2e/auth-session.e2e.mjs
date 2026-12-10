@@ -62,7 +62,7 @@ test('[ACC-001 CA-7] cerrar sesión llama a /auth/logout con el refresh, borra l
   expect(await page.evaluate(() => globalThis.localStorage.getItem('hanoitToken'))).toBeNull();
 });
 
-test('[ACC-001 CA-8] [ACC-001 CA-7] refresh 401 al entrar a vehículos → login con aviso y, tras autenticarse, vuelta a app.vehicles.list', async ({ page }) => {
+test('[ACC-001 CA-8] refresh 401 al entrar a vehículos → login con aviso y, tras autenticarse, vuelta a app.vehicles.list', async ({ page }) => {
   let rejectRefresh = true;
   await page.route('**/api/v1/auth/refresh', (route) => (rejectRefresh
     ? route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'TOKEN_EXPIRED', message: 'expirado', details: null }) })

@@ -2,7 +2,7 @@
 // Gobierno de specs de la migración ruteando-web → /api/v1 (plantilla harness-engineering).
 // DoR, DoD, trazabilidad legacy/endpoint → spec, escaneo de código legacy y cambios de estado.
 // Sin dependencias externas. Uso: node tools/specs.mjs help
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -229,7 +229,7 @@ function dropSkippedSuites(src) {
 /** Pruebas ejecutables con la etiqueta (HAR-002 RF-7): nombre de it()/test() en código, sin skip/todo ni suite omitida. */
 export function taggedTests(src, tag) {
   const code = dropSkippedSuites(stripComments(src));
-  const calls = new RegExp(`(?<=^|[\\s;{}(),])(?:it|test)\\s*\\(\\s*(${STR})\\s*,\\s*(\\{[^{}]*(?:\\{[^{}]*\\}[^{}]*)*\\})?`, 'g');
+  const calls = new RegExp(`(?<=^|[\\s;{}(),])(?:it|test|probe)\\s*\\(\\s*(${STR})\\s*,\\s*(\\{[^{}]*(?:\\{[^{}]*\\}[^{}]*)*\\})?`, 'g');
   // Las cadenas que contienen «it(» no son llamadas: se descartan las coincidencias dentro de otro literal.
   const literals = [...code.matchAll(new RegExp(STR, 'g'))].map((m) => [m.index, m.index + m[0].length]);
   return [...code.matchAll(calls)].filter((m) => {
@@ -527,6 +527,7 @@ export function contextPack(s, ctx, { full = false } = {}) {
   out.push(files.length ? files.map((f) => {
     if (/[*{]/.test(f)) return `- \`${f}\` (patrón)`;
     const p = path.join(root, f);
+    if (existsSync(p) && statSync(p).isDirectory()) return `- \`${f}\` (carpeta)`;
     return `- \`${f}\` ${existsSync(p) ? `(${readFileSync(p, 'utf8').split(/\r?\n/).length} líneas)` : '(no existe)'}`;
   }).join('\n') : 'Sin lista.');
   const evid = path.join(path.dirname(s.file), 'evidencia', s.id);

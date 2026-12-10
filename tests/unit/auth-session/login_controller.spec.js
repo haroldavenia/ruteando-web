@@ -100,6 +100,28 @@ describe('LoginController y LogoutController (ACC-001)', function () {
     expect(scope.alert).toEqual({ type: 'success', key: 'access.login.RESEND_OK', params: {} });
   });
 
+  it('[ACC-001 CA-10] 423 con lockedUntil ausente, no válido o pasado → mensaje genérico sin hora ni bloqueo', function () {
+    ['not-a-date', new Date(Date.now() - 60000).toISOString(), undefined].forEach(function (value) {
+      var scope = loginWith(apiError(423, 'ACCOUNT_LOCKED', { details: value === undefined ? null : { lockedUntil: value } }));
+      expect(scope.alert.key).toBe('errors.fallback.ACCOUNT_LOCKED');
+      expect(scope.isBlocked()).toBe(false);
+    });
+  });
+
+  it('[ACC-001 CA-12] «Reenviar verificación» no se envía dos veces y se oculta si el reenvío se limita (429)', function () {
+    var scope = loginWith(apiError(400, 'EMAIL_NOT_VERIFIED'));
+    var pending = $q.defer();
+    ApiClient.post.and.returnValue(pending.promise);
+    scope.resendVerification();
+    scope.resendVerification();
+    expect(ApiClient.post.calls.count()).toBe(1);
+    pending.reject(apiError(429, 'RATE_LIMIT_EXCEEDED', { retryAfter: 60 }));
+    $rootScope.$digest();
+    expect(scope.canResend).toBe(false);
+    expect(scope.isBlocked()).toBe(true);
+    expect(scope.resending).toBe(false);
+  });
+
   it('[ACC-001 CA-13] ACCOUNT_DISABLED → cuenta o empresa desactivada', function () {
     var scope = loginWith(apiError(401, 'ACCOUNT_DISABLED'));
     expect(scope.alert.key).toBe('access.login.errors.ACCOUNT_DISABLED');

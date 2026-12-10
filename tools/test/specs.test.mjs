@@ -163,6 +163,11 @@ test('legacyHits recorre master/js, master/jade y server', () => {
   assert.deepEqual(h.map((x) => `${x.owner}@${x.file}:${x.line}`).sort(), ['CIE-001@server/s.js:1', 'JOR-002@master/js/a.js:2']);
 });
 
+test('taggedTests cuenta las sondas probe() etiquetadas (ACC-001 D4)', () => {
+  assert.equal(taggedTests("probe('[ACC-001 CA-15] login', creds, async () => {});", '[ACC-001 CA-15]'), 1);
+  assert.equal(taggedTests("const x = \"probe('[ACC-001 CA-15]')\";", '[ACC-001 CA-15]'), 0);
+});
+
 test('legacyHits asigna a CIE-001 todas las coincidencias de server/legacy-satellizer.js (ACC-001 D2)', () => {
   const root = repo({ 'server/legacy-satellizer.js': 'client_secret: config.GOOGLE_SECRET', 'server/otro.js': 'client_secret: x' });
   const h = legacyHits(root);
@@ -359,6 +364,15 @@ test('[HAR-003 CA-1] parseEndpoint, contractRefs y fixtureBase', () => {
   assert.deepEqual(contractRefs(doc, null), []);
   assert.equal(contractRefs(doc, parseEndpoint('GET /places/{id}'), 1).length, 1);
   assert.equal(fixtureBase(parseEndpoint('GET /master-domains/{code}/values')), 'get__master-domains__code__values');
+});
+
+test('contextPack no falla si la §3 cita una carpeta (ACC-001 D4)', () => {
+  const root = repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001').replace('- `master/js/x.js`', '- `master/js/x.js`\n- `master/js/`'),
+    'master/js/x.js': 'a\n',
+  });
+  const ctx = context(root);
+  assert.match(contextPack(find(ctx.specs, 'FND-001'), ctx), /`master\/js\/` \(carpeta\)/);
 });
 
 test('[HAR-003 CA-1] contextPack: secciones útiles, contrato citado, fixtures, pruebas, archivos y evidencia', () => {

@@ -21,6 +21,7 @@ App.controller('LoginController', [
 
     $scope.account = { email: '', password: '', loading: false };
     $scope.canResend = false;
+    $scope.resending = false;
     $scope.now = Date.now();
 
     var notice = AuthSession.consumeNotice();
@@ -55,11 +56,15 @@ App.controller('LoginController', [
         return;
       }
       var details = error.details && typeof error.details === 'object' ? error.details : {};
-      var lockedUntil = details.lockedUntil ? new Date(details.lockedUntil) : null;
-      if (error.status === 423 && lockedUntil && !isNaN(lockedUntil.getTime())) {
-        show('danger', 'access.login.errors.ACCOUNT_LOCKED', { time: $filter('date')(lockedUntil, 'HH:mm') });
-        blockUntil(lockedUntil.getTime());
-        return;
+      if (error.status === 423) {
+        var lockedUntil = details.lockedUntil ? new Date(details.lockedUntil) : null;
+        if (lockedUntil && !isNaN(lockedUntil.getTime()) && lockedUntil.getTime() > Date.now()) {
+          show('danger', 'access.login.errors.ACCOUNT_LOCKED', { time: $filter('date')(lockedUntil, 'HH:mm') });
+          blockUntil(lockedUntil.getTime());
+          return;
+        }
+        // Fecha ausente, no válida o ya pasada: mensaje genérico de bloqueo, sin hora ni cuenta atrás.
+        error = { status: 423, code: error.code, details: null };
       }
       if (error.status === 429 && typeof error.retryAfter === 'number' && error.retryAfter > 0) {
         show('danger', 'access.login.errors.RATE_LIMIT_EXCEEDED');
@@ -85,10 +90,17 @@ App.controller('LoginController', [
     };
 
     $scope.resendVerification = function () {
+      if ($scope.resending || $scope.isBlocked()) { return; }
+      $scope.resending = true;
       ApiClient.post('/auth/resend-verification', { email: String($scope.account.email || '').trim().toLowerCase() }).then(function () {
         $scope.canResend = false;
         show('success', 'access.login.RESEND_OK');
-      }, showError);
+      }, function (error) {
+        $scope.canResend = false;
+        showError(error);
+      })['finally'](function () {
+        $scope.resending = false;
+      });
     };
 
     // La sesión expira estando ya en login (p. ej. recarga con un refresh caducado): el aviso se muestra al recibir

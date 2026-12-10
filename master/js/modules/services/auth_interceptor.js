@@ -34,11 +34,16 @@
           return $q.reject(rejection);
         }
         if (!session().hasSession()) { return $q.reject(rejection); }
-        return session().refresh().then(function () {
+        function retry() {
           config.authRetried = true;
           return $injector.get('$http')(config);
-        }, function () {
-          return $q.reject(rejection);
+        }
+        // Otra petición ya renovó mientras esta viajaba con el token anterior: se reintenta sin otra rotación.
+        var current = session().accessToken();
+        if (current && config.headers && config.headers.Authorization !== 'Bearer ' + current) { return retry(); }
+        return session().refresh().then(retry, function (error) {
+          // Si la renovación falló por red o servidor (no por sesión), se informa ese error y no un 401.
+          return $q.reject(error && error.status !== 401 && !error.stale ? error : rejection);
         });
       }
     };

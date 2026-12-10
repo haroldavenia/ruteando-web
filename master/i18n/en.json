@@ -184,7 +184,8 @@
     },
     "session": {
       "EXPIRED": "Your session has expired. Please sign in again.",
-      "REPLACED": "Your session was closed because it was started on another device or expired"
+      "REPLACED": "Your session was closed because it was started on another device or expired",
+      "UNAVAILABLE": "We could not reach the server to restore your session. Please try again."
     }
   },
   "places": {

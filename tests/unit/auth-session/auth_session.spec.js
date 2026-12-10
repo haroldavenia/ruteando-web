@@ -277,6 +277,104 @@ describe('AuthSession y authInterceptor (ACC-001)', function () {
     $httpBackend.flush();
     expect(events).toEqual([['tenant:changed', { previous: 't1', tenantId: 't2' }]]);
   });
+
+  describe('ciclo 1 de revisión (D4)', function () {
+    it('[ACC-001 CA-7] un refresh que responde después del logout no resucita la sesión y su refresh nuevo se revoca', function () {
+      startSession('A1', 'R1', 0);
+      $httpBackend.expectPOST('/api/v1/auth/refresh', { refreshToken: 'R1' }).respond(200, loginBody('A2', 'R2'));
+      $http.get('/api/v1/places').catch(angular.noop);
+      $rootScope.$digest();
+      $httpBackend.expectPOST('/api/v1/auth/logout', { refreshToken: 'R1' }).respond(200, {});
+      AuthSession.logout();
+      $httpBackend.expectPOST('/api/v1/auth/logout', { refreshToken: 'R2' }).respond(200, {});
+      $httpBackend.flush();
+      expect(tokenStorage.get()).toBeNull();
+      expect(tokenStorage.getRefreshToken()).toBeNull();
+      expect(AuthSession.isAuthenticated()).toBe(false);
+    });
+
+    it('[ACC-001 CA-3] un refresh viejo que falla con 401 después de un login nuevo no expira la sesión nueva', function () {
+      startSession('A1', 'R1', 0);
+      $httpBackend.expectPOST('/api/v1/auth/refresh', { refreshToken: 'R1' }).respond(401, { error: 'INVALID_TOKEN' });
+      $http.get('/api/v1/places').catch(angular.noop);
+      $rootScope.$digest();
+      $httpBackend.expectPOST('/api/v1/auth/login').respond(200, loginBody('A9', 'R9'));
+      AuthSession.login('ana@hanoit.test', 'x');
+      $httpBackend.flush();
+      expect(tokenStorage.get()).toBe('A9');
+      expect(tokenStorage.getRefreshToken()).toBe('R9');
+      expect(events).toEqual([]);
+    });
+
+    it('[ACC-001 CA-3] si la renovación falla por el servidor (503), la petición recibe ese error y no un 401', function () {
+      startSession('A1', 'R1');
+      $httpBackend.expectGET('/api/v1/places').respond(401, {});
+      $httpBackend.expectPOST('/api/v1/auth/refresh').respond(503, { error: 'SERVICE_UNAVAILABLE' });
+      var status;
+      $http.get('/api/v1/places').catch(function (e) { status = e.status; });
+      $httpBackend.flush();
+      expect(status).toBe(503);
+      expect(tokenStorage.getRefreshToken()).toBe('R1');
+      expect(events).toEqual([]);
+    });
+
+    it('[ACC-001 CA-3] un 401 de una petición enviada con el token anterior se reintenta sin otra rotación', function () {
+      startSession('A1', 'R1');
+      $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === 'Bearer A1'; }).respond(function () {
+        tokenStorage.set({ accessToken: 'A2', refreshToken: 'R2', expiresIn: 3600 });
+        return [401, {}];
+      });
+      $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === 'Bearer A2'; }).respond(200, {});
+      $http.get('/api/v1/places');
+      $httpBackend.flush();
+    });
+
+    it('[ACC-001 CA-7] logout va a login al instante aunque el backend no haya respondido', function () {
+      startSession('A1', 'R1');
+      $httpBackend.expectPOST('/api/v1/auth/logout').respond(200, {});
+      AuthSession.logout();
+      expect($state.go).toHaveBeenCalledWith('access.login');
+      $httpBackend.flush();
+    });
+
+    it('[ACC-001 CA-18] vaciar el almacenamiento en otra pestaña (key null) cierra la sesión aquí', function () {
+      startSession('A1', 'R1');
+      localStorage.removeItem(REFRESH_KEY);
+      window.dispatchEvent(new window.StorageEvent('storage', { key: null, oldValue: null, newValue: null }));
+      $rootScope.$digest();
+      expect(tokenStorage.get()).toBeNull();
+      expect(events).toEqual([['session:ended', { reason: 'logout' }]]);
+    });
+
+    it('[ACC-001 CA-19] las rutas públicas de /auth con barra final tampoco llevan Authorization', function () {
+      expect(AuthSession.isPublic('/api/v1/auth/login/')).toBe(true);
+      expect(AuthSession.isPublic('/api/v1/auth/login?x=1')).toBe(true);
+      expect(AuthSession.isPublic('/api/v1/auth/me')).toBe(false);
+    });
+
+    it('[ACC-001 CA-5] un expiresIn no numérico no deja la sesión renovando en cada petición', function () {
+      tokenStorage.set({ accessToken: 'A1', refreshToken: 'R1', expiresIn: NaN });
+      expect(tokenStorage.getExpiresAt()).toBeNull();
+      $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === 'Bearer A1'; }).respond(200, {});
+      $http.get('/api/v1/places');
+      $httpBackend.flush();
+    });
+
+    it('[ACC-001 CA-16] si localStorage falla al guardar, no queda un access token sin su refresh', function () {
+      spyOn(window.Storage.prototype, 'setItem').and.throwError('QuotaExceededError');
+      expect(function () { tokenStorage.set({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600 }); }).toThrow();
+      expect(tokenStorage.get()).toBeNull();
+    });
+
+    it('[ACC-001 CA-14] resincTknRefresh solo ejecuta el callback de éxito', inject(function (resincTknRefresh) {
+      var ok = jasmine.createSpy('ok');
+      var fail = jasmine.createSpy('fail');
+      resincTknRefresh(ok, fail);
+      expect(ok).toHaveBeenCalled();
+      expect(fail).not.toHaveBeenCalled();
+      expect(function () { resincTknRefresh(); }).not.toThrow();
+    }));
+  });
 });
 
 describe('Guarda de navegación de la sesión (ACC-001)', function () {
@@ -321,5 +419,27 @@ describe('Guarda de navegación de la sesión (ACC-001)', function () {
     expect(navigate('app.places.list').defaultPrevented).toBe(false);
     tokenStorage.resetToken();
     expect(navigate('access.login').defaultPrevented).toBe(false);
+  });
+
+  it('[ACC-001 CA-6] si al recargar el servidor no responde, va a login con aviso y conserva el refresh (sin pantalla en blanco)', function () {
+    localStorage.setItem('hanoitToken', 'R1');
+    spyOn(AuthSession, 'restore').and.returnValue($q.reject({ status: 503, code: 'SERVICE_UNAVAILABLE' }));
+    navigate('app.places.list');
+    $rootScope.$digest();
+    expect($state.go).toHaveBeenCalledWith('access.login');
+    expect(AuthSession.peekNotice()).toBe('access.session.UNAVAILABLE');
+    expect(AuthSession.consumeNotice()).toBe('access.session.UNAVAILABLE');
+    expect(localStorage.getItem('hanoitToken')).toBe('R1');
+  });
+
+  it('[ACC-001 CA-6] si el usuario navega a otro sitio mientras se restaura, no se le saca de allí', function () {
+    localStorage.setItem('hanoitToken', 'R1');
+    var pending = $q.defer();
+    spyOn(AuthSession, 'restore').and.returnValue(pending.promise);
+    navigate('app.vehicles.list');
+    $state.current = { name: 'access.login' };
+    pending.resolve({});
+    $rootScope.$digest();
+    expect($state.go).not.toHaveBeenCalled();
   });
 });

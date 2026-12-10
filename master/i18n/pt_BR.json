@@ -147,7 +147,8 @@
     },
     "session": {
       "EXPIRED": "Sua sessão expirou. Entre novamente.",
-      "REPLACED": "Sua sessão foi encerrada porque foi iniciada em outro dispositivo ou expirou"
+      "REPLACED": "Sua sessão foi encerrada porque foi iniciada em outro dispositivo ou expirou",
+      "UNAVAILABLE": "Não foi possível conectar ao servidor para recuperar sua sessão. Tente novamente."
     }
   }
 }

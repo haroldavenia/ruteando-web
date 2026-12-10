@@ -12,8 +12,8 @@
     // Renovación anticipada si al access token le queda menos de esto (RF-4).
     var EARLY_REFRESH_MS = 60000;
     var LOGOUT_TIMEOUT_MS = 5000;
-    var PUBLIC = /^\/api\/v1\/auth\/(login|register|refresh|logout|verify-email|resend-verification|forgot-password|reset-password)$/;
-    var NOTICES = { expired: 'access.session.EXPIRED', replaced: 'access.session.REPLACED' };
+    var PUBLIC = /^\/api\/v1\/auth\/(login|register|refresh|logout|verify-email|resend-verification|forgot-password|reset-password)\/?$/;
+    var NOTICES = { expired: 'access.session.EXPIRED', replaced: 'access.session.REPLACED', unavailable: 'access.session.UNAVAILABLE' };
 
     var inflight = null;
     var user = null;
@@ -22,6 +22,9 @@
     var activeInTab = false;
     var returnTo = null;
     var notice = null;
+    // Generación de la sesión: cambia al cerrarla y al iniciar otra. Una renovación que responde después de un
+    // cambio de generación se descarta (no resucita una sesión cerrada ni expira la nueva).
+    var epoch = 0;
 
     function api() { return $injector.get('ApiClient'); }
     function state() { return $injector.has('$state') ? $injector.get('$state') : null; }
@@ -49,6 +52,8 @@
     /** Limpia la sesión local; emite session:ended una sola vez por sesión. */
     function end(reason, force) {
       var had = force || hasSession() || user !== null;
+      epoch += 1;
+      inflight = null;
       tokenStorage.resetToken();
       user = null;
       activeInTab = false;
@@ -77,14 +82,29 @@
 
     function login(email, password) {
       var body = { email: String(email || '').trim().toLowerCase(), password: password };
+      epoch += 1;
+      inflight = null;
       return api().post('/auth/login', body).then(function (response) {
         return store(response, true);
       });
     }
 
-    function post(refreshToken) {
+    /** Revoca en el backend un refresh que ya no pertenece a ninguna sesión local (sin esperar respuesta). */
+    function revoke(refreshToken) {
+      if (refreshToken) {
+        api().post('/auth/logout', { refreshToken: refreshToken }, { timeout: LOGOUT_TIMEOUT_MS }).then(null, angular.noop);
+      }
+    }
+
+    function post(refreshToken, generation) {
       return api().post('/auth/refresh', { refreshToken: refreshToken }).then(function (response) {
+        if (generation !== epoch) {
+          revoke(response && response.refreshToken);
+          return $q.reject({ status: 0, code: 'STALE_SESSION', stale: true });
+        }
         return store(response, false);
+      }, function (error) {
+        return $q.reject(generation !== epoch ? { status: 0, code: 'STALE_SESSION', stale: true } : error);
       });
     }
 
@@ -97,20 +117,22 @@
         return $q.reject({ status: 401, code: 'NO_SESSION' });
       }
       var replaced = activeInTab;
-      inflight = post(sent).then(null, function (error) {
+      var generation = epoch;
+      var promise = post(sent, generation).then(null, function (error) {
         // Otra pestaña rotó el token mientras tanto: se reintenta una vez con el que dejó (rotación estricta).
         var current = tokenStorage.getRefreshToken();
-        if (error && error.status === 401 && current && current !== sent) { return post(current); }
+        if (error && error.status === 401 && current && current !== sent) { return post(current, generation); }
         return $q.reject(error);
       }).then(null, function (error) {
-        if (error && error.status === 401) {
+        if (error && error.status === 401 && generation === epoch) {
           expire(replaced && error.code === 'INVALID_TOKEN' ? 'replaced' : 'expired');
         }
         return $q.reject(error);
       })['finally'](function () {
-        inflight = null;
+        if (inflight === promise) { inflight = null; }
       });
-      return inflight;
+      inflight = promise;
+      return promise;
     }
 
     /** Access token vigente (renueva si falta o le quedan < 60 s); null si no hay sesión. */
@@ -128,22 +150,21 @@
       return refresh().then(function () { return user; });
     }
 
-    /** Cierra sesión: limpia el estado local primero y avisa al backend sin esperar a que responda bien (RF-6). */
+    /** Cierra sesión: limpia el estado local y va a login al instante; avisa al backend sin esperarlo (RF-6). */
     function logout() {
       var refreshToken = tokenStorage.getRefreshToken();
       end('logout');
       returnTo = null;
+      goToLogin();
       var call = refreshToken
         ? api().post('/auth/logout', { refreshToken: refreshToken }, { timeout: LOGOUT_TIMEOUT_MS })
         : $q.when(null);
-      return call.then(null, angular.noop).then(function () {
-        goToLogin();
-      });
+      return call.then(angular.noop, angular.noop);
     }
 
-    // Otra pestaña cerró sesión (borró el refresh): esta también la cierra.
+    // Otra pestaña cerró sesión (borró el refresh) o se vació el almacenamiento (key null): esta también la cierra.
     $window.addEventListener('storage', function (event) {
-      if (event.key !== tokenStorage.REFRESH_KEY || event.newValue) { return; }
+      if (event.key !== null && (event.key !== tokenStorage.REFRESH_KEY || event.newValue)) { return; }
       $rootScope.$evalAsync(function () {
         if (tokenStorage.get() || user !== null) {
           end('logout', true);
@@ -163,6 +184,8 @@
       restore: restore,
       logout: logout,
       expire: expire,
+      accessToken: function () { return tokenStorage.get(); },
+      setNotice: function (reason) { notice = NOTICES[reason] || null; },
       setReturnTo: function (name, params) { returnTo = name ? { name: name, params: params || {} } : null; },
       consumeReturnTo: function () { var r = returnTo; returnTo = null; return r; },
       peekNotice: function () { return notice; },
@@ -175,20 +198,33 @@
    * (recarga) restaura y sigue al mismo estado; sin nada, va a login y recuerda a dónde volver.
    */
   App.run(['$rootScope', '$injector', 'AuthSession', 'tokenStorage', function ($rootScope, $injector, AuthSession, tokenStorage) {
+    var navigation = 0;
     $rootScope.$on('$stateChangeStart', function (event, toState, toParams) {
       if (!toState || typeof toState.name !== 'string' || toState.name.indexOf('app.') !== 0) { return; }
       if (AuthSession.isAuthenticated()) { return; }
       event.preventDefault();
       var $state = $injector.get('$state');
+      var from = $state.current ? $state.current.name : '';
+      var mine = ++navigation;
       AuthSession.setReturnTo(toState.name, toParams);
       if (!tokenStorage.getRefreshToken()) {
         $state.go('access.login');
         return;
       }
+      // Si mientras se restaura el usuario navega a otro sitio (o empieza otra guarda), no se le saca de allí.
+      function stillHere() { return mine === navigation && (($state.current && $state.current.name) || '') === from; }
       AuthSession.restore().then(function () {
+        if (!stillHere()) { return; }
         var target = AuthSession.consumeReturnTo() || { name: toState.name, params: toParams };
         $state.go(target.name, target.params);
-      }, angular.noop);
+      }, function (error) {
+        // 401: AuthSession ya expiró la sesión y llevó a login. Red o servidor caído: a login con aviso, sin borrar
+        // el refresh (sigue siendo válido) para que un nuevo intento pueda restaurar la sesión.
+        if (error && error.status === 401) { return; }
+        if (!stillHere()) { return; }
+        AuthSession.setNotice('unavailable');
+        $state.go('access.login');
+      });
     });
   }]);
 })();

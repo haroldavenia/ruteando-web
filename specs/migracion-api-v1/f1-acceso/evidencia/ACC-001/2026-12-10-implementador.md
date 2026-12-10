@@ -54,3 +54,32 @@ npx --yes eslint@10.15.0 (archivos nuevos y cambiados de ACC-001) -> 0 errores e
 - Observaciones fuera de alcance: `server/sidebar-menu.json` no existe y el menú lateral muestra `alert('Failure loading menu')` (ACC-005, menú); en Windows `vendor/jsPDF` y `vendor/jspdf` (bower) se mezclan por mayúsculas.
 - CA-15 cierra cualquier sesión abierta con la cuenta de pruebas (§9).
 - Pantallas legacy siguen llamando a rutas antiguas (no `/api/v1`) sin token: se migran en sus historias.
+
+## Adenda — correcciones del ciclo 1 (D4), 2026-12-10
+
+En respuesta a `2026-12-10-1-validador.md` (#1 Alta, #2–#4 Media), `2026-12-10-2-contendiente.md` (#1–#3 Alta, #4–#8 Media, #9–#10 Baja) y `2026-12-10-3-calidad-seguridad.md` (H-1 Alta, H-2 Media, H-3–H-4 Baja).
+
+| Hallazgo | Corrección | Prueba |
+| --- | --- | --- |
+| Cont. #1 (pantalla en blanco si el refresh falla por red/5xx al recargar) | La guarda va a login con `access.session.UNAVAILABLE` y conserva el refresh | `[ACC-001 CA-6]` (guarda, 503) |
+| Cont. #2, C-S H-4a (refresh en vuelo vs logout/login) | Generación de sesión (`epoch`): resultado tardío descartado; su refresh nuevo se revoca con `/auth/logout`; un 401 tardío no expira la sesión nueva | `[ACC-001 CA-7]`, `[ACC-001 CA-3]` (ciclo 1) |
+| Cont. #3, Val. #1–#4, C-S H-2 (arnés) | `taggedTests` reconoce `probe()`; `contextPack` admite carpetas; `ensure-build` exige `login.html`; contrato en `tests/integration/auth-session/`; filas CA-19/CA-20 en §10; D2/D3 aprobadas | `tools/test/specs.test.mjs`, `tests/tools/ensure-build.test.mjs`, `tests/integration/auth-session/auth.contract.spec.js` |
+| Cont. #4 (ApiError de la renovación tratado como error legacy) | `authResponseInterceptor` deja pasar rechazos sin `config` | `[ACC-001 CA-5]` (interceptor legacy) |
+| Cont. #5 (401 en vez de 503; rotación extra) | Se rechaza con el error de la renovación si no es 401; 401 con token anterior → reintento sin refresh | `[ACC-001 CA-3]` (503 y token anterior) |
+| Cont. #6 (pestañas, `localStorage.clear`, logout lento) | `storage` con key null cierra sesión; logout navega al instante. (a) aceptado en D4 | `[ACC-001 CA-18]`, `[ACC-001 CA-7]` |
+| Cont. #7 (`cleanStateToGo` inválido; `restore` tardío) | `main.js` solo redirige por datos temporales; la guarda no navega si el usuario cambió de estado | `[ACC-001 CA-6]` (navegó a otro sitio); E2E |
+| Cont. #8 (reenvío doble, 429, 423 con fecha mala) | `resending` + `ng-disabled`; oculto si `isBlocked()`; 423 no válido o pasado → `errors.fallback.ACCOUNT_LOCKED` | `[ACC-001 CA-12]`, `[ACC-001 CA-10]` |
+| Cont. #9 (cuota de localStorage; `expiresIn` NaN) | refresh antes que access; `expiresIn` finito o null | `[ACC-001 CA-16]`, `[ACC-001 CA-5]` |
+| Cont. #10 (barra final) | `PUBLIC` con `\/?$`. `journeys_form_controller` (`Bearer null`) queda para PAQ-003 | `[ACC-001 CA-19]` |
+| C-S H-1 (`eqeqeq` en `main.js`) | `===` en las líneas tocadas | ESLint |
+| C-S H-3 (cobertura del diff) | `resincTknRefresh.js` en `sources.json` con prueba; `authResponseInterceptor.response` cubierto | Karma con cobertura |
+| C-S H-4b (`vendor_extern` copia de más) | Solo `**/*.{js,css}` | — |
+| Val. #6 (etiqueta CA-7 en la E2E de CA-8) | Retirada | — |
+
+```
+npx karma start (contenedor) -> unit 195/195; SUITE=integration 22/22; cobertura de líneas 99,53 %
+node --test tools/test/*.test.mjs tests/tools/*.test.mjs (VM de la carpeta) -> 128/128
+node tools/specs.mjs lint ACC-001 -> PASS; context ACC-001 -> exit 0
+npx --yes eslint@10.15.0 (archivos nuevos o cambiados del ciclo) -> 0 errores
+```
+Pendiente de la persona: `npm test`, `npm run test:e2e` en Windows tras estas correcciones.

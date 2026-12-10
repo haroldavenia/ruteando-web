@@ -10,12 +10,13 @@ App.factory('authResponseInterceptor', ['$q', 'message', function ($q, message) 
       return response;
     },
     responseError: function (response) {
-      if (response && response.config && response.config.apiV1) {
+      // /api/v1 (o un rechazo que no es una respuesta $http, p. ej. un ApiError de la renovación): pasa intacto.
+      if (!response || !response.config || response.config.apiV1) {
         return $q.reject(response);
       }
-      if (!response || response.status === 0) {
+      if (response.status === 0) {
         message.show('error', 'Verifique su conexión a Internet');
-        return $q.reject(response ? response.status : 0);
+        return $q.reject(0);
       }
       return $q.reject(response);
     }

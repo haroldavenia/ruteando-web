@@ -331,7 +331,7 @@ function vendor_extern(done) {
   const missing = VENDOR_EXTERN.filter(function (d) { return !fs.existsSync('../externModules/' + d); });
   if (missing.length) return done(new Error('vendor_extern: falta externModules/' + missing.join(', externModules/')));
   require('stream').pipeline(
-    gulp.src(VENDOR_EXTERN.map(function (d) { return '../externModules/' + d + '/**/*'; }), { base: '../externModules', allowEmpty: false, encoding: false }),
+    gulp.src(VENDOR_EXTERN.map(function (d) { return '../externModules/' + d + '/**/*.{js,css}'; }), { base: '../externModules', allowEmpty: false, encoding: false }),
     gulp.dest('../vendor'),
     done
   );

@@ -24,47 +24,21 @@ App.controller('AppController',
                   // solo se conserva la redirección de pantallas que necesitan datos temporales.
                   gestionarFlowResync();
 
+                  // Al recargar una pantalla que necesita datos temporales que ya no existen, se lleva a la pantalla que los
+                  // crea. El resto de estados ya los resolvió la guarda de navegación (ACC-001): no se vuelve a navegar.
                   function gestionarFlowResync(){
-                    // Tras el login (la URL aún es /access/login) se queda en el estado al que llevó el login o returnTo.
-                    if (!$rootScope.locationChange || $rootScope.locationChange.newState == '/access/login') { return; }
-                    var stateToGo = 'app.home';
-
-                    if($rootScope.locationChange.newState !='/access/login'){
-                      var new_state = $rootScope.locationChange.newState;
-
-                      if(new_state == '/app/itinerary/list' && tempStorageData.data.cachedJourney === undefined){
-                        stateToGo = 'app.journeys.add';
-                      }else if(new_state == '/app/maps/route' && tempStorageData.data.journeyRoutes === undefined){
-                        stateToGo = 'app.routes.list';
-                      }else if(new_state == '/app/assignedServices/add' && tempStorageData.data.journeyRoutes === undefined){
-                        stateToGo = 'app.routes.list';
-                      }else if(new_state == '/app/routes/detail' && tempStorageData.data.journeyRoutes === undefined){
-                        stateToGo = 'app.routes.list';
-                      }else if(new_state == '/app/visits/list' && tempStorageData.data.journeyRoutes === undefined){
-                        stateToGo = 'app.routes.list';
-                      }else {
-                        stateToGo = cleanStateToGo(new_state);
-                      }
+                    if (!$rootScope.locationChange) { return; }
+                    var newState = $rootScope.locationChange.newState;
+                    var stateToGo = null;
+                    if (newState === '/app/itinerary/list' && tempStorageData.data.cachedJourney === undefined) {
+                      stateToGo = 'app.journeys.add';
+                    } else if (['/app/maps/route', '/app/assignedServices/add', '/app/routes/detail', '/app/visits/list'].indexOf(newState) >= 0 &&
+                               tempStorageData.data.journeyRoutes === undefined) {
+                      stateToGo = 'app.routes.list';
                     }
-                    // Solo si cambia de estado: repetir $state.go al estado en curso durante la transición
-                    // deshace la URL nueva (volvía a #/access/login tras el login; ACC-001 D3).
-                    if ($state.current.name !== stateToGo) { $state.go(stateToGo); }
+                    // Solo si cambia de estado: repetir $state.go al estado en curso durante la transición deshace la URL nueva.
+                    if (stateToGo && $state.current.name !== stateToGo) { $state.go(stateToGo); }
                   }
-
-                  function cleanStateToGo(new_state)
-                  {
-                    var stateToGo = new_state.split('/').join('.');
-                    if(stateToGo.charAt(0)=='.'){
-                      stateToGo = stateToGo.slice(1);
-                    }
-                    if(stateToGo.charAt(stateToGo.length-1)=='.'){
-                      stateToGo = stateToGo.slice(0,-1);
-                    }
-                    return stateToGo;
-                  }
-
-
-
 
                   // Setup the layout mode
                   $rootScope.app.layout.horizontal = ( $rootScope.$stateParams.layout == 'app-h') ;

@@ -9,6 +9,7 @@
     "master/js/modules/services/tokenStorage.js",
     "master/js/modules/services/auth_session.js",
     "master/js/modules/services/auth_interceptor.js",
+    "master/js/modules/services/resincTknRefresh.js",
     "master/js/modules/services/units.js",
     "master/js/modules/services/master_domains.js",
     "master/js/modules/services/polyline_codec.js",

@@ -88,7 +88,8 @@
     },
     "session": {
       "EXPIRED": "Tu sesión ha caducado. Vuelve a entrar.",
-      "REPLACED": "Tu sesión se cerró porque se inició en otro dispositivo o expiró"
+      "REPLACED": "Tu sesión se cerró porque se inició en otro dispositivo o expiró",
+      "UNAVAILABLE": "No pudimos conectar con el servidor para recuperar tu sesión. Vuelve a intentarlo."
     }
   },
   "places": {

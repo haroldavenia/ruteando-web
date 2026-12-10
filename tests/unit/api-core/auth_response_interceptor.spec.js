@@ -39,4 +39,14 @@ describe('authResponseInterceptor legacy con ApiClient (FND-002)', function () {
     expect(rejected).toBe(0);
     expect(message.show).toHaveBeenCalledWith('error', 'Verifique su conexión a Internet');
   }));
+
+  it('[ACC-001 CA-5] deja pasar sin aviso un rechazo que no es una respuesta $http (ApiError de la renovación)', inject(function (message) {
+    var error = { name: 'ApiError', status: 0, code: 'NETWORK_ERROR' };
+    var rejected;
+    interceptor.responseError(error).catch(function (r) { rejected = r; });
+    $rootScope.$digest();
+    expect(rejected).toBe(error);
+    expect(message.show).not.toHaveBeenCalled();
+    expect(interceptor.response('ok')).toBe('ok');
+  }));
 });

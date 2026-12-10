@@ -9,8 +9,8 @@
             .alert(ng-if="alert", ng-class="'alert-' + alert.type", role="alert", aria-live="polite")
                 span {{ alert.key | translate:alert.params }}
                 span(ng-if="isBlocked() && !alert.params.time")  {{ "access.login.WAIT" | translate:{ seconds: secondsLeft() } }}
-                div(ng-if="canResend")
-                    button.btn.btn-link.p0(type="button", ng-click="resendVerification()") {{ "access.login.RESEND" | translate }}
+                div(ng-if="canResend && !isBlocked()")
+                    button.btn.btn-link.p0(type="button", ng-click="resendVerification()", ng-disabled="resending") {{ "access.login.RESEND" | translate }}
             form.form-validate.mb-lg(role="form", ng-submit="login()", name="loginForm", novalidate="")
                 .form-group
                     label(for="login-email") {{ "access.login.EMAIL_LABEL" | translate }}
