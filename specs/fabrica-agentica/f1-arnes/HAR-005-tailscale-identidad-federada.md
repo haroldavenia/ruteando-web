@@ -39,7 +39,7 @@ Como responsable de ingeniería, quiero que el runner de sondas entre a Tailscal
 **Funcionales**
 
 - **RF-1** — `api-probes.yml` entra a Tailscale con `tailscale/github-action` fijada por SHA del tag `v4.4.0`, `oauth-client-id: secrets.TS_OAUTH_CLIENT_ID`, `audience: secrets.TS_AUDIENCE` y `tags: tag:ci`; el job declara `permissions` con `contents: read` e `id-token: write`; no queda `authkey`, `oauth-secret` ni `TAILSCALE_AUTHKEY`.
-- **RF-2** — El job solo recibe los *secrets* que usan las sondas (`BACKEND_URL`, `SDD_TEST_TENANT_ID`, `SDD_TEST_EMAIL`, `SDD_TEST_PASSWORD`) y los de Tailscale, y publica el JUnit con `actions/upload-artifact@v7`.
+- **RF-2** — El job solo recibe los *secrets* que usa (`BACKEND_URL`, `SDD_TEST_EMAIL`, `SDD_TEST_PASSWORD` y los de Tailscale), siempre como `clave: ${{ secrets.NOMBRE }}` y nunca interpolados en `run:`; la cuenta de pruebas (`SDD_TEST_EMAIL`, `SDD_TEST_PASSWORD`) solo llega al paso `npm run test:api`; publica el JUnit con `actions/upload-artifact@v7`.
 
 **No funcionales**
 
@@ -47,9 +47,9 @@ Como responsable de ingeniería, quiero que el runner de sondas entre a Tailscal
 
 ## 5. Criterios de aceptación
 
-- **CA-1** (RF-1) — Dado `api-probes.yml`, Entonces usa `tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0` con `oauth-client-id`, `audience` y `tags: tag:ci`, el job tiene `id-token: write` y no aparece `authkey`, `oauth-secret` ni `TAILSCALE_AUTHKEY`.
-- **CA-2** (RF-2) — Dado `api-probes.yml`, Entonces los únicos `secrets.*` son `BACKEND_URL`, `SDD_TEST_TENANT_ID`, `SDD_TEST_EMAIL`, `SDD_TEST_PASSWORD`, `TS_OAUTH_CLIENT_ID` y `TS_AUDIENCE`, y el JUnit se publica con `actions/upload-artifact@v7`.
-- **CA-3** (RNF-1) — Dado el merge en `main`, Cuando la persona lanza `gh workflow run api-probes.yml`, Entonces el job pasa (6/6 sondas) y el nodo efímero aparece en Tailscale con `tag:ci`, sin usar `TAILSCALE_AUTHKEY`.
+- **CA-1** (RF-1) — Dado `api-probes.yml`, Entonces usa `tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0` con `oauth-client-id`, `audience` y `tags: tag:ci`, `id-token: write` aparece una sola vez y en el bloque `permissions` del job (nunca a nivel de workflow) y no aparece `authkey`, `oauth-secret` ni `TAILSCALE_AUTHKEY`.
+- **CA-2** (RF-2) — Dado `api-probes.yml` sin sus comentarios, Entonces toda línea que nombra `secrets` tiene la forma `clave: ${{ secrets.NOMBRE }}`, los nombres son exactamente `BACKEND_URL`, `SDD_TEST_EMAIL`, `SDD_TEST_PASSWORD`, `TS_OAUTH_CLIENT_ID` y `TS_AUDIENCE`, `SDD_TEST_*` solo aparece en el `env` del paso de sondas y el JUnit se publica con `actions/upload-artifact@v7`.
+- **CA-3** (RF-1) — Dado el repositorio, Entonces ningún workflow usa `TAILSCALE_AUTHKEY` ni `authkey` y `api-probes` solo corre en el environment `test`, a diario y a mano; y Dado el merge en `main`, Cuando la persona lanza `gh workflow run api-probes.yml`, Entonces el job pasa (6/6 sondas) y el nodo efímero aparece en Tailscale con `tag:ci`.
 
 ## 6. Diseño y restricciones técnicas
 
@@ -63,7 +63,7 @@ Como responsable de ingeniería, quiero que el runner de sondas entre a Tailscal
 | --- | --- | --- | --- |
 | T-1 | CA-1 | herramienta | `tests/tools/arnes.test.mjs` |
 | T-2 | CA-2 | herramienta | `tests/tools/arnes.test.mjs` |
-| T-3 | CA-3 | manual | ejecución de `api-probes` tras el merge (identificador en la evidencia) |
+| T-3 | CA-3 | herramienta + manual | `tests/tools/arnes.test.mjs`; ejecución de `api-probes` tras el merge (identificador en la evidencia) |
 
 ## 8. Excepciones de cobertura
 
@@ -73,7 +73,8 @@ Ninguna (sin código de producto).
 
 - Dependencias: HAR-004 (Hecha). Configuración de la persona: credencial federada y *secrets* `TS_OAUTH_CLIENT_ID` y `TS_AUDIENCE` en `test`.
 - Riesgos: si el sujeto de la credencial no coincide exactamente (`repo:haroldavenia/ruteando-web:environment:test`), Tailscale rechaza el token y el job falla al entrar a la red; `TAILSCALE_AUTHKEY` se conserva hasta que CA-3 pase.
-- Después de CA-3 (la persona): revocar la *auth key* antigua y borrar `TAILSCALE_AUTHKEY` del environment `test`.
+- Después de CA-3 (la persona): revocar la *auth key* antigua y borrar `TAILSCALE_AUTHKEY` y `SDD_TEST_TENANT_ID` (ninguna sonda lo lee) del environment `test`.
+- Pendiente (fuera de alcance, D1): fijar por SHA `actions/checkout`, `actions/setup-node` y `actions/upload-artifact` en todos los workflows del repositorio en una historia propia; hoy siguen la convención `@vN` del repositorio (H-2 de calidad-seguridad).
 
 ## 10. Trazabilidad (se completa al cerrar)
 
@@ -86,3 +87,4 @@ Ninguna (sin código de producto).
 | --- | --- | --- | --- |
 | 2026-12-09 | Se crea tras configurar etiquetas, política y credencial federada en Tailscale | Endurecer el acceso del runner (pendiente de HAR-004 §9) | Harold Avenia |
 | 2026-12-09 | Estado → Lista | — | Harold Avenia |
+| 2026-12-10 | **[D1]** Correcciones del ciclo 1 de revisión (contendiente PASS WITH GAPS, 2 Media): CA-3 remite a RF-1 para que `lint`, `issue` y `dod` lo vean, con prueba `[HAR-005 CA-3]` además de la ejecución manual; pruebas de CA-1 y CA-2 sin falsos verdes (`id-token` solo en el job; cada `secrets` como `clave: ${{ secrets.NOMBRE }}`); la cuenta de pruebas solo en el paso de sondas y se retira `SDD_TEST_TENANT_ID` (Baja). El fijado por SHA de las acciones `actions/*` (Baja, H-2) queda fuera, en §9 | Revisiones del 2026-12-10 | Harold Avenia (2026-12-10) |

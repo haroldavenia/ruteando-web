@@ -183,22 +183,47 @@ test('[HAR-004 CA-3] api-probes entra por Tailscale con el environment test, a d
   assert.doesNotMatch(wf, /BACKEND_CA_PEM/);
 });
 
+/** Workflow sin líneas de comentario: los comentarios no cuentan como uso real. */
+const sinComentarios = (wf) => wf.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+
 test('[HAR-005 CA-1] api-probes entra a Tailscale con identidad federada, sin clave de larga duración', () => {
   const wf = read('.github/workflows/api-probes.yml');
   assert.match(wf, /uses: tailscale\/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4\.4\.0/, 'v4.4.0 fijada por SHA');
-  assert.match(wf, /oauth-client-id: \$\{\{ secrets\.TS_OAUTH_CLIENT_ID \}\}/);
-  assert.match(wf, /audience: \$\{\{ secrets\.TS_AUDIENCE \}\}/);
-  assert.match(wf, /tags: tag:ci/);
-  assert.match(wf, /permissions:\s*\n\s*contents: read\s*\n\s*id-token: write/, 'id-token: write solo en el job');
-  assert.doesNotMatch(wf, /authkey:|TAILSCALE_AUTHKEY|oauth-secret:/, 'sin clave ni secreto de larga duración');
+  assert.match(wf, /^ {10}oauth-client-id: \$\{\{ secrets\.TS_OAUTH_CLIENT_ID \}\}$/m);
+  assert.match(wf, /^ {10}audience: \$\{\{ secrets\.TS_AUDIENCE \}\}$/m);
+  assert.match(wf, /^ {10}tags: tag:ci$/m);
+  const codigo = sinComentarios(wf);
+  const [cabecera, trabajos] = codigo.split(/^jobs:$/m);
+  assert.ok(trabajos, 'el workflow tiene bloque jobs:');
+  assert.doesNotMatch(cabecera, /id-token/, 'id-token no se concede a nivel de workflow');
+  assert.match(trabajos, /^ {4}permissions:\n {6}contents: read\n {6}id-token: write$/m, 'id-token: write en el job probes');
+  assert.equal((codigo.match(/id-token/g) || []).length, 1, 'id-token se concede una sola vez');
+  assert.doesNotMatch(wf, /\bauthkey\b|TAILSCALE_AUTHKEY|oauth-secret/i, 'sin clave ni secreto de larga duración');
 });
 
-test('[HAR-005 CA-2] api-probes solo recibe los secrets que usan las sondas y publica el JUnit con upload-artifact v7', () => {
+test('[HAR-005 CA-2] api-probes solo recibe los secrets que usa, la cuenta de pruebas solo en el paso de sondas, JUnit con upload-artifact v7', () => {
   const wf = read('.github/workflows/api-probes.yml');
-  assert.doesNotMatch(wf, /SDD_TEST_AGENT_BASIC/, 'la cuenta basic no la usa ninguna sonda');
-  const usados = [...wf.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]).sort();
-  assert.deepEqual([...new Set(usados)], ['BACKEND_URL', 'SDD_TEST_EMAIL', 'SDD_TEST_PASSWORD', 'SDD_TEST_TENANT_ID', 'TS_AUDIENCE', 'TS_OAUTH_CLIENT_ID']);
+  const codigo = sinComentarios(wf);
+  const lineas = codigo.split('\n').filter((l) => /secrets/i.test(l));
+  // Cada uso es «clave: ${{ secrets.NOMBRE }}»: nada de corchetes, minúsculas, toJSON(secrets) ni interpolación en run:.
+  for (const l of lineas) assert.match(l, /^\s+[A-Za-z0-9_-]+: \$\{\{ secrets\.[A-Z0-9_]+ \}\}$/, `uso de secrets no permitido en «${l.trim().split(':')[0]}»`);
+  const usados = [...new Set(lineas.map((l) => /secrets\.([A-Z0-9_]+)/.exec(l)[1]))].sort();
+  assert.deepEqual(usados, ['BACKEND_URL', 'SDD_TEST_EMAIL', 'SDD_TEST_PASSWORD', 'TS_AUDIENCE', 'TS_OAUTH_CLIENT_ID']);
+  const paso = codigo.indexOf('- name: Sondas');
+  assert.ok(paso > 0, 'existe el paso de sondas');
+  assert.doesNotMatch(codigo.slice(0, paso), /SDD_TEST_/, 'la cuenta de pruebas no llega a pasos anteriores');
+  assert.match(codigo.slice(paso), /^ {8}env:\n {10}SDD_TEST_EMAIL: \$\{\{ secrets\.SDD_TEST_EMAIL \}\}\n {10}SDD_TEST_PASSWORD: \$\{\{ secrets\.SDD_TEST_PASSWORD \}\}\n {8}run: npm run test:api$/m);
   assert.match(wf, /uses: actions\/upload-artifact@v7/);
+});
+
+test('[HAR-005 CA-3] ningún workflow usa la clave de Tailscale; api-probes solo corre en el environment test, a diario y a mano', () => {
+  for (const f of readdirSync(path.join(root, '.github', 'workflows'))) {
+    assert.doesNotMatch(read(`.github/workflows/${f}`), /TAILSCALE_AUTHKEY|\bauthkey\b/i, f);
+  }
+  const codigo = sinComentarios(read('.github/workflows/api-probes.yml'));
+  assert.match(codigo, /^ {4}environment: test$/m);
+  assert.match(codigo, /^ {2}workflow_dispatch:$/m);
+  assert.doesNotMatch(codigo, /pull_request|push:/);
 });
 
 test('[HAR-004 CA-4] el certificado del backend de AWS es público, CN=hanoit y su huella coincide con el README', () => {

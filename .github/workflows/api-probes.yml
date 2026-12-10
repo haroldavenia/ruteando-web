@@ -9,7 +9,7 @@ name: api-probes
 # Environment «test» (Settings → Environments; solo la rama main):
 #   secrets: TS_OAUTH_CLIENT_ID y TS_AUDIENCE (credencial federada de Tailscale, sujeto
 #            repo:haroldavenia/ruteando-web:environment:test, alcance auth_keys y tag:ci), BACKEND_URL
-#            (https://hanoit:8000), SDD_TEST_TENANT_ID, SDD_TEST_EMAIL, SDD_TEST_PASSWORD
+#            (https://hanoit:8000), SDD_TEST_EMAIL y SDD_TEST_PASSWORD (solo en el paso de las sondas)
 #   variables: BACKEND_HOST_IP (IP Tailscale del backend)
 # Nunca se imprimen. Se ejecuta a diario (10:17 UTC = 5:17 en Colombia, D2) y a mano; nunca en pull requests.
 on:
@@ -39,9 +39,6 @@ jobs:
       SDD_NO_ENV_FILE: "1"
       BACKEND_CA_FILE: config/certs/backend-public.pem
       BACKEND_URL: ${{ secrets.BACKEND_URL }}
-      SDD_TEST_TENANT_ID: ${{ secrets.SDD_TEST_TENANT_ID }}
-      SDD_TEST_EMAIL: ${{ secrets.SDD_TEST_EMAIL }}
-      SDD_TEST_PASSWORD: ${{ secrets.SDD_TEST_PASSWORD }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -74,6 +71,10 @@ jobs:
           ')
           echo "$line" | sudo tee -a /etc/hosts > /dev/null
       - name: Sondas (falla si alguna no se ejecuta)
+        # La cuenta de pruebas solo llega a este paso (no a npm ci ni a la acción de Tailscale).
+        env:
+          SDD_TEST_EMAIL: ${{ secrets.SDD_TEST_EMAIL }}
+          SDD_TEST_PASSWORD: ${{ secrets.SDD_TEST_PASSWORD }}
         run: npm run test:api
       - uses: actions/upload-artifact@v7
         if: always()

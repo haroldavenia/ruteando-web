@@ -33,3 +33,19 @@ npm run test:api (persona, Windows, por Tailscale, 2026-12-10, tras dejar una so
 ## Limitaciones y no verificado
 - CA-3: ejecución real con identidad federada tras el merge; `TAILSCALE_AUTHKEY` se conserva hasta entonces.
 - La configuración de Tailscale (credencial federada, sujeto `repo:haroldavenia/ruteando-web:environment:test`, alcance Auth Keys, `tag:ci`) la hizo la persona en la consola; no es verificable desde el repositorio.
+
+## Adenda — correcciones del ciclo 1 (D1), 2026-12-10
+
+Sobre `db205fe0`, en respuesta a `2026-12-10-2-contendiente.md` (#1 y #2 Media, #3 Baja), `2026-12-10-1-validador.md` (#1 Baja) y `2026-12-10-3-calidad-seguridad.md` (H-1 Baja; H-2 queda fuera de alcance, §9).
+
+| Hallazgo | Corrección | Prueba |
+| --- | --- | --- |
+| Contendiente #1 (CA-3 invisible para el arnés) | CA-3 remite a RF-1; `lint HAR-005` ya cuenta 3 CA; prueba `[HAR-005 CA-3]` (ningún workflow con `TAILSCALE_AUTHKEY`/`authkey`; `environment: test`, sin `pull_request` ni `push`) | `tests/tools/arnes.test.mjs` |
+| Contendiente #2, validador #1, calidad-seguridad H-1 (falsos verdes) | CA-1: `id-token` fuera de la cabecera del workflow, una sola vez y en `permissions` del job (con indentación); CA-2: toda línea con `secrets` (sin comentarios) debe ser `clave: ${{ secrets.NOMBRE }}` — rechaza corchetes, minúsculas, `toJSON(secrets)` e interpolación en `run:` | `tests/tools/arnes.test.mjs` |
+| Contendiente #3 (credenciales en todo el job) | `SDD_TEST_EMAIL`/`SDD_TEST_PASSWORD` solo en el `env` del paso `npm run test:api`; `SDD_TEST_TENANT_ID` retirado (ninguna sonda lo lee) | `[HAR-005 CA-2]` |
+
+```
+node --test tests/tools/arnes.test.mjs -> exit 0 (23 pass, 0 fail; VM de la carpeta)
+node tools/specs.mjs lint HAR-005 -> PASS (3 criterios de aceptación)
+node tools/specs.mjs lint --all -> 42 specs: todas cumplen
+```
