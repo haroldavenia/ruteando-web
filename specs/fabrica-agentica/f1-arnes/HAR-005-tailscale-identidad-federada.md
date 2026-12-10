@@ -1,0 +1,88 @@
+# HAR-005: Sondas por Tailscale con identidad federada
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Lista |
+| Iniciativa / Fase | `fabrica-agentica` / `f1-arnes` |
+| Depende de | HAR-004 |
+| Issue | #113 |
+| Rama | `chore/113-tailscale-identidad-federada` |
+| Pull Request | #<n> (pendiente) |
+| Repo / componente | ruteando-web (línea AngularJS) |
+| ADR relacionados | 0008 |
+| Autor / Fecha | Claude (Cowork) a petición de Harold Avenia / 2026-12-09 |
+
+## 1. Objetivo y contexto
+
+El job `api-probes` (HAR-004) ya pasó en GitHub (ejecución 48407082919, 6/6 sondas por Tailscale), pero entra a la red con una *auth key* (`TAILSCALE_AUTHKEY`): es un secreto de larga duración que caduca y, en la primera ejecución, el runner se unió sin etiqueta y con los permisos de la persona. La persona ya creó en Tailscale las etiquetas (`tag:ci`, `tag:backend`, `tag:backend-local`), la política que solo deja a `tag:ci` llegar a `tag:backend` por `tcp:8000`, y una credencial federada (OpenID Connect, emisor GitHub Actions, sujeto `repo:haroldavenia/ruteando-web:environment:test`, alcance Auth Keys de escritura, `tag:ci`), guardada como `TS_OAUTH_CLIENT_ID` y `TS_AUDIENCE` en el environment `test`.
+
+## 2. Historia de usuario
+
+Como responsable de ingeniería, quiero que el runner de sondas entre a Tailscale con una identidad federada de corta duración y etiquetada `tag:ci`, para no guardar claves de larga duración y limitar lo que el runner puede alcanzar.
+
+## 3. Alcance
+
+**Incluye**: `api-probes.yml` con `tailscale/github-action` v4.4.0 fijada por SHA, `oauth-client-id` + `audience` + `tags: tag:ci` y `id-token: write` solo en el job; quitar los *secrets* de la cuenta *basic* que ninguna sonda usa; `upload-artifact` v7; registrar la primera ejecución verde en HAR-002 y HAR-004 y el PR #105 en la cabecera de HAR-004.
+
+**Excluye**: configuración de Tailscale, GitHub y AWS (la hace la persona): revocar la *auth key* antigua y borrar `TAILSCALE_AUTHKEY`, cerrar el puerto 8000 en el Security Group, rotar contraseñas de prueba.
+
+**Archivos autorizados**
+
+- `.github/workflows/api-probes.yml`
+- `tests/tools/arnes.test.mjs`
+- `specs/fabrica-agentica/f1-arnes/HAR-002-arnes-evidencia-sin-omisiones.md` (solo §11)
+- `specs/fabrica-agentica/f1-arnes/HAR-004-main-y-sondas-por-tailscale.md` (cabecera y §11)
+- `specs/fabrica-agentica/f1-arnes/evidencia/HAR-005/**`
+
+## 4. Requisitos
+
+**Funcionales**
+
+- **RF-1** — `api-probes.yml` entra a Tailscale con `tailscale/github-action` fijada por SHA del tag `v4.4.0`, `oauth-client-id: secrets.TS_OAUTH_CLIENT_ID`, `audience: secrets.TS_AUDIENCE` y `tags: tag:ci`; el job declara `permissions` con `contents: read` e `id-token: write`; no queda `authkey`, `oauth-secret` ni `TAILSCALE_AUTHKEY`.
+- **RF-2** — El job solo recibe los *secrets* que usan las sondas (`BACKEND_URL`, `SDD_TEST_TENANT_ID`, `SDD_TEST_EMAIL`, `SDD_TEST_PASSWORD`) y los de Tailscale, y publica el JUnit con `actions/upload-artifact@v7`.
+
+**No funcionales**
+
+- **RNF-1** (seguridad) — Ningún secreto de larga duración para Tailscale; el token OIDC solo lo obtiene un job del environment `test` de este repositorio; ningún valor se imprime.
+
+## 5. Criterios de aceptación
+
+- **CA-1** (RF-1) — Dado `api-probes.yml`, Entonces usa `tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0` con `oauth-client-id`, `audience` y `tags: tag:ci`, el job tiene `id-token: write` y no aparece `authkey`, `oauth-secret` ni `TAILSCALE_AUTHKEY`.
+- **CA-2** (RF-2) — Dado `api-probes.yml`, Entonces los únicos `secrets.*` son `BACKEND_URL`, `SDD_TEST_TENANT_ID`, `SDD_TEST_EMAIL`, `SDD_TEST_PASSWORD`, `TS_OAUTH_CLIENT_ID` y `TS_AUDIENCE`, y el JUnit se publica con `actions/upload-artifact@v7`.
+- **CA-3** (RNF-1) — Dado el merge en `main`, Cuando la persona lanza `gh workflow run api-probes.yml`, Entonces el job pasa (6/6 sondas) y el nodo efímero aparece en Tailscale con `tag:ci`, sin usar `TAILSCALE_AUTHKEY`.
+
+## 6. Diseño y restricciones técnicas
+
+- `tailscale/github-action` v4.4.0 (`064b1055…`) instala Tailscale 1.104.4 por defecto; no se fija `version`.
+- `permissions` a nivel de job (sustituye a la de nivel de workflow para ese job): `contents: read`, `id-token: write`.
+- La prueba `[HAR-004 CA-3]` deja de exigir la versión `v3` y `TAILSCALE_AUTHKEY`: comprueba fijación por SHA y `tags: tag:ci`.
+
+## 7. Casos de prueba esperados
+
+| Caso | Cubre | Tipo | Prueba (`[HAR-005 CA-n]`) |
+| --- | --- | --- | --- |
+| T-1 | CA-1 | herramienta | `tests/tools/arnes.test.mjs` |
+| T-2 | CA-2 | herramienta | `tests/tools/arnes.test.mjs` |
+| T-3 | CA-3 | manual | ejecución de `api-probes` tras el merge (identificador en la evidencia) |
+
+## 8. Excepciones de cobertura
+
+Ninguna (sin código de producto).
+
+## 9. Dependencias, riesgos y preguntas abiertas
+
+- Dependencias: HAR-004 (Hecha). Configuración de la persona: credencial federada y *secrets* `TS_OAUTH_CLIENT_ID` y `TS_AUDIENCE` en `test`.
+- Riesgos: si el sujeto de la credencial no coincide exactamente (`repo:haroldavenia/ruteando-web:environment:test`), Tailscale rechaza el token y el job falla al entrar a la red; `TAILSCALE_AUTHKEY` se conserva hasta que CA-3 pase.
+- Después de CA-3 (la persona): revocar la *auth key* antigua y borrar `TAILSCALE_AUTHKEY` del environment `test`.
+
+## 10. Trazabilidad (se completa al cerrar)
+
+| CA | Prueba(s) | Commit(s) | Evidencia |
+| --- | --- | --- | --- |
+
+## 11. Registro de decisiones y cambios de alcance
+
+| Fecha | Decisión | Motivo | Aprobó |
+| --- | --- | --- | --- |
+| 2026-12-09 | Se crea tras configurar etiquetas, política y credencial federada en Tailscale | Endurecer el acceso del runner (pendiente de HAR-004 §9) | Harold Avenia |
+| 2026-12-09 | Estado → Lista | — | Harold Avenia |

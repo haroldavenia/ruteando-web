@@ -174,13 +174,31 @@ test('[HAR-004 CA-3] api-probes entra por Tailscale con el environment test, a d
   assert.match(wf, /schedule:\s*\n\s*- cron: "17 10 \* \* \*"/);
   assert.match(wf, /workflow_dispatch:/);
   assert.doesNotMatch(wf, /pull_request/);
-  assert.match(wf, /uses: tailscale\/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3/, 'acción de terceros fijada por SHA');
+  assert.match(wf, /uses: tailscale\/github-action@[0-9a-f]{40} # v\d/, 'acción de terceros fijada por SHA');
   assert.match(wf, /net\.isIP/, 'BACKEND_HOST_IP validada como IP');
   assert.doesNotMatch(wf, /echo "\$BACKEND_HOST_IP/, 'no se escribe en /etc/hosts sin validar');
-  assert.match(wf, /authkey: \$\{\{ secrets\.TAILSCALE_AUTHKEY \}\}/);
+  assert.match(wf, /tags: tag:ci/);
   assert.match(wf, /vars\.BACKEND_HOST_IP/);
   assert.match(wf, /BACKEND_CA_FILE: config\/certs\/backend-public\.pem/);
   assert.doesNotMatch(wf, /BACKEND_CA_PEM/);
+});
+
+test('[HAR-005 CA-1] api-probes entra a Tailscale con identidad federada, sin clave de larga duración', () => {
+  const wf = read('.github/workflows/api-probes.yml');
+  assert.match(wf, /uses: tailscale\/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4\.4\.0/, 'v4.4.0 fijada por SHA');
+  assert.match(wf, /oauth-client-id: \$\{\{ secrets\.TS_OAUTH_CLIENT_ID \}\}/);
+  assert.match(wf, /audience: \$\{\{ secrets\.TS_AUDIENCE \}\}/);
+  assert.match(wf, /tags: tag:ci/);
+  assert.match(wf, /permissions:\s*\n\s*contents: read\s*\n\s*id-token: write/, 'id-token: write solo en el job');
+  assert.doesNotMatch(wf, /authkey:|TAILSCALE_AUTHKEY|oauth-secret:/, 'sin clave ni secreto de larga duración');
+});
+
+test('[HAR-005 CA-2] api-probes solo recibe los secrets que usan las sondas y publica el JUnit con upload-artifact v7', () => {
+  const wf = read('.github/workflows/api-probes.yml');
+  assert.doesNotMatch(wf, /SDD_TEST_AGENT_BASIC/, 'la cuenta basic no la usa ninguna sonda');
+  const usados = [...wf.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]).sort();
+  assert.deepEqual([...new Set(usados)], ['BACKEND_URL', 'SDD_TEST_EMAIL', 'SDD_TEST_PASSWORD', 'SDD_TEST_TENANT_ID', 'TS_AUDIENCE', 'TS_OAUTH_CLIENT_ID']);
+  assert.match(wf, /uses: actions\/upload-artifact@v7/);
 });
 
 test('[HAR-004 CA-4] el certificado del backend de AWS es público, CN=hanoit y su huella coincide con el README', () => {
