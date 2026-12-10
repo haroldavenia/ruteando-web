@@ -12,4 +12,9 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+    ignore:
+      # faker 6.6.6 es la versión saboteada por su autor (2022); faker y async solo los usa el servidor legacy
+      # (server/services/db.js, server/legacy-satellizer.js), que retira CIE-001. No se actualizan hasta entonces.
+      - dependency-name: faker
+      - dependency-name: async
   # Tras ADR-0002 añadir una entrada por servicio (p. ej. /services/serviciobd).

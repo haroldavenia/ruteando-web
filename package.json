@@ -27,9 +27,7 @@
     "moment": "^2.29.4",
     "mongoose": "^6.5.3",
     "morgan": "^1.10.0",
-    "multer": "^0.1.8",
-    "request": "^2.55.0",
-    "shelljs": "^0.8.5"
+    "request": "^2.55.0"
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server/server.js",

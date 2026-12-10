@@ -20,6 +20,12 @@ jobs:
         with:
           script: |
             const pr = context.payload.pull_request;
+            // Dependabot no puede seguir el formato de rama, título e Issue: sus PR se revisan con el CI normal
+            // (lint, pruebas, E2E, auditoría) y la persona decide si fusionarlos.
+            if (pr.user && pr.user.login === 'dependabot[bot]' && pr.head.ref.startsWith('dependabot/')) {
+              core.info('PR de Dependabot: convenciones de rama, título e Issue no aplican');
+              return;
+            }
             const types = 'feat|fix|chore|docs|refactor|test|ci|perf|build|revert|hotfix';
             const errors = [];
             const branch = pr.head.ref;
