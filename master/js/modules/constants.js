@@ -66,7 +66,6 @@ App
                               'vendor/ika.jvectormap/jquery-jvectormap-world-mill-en.js',
                               'vendor/ika.jvectormap/jquery-jvectormap-us-mill-en.js'
                             ],
-      'loadGoogleMapsJS':   ['app/vendor/gmap/load-google-maps.js'],
       'flot-chart':         ['vendor/Flot/jquery.flot.js'],
       'flot-chart-plugins': [
                               'vendor/flot.tooltip/js/jquery.flot.tooltip.min.js',

@@ -32,6 +32,7 @@ Las historias `Descartada` no llevan Issue.
 | FND-003 | Dominios maestros y unidades de medida de la plataforma | Borrador | FND-002 | 7 | — |  | `tipo:historia` `fase:f0` `area:fnd` |
 | FND-004 | Utilidades geográficas, polilíneas y unidades | Borrador | FND-001 | 5 | — |  | `tipo:historia` `fase:f0` `area:fnd` |
 | FND-005 | Sistema de interfaz y maquetas de las pantallas nuevas | Borrador | FND-001 | 6 | sí |  | `tipo:historia` `fase:f0` `area:fnd` |
+| FND-006 | Alinear el JavaScript de Bootstrap con el CSS de Bootstrap 3 (#74) | Lista | FND-001 | 2 | — |  | `tipo:historia` `fase:f0` `area:fnd` |
 | JOR-001 | Planificar jornada (VRP en servidor) | Borrador | PAQ-001, PAQ-002 | 16 | sí | **sí** | `tipo:historia` `fase:f4` `area:jor` |
 | JOR-002 | Listado de jornadas | Borrador | JOR-001 | 9 | sí | **sí** | `tipo:historia` `fase:f4` `area:jor` |
 | JOR-003 | Detalle de jornada, rutas, mapa y línea de tiempo | Borrador | JOR-002, FND-004 | 10 | sí | **sí** | `tipo:historia` `fase:f4` `area:jor` |
