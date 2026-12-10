@@ -174,13 +174,56 @@ test('[HAR-004 CA-3] api-probes entra por Tailscale con el environment test, a d
   assert.match(wf, /schedule:\s*\n\s*- cron: "17 10 \* \* \*"/);
   assert.match(wf, /workflow_dispatch:/);
   assert.doesNotMatch(wf, /pull_request/);
-  assert.match(wf, /uses: tailscale\/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3/, 'acción de terceros fijada por SHA');
+  assert.match(wf, /uses: tailscale\/github-action@[0-9a-f]{40} # v\d/, 'acción de terceros fijada por SHA');
   assert.match(wf, /net\.isIP/, 'BACKEND_HOST_IP validada como IP');
   assert.doesNotMatch(wf, /echo "\$BACKEND_HOST_IP/, 'no se escribe en /etc/hosts sin validar');
-  assert.match(wf, /authkey: \$\{\{ secrets\.TAILSCALE_AUTHKEY \}\}/);
+  assert.match(wf, /tags: tag:ci/);
   assert.match(wf, /vars\.BACKEND_HOST_IP/);
   assert.match(wf, /BACKEND_CA_FILE: config\/certs\/backend-public\.pem/);
   assert.doesNotMatch(wf, /BACKEND_CA_PEM/);
+});
+
+/** Workflow sin líneas de comentario: los comentarios no cuentan como uso real. */
+const sinComentarios = (wf) => wf.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+
+test('[HAR-005 CA-1] api-probes entra a Tailscale con identidad federada, sin clave de larga duración', () => {
+  const wf = read('.github/workflows/api-probes.yml');
+  assert.match(wf, /uses: tailscale\/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4\.4\.0/, 'v4.4.0 fijada por SHA');
+  assert.match(wf, /^ {10}oauth-client-id: \$\{\{ secrets\.TS_OAUTH_CLIENT_ID \}\}$/m);
+  assert.match(wf, /^ {10}audience: \$\{\{ secrets\.TS_AUDIENCE \}\}$/m);
+  assert.match(wf, /^ {10}tags: tag:ci$/m);
+  const codigo = sinComentarios(wf);
+  const [cabecera, trabajos] = codigo.split(/^jobs:$/m);
+  assert.ok(trabajos, 'el workflow tiene bloque jobs:');
+  assert.doesNotMatch(cabecera, /id-token/, 'id-token no se concede a nivel de workflow');
+  assert.match(trabajos, /^ {4}permissions:\n {6}contents: read\n {6}id-token: write$/m, 'id-token: write en el job probes');
+  assert.equal((codigo.match(/id-token/g) || []).length, 1, 'id-token se concede una sola vez');
+  assert.doesNotMatch(wf, /\bauthkey\b|TAILSCALE_AUTHKEY|oauth-secret/i, 'sin clave ni secreto de larga duración');
+});
+
+test('[HAR-005 CA-2] api-probes solo recibe los secrets que usa, la cuenta de pruebas solo en el paso de sondas, JUnit con upload-artifact v7', () => {
+  const wf = read('.github/workflows/api-probes.yml');
+  const codigo = sinComentarios(wf);
+  const lineas = codigo.split('\n').filter((l) => /secrets/i.test(l));
+  // Cada uso es «clave: ${{ secrets.NOMBRE }}»: nada de corchetes, minúsculas, toJSON(secrets) ni interpolación en run:.
+  for (const l of lineas) assert.match(l, /^\s+[A-Za-z0-9_-]+: \$\{\{ secrets\.[A-Z0-9_]+ \}\}$/, `uso de secrets no permitido en «${l.trim().split(':')[0]}»`);
+  const usados = [...new Set(lineas.map((l) => /secrets\.([A-Z0-9_]+)/.exec(l)[1]))].sort();
+  assert.deepEqual(usados, ['BACKEND_URL', 'SDD_TEST_EMAIL', 'SDD_TEST_PASSWORD', 'TS_AUDIENCE', 'TS_OAUTH_CLIENT_ID']);
+  const paso = codigo.indexOf('- name: Sondas');
+  assert.ok(paso > 0, 'existe el paso de sondas');
+  assert.doesNotMatch(codigo.slice(0, paso), /SDD_TEST_/, 'la cuenta de pruebas no llega a pasos anteriores');
+  assert.match(codigo.slice(paso), /^ {8}env:\n {10}SDD_TEST_EMAIL: \$\{\{ secrets\.SDD_TEST_EMAIL \}\}\n {10}SDD_TEST_PASSWORD: \$\{\{ secrets\.SDD_TEST_PASSWORD \}\}\n {8}run: npm run test:api$/m);
+  assert.match(wf, /uses: actions\/upload-artifact@v7/);
+});
+
+test('[HAR-005 CA-3] ningún workflow usa la clave de Tailscale; api-probes solo corre en el environment test, a diario y a mano', () => {
+  for (const f of readdirSync(path.join(root, '.github', 'workflows'))) {
+    assert.doesNotMatch(read(`.github/workflows/${f}`), /TAILSCALE_AUTHKEY|\bauthkey\b/i, f);
+  }
+  const codigo = sinComentarios(read('.github/workflows/api-probes.yml'));
+  assert.match(codigo, /^ {4}environment: test$/m);
+  assert.match(codigo, /^ {2}workflow_dispatch:$/m);
+  assert.doesNotMatch(codigo, /pull_request|push:/);
 });
 
 test('[HAR-004 CA-4] el certificado del backend de AWS es público, CN=hanoit y su huella coincide con el README', () => {

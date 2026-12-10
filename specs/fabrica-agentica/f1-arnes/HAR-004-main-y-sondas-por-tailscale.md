@@ -7,7 +7,7 @@
 | Depende de | HAR-002 |
 | Issue | #104 |
 | Rama | `chore/104-main-y-sondas-tailscale` |
-| Pull Request | #<n> (pendiente) |
+| Pull Request | #105 |
 | Repo / componente | ruteando-web (línea AngularJS) |
 | ADR relacionados | 0001 (reemplazado), 0008 (nuevo) |
 | Autor / Fecha | Claude (Cowork) a petición de Harold Avenia / 2026-12-04 |
@@ -135,3 +135,4 @@ Ninguna.
 | 2026-12-04 | **[D3]** Correcciones del ciclo 1 de revisión (contendiente PASS WITH GAPS, calidad-seguridad con observaciones): `check:env` detecta BOM y valores que empiezan por `#`, acepta multilínea con `=` y nunca nombra fragmentos que no parecen variables; `specs.mjs` conoce las HAR-* en `next`, `context`, `issue` y `lint --all`; `api-probes` valida IP y URL antes de escribir en `/etc/hosts` y fija la acción de Tailscale por SHA; las guías remiten a ADR-0008. Alcance: `github-flow.md`, `iniciar-historia`, plantilla de PR y `docs/plan/README.md` | Revisiones del 2026-12-04 | Harold Avenia (2026-12-04) |
 | 2026-12-04 | **[D4]** `lint --all` valida también las specs abiertas de otras iniciativas; HAR-001 y HAR-003 (ya fusionadas, en «En revisión» y «Borrador») pasan a Hecha por la persona; las HAR cerradas en formato anterior no se revalidan | Si no, el CI fallaría por su formato antiguo | Harold Avenia (2026-12-04) |
 | 2026-12-04 | Estado → Hecha | — | Harold Avenia |
+| 2026-12-09 | CA-3: primera ejecución de `api-probes` en GitHub en verde (ejecución 48407082919, 6/6 sondas por Tailscale); PR #105 en la cabecera (registrado en HAR-005) | Cierre de la verificación pendiente | Harold Avenia |

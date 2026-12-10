@@ -1,0 +1,51 @@
+# Informe contendiente — HAR-005 — 2026-12-10
+
+- Agente / modelo efectivo: contendiente / Gemini Pro (subagente model: pro)
+- Commit evaluado: `db205fe0`
+- Rama / worktree: `chore/113-tailscale-identidad-federada`
+- Contexto: subagente limpio
+- Modelo de la sesión principal: Gemini 4 Carbon — Limitación aceptada: misma familia Gemini por costo (D7)
+
+## Veredicto
+PASS WITH GAPS
+
+## Resultado por criterio
+| CA | Resultado | Evidencia (comando + salida resumida / archivo:línea) |
+| --- | --- | --- |
+| CA-1 | Cumple con brechas | `.github/workflows/api-probes.yml:20-21,34-36,54-58` declara `permissions: contents: read` a nivel de workflow y `contents: read` + `id-token: write` solo en el job `probes`, usa `tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0` con `oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}`, `audience: ${{ secrets.TS_AUDIENCE }}` y `tags: tag:ci`, sin `authkey`, `oauth-secret` ni `TAILSCALE_AUTHKEY`. El paso de `/etc/hosts` (`api-probes.yml:64-75`) valida IP (`net.isIP`) y URL `https:` en `try/catch` sin reflejar secretos en stderr ante entradas inválidas (reproducido en `$env:TEMP` con 7 entradas). `[HAR-005 CA-1]` (`tests/tools/arnes.test.mjs:186-194`) y `[HAR-004 CA-3]` (`171-184`) pasan, pero la aserción de `permissions` en `arnes.test.mjs:192` admite falsos positivos (Hallazgo #2). La equivalencia remota del SHA `064b1055…` con `v4.4.0` y el canje OIDC real en GitHub quedan sin verificar offline. |
+| CA-2 | Cumple con brechas | `.github/workflows/api-probes.yml:41-44,56-57,78-82` limita `secrets.*` a `BACKEND_URL`, `SDD_TEST_TENANT_ID`, `SDD_TEST_EMAIL`, `SDD_TEST_PASSWORD`, `TS_OAUTH_CLIENT_ID` y `TS_AUDIENCE`, retira `SDD_TEST_AGENT_BASIC_*` y usa `actions/upload-artifact@v7` (`if: always()`, `name: junit-api`, `path: reports/junit-api.xml`). Inspección de `tests/api/*.mjs` confirma que ninguna sonda usa `SDD_TEST_AGENT_BASIC_*` (tampoco `SDD_TEST_TENANT_ID` se lee actualmente en `tests/api/*.mjs`). `[HAR-005 CA-2]` (`tests/tools/arnes.test.mjs:196-202`) pasa, pero la extracción regex de `secrets.*` permite falsos positivos por `secrets['…']`, minúsculas, `toJSON(secrets)`, interpolación en `run:` o comentarios (Hallazgo #2). La ejecución real de `upload-artifact@v7` en runner GitHub queda sin verificar offline. |
+| CA-3 | No verificado | Manual tras el merge a `main` (`specs/fabrica-agentica/f1-arnes/HAR-005-tailscale-identidad-federada.md:52,66`). Además, al declararse como `(RNF-1)` en lugar de `(RF-n)`, `tools/specs.mjs:85` ignora `CA-3` en `lint`, `dod` e `issue`, por lo que `dod` aprobaría el cierre sin exigir fila `CA-3` en §10 (Hallazgo #1). |
+
+## Hallazgos
+| # | Severidad (Crítica/Alta/Media/Baja) | Criterio o regla | Archivo:línea | Cómo reproducir | Impacto |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Media | HAR-005 CA-3 / DoR y DoD (`tools/specs.mjs`, `AGENTS.md` §4) | `specs/fabrica-agentica/f1-arnes/HAR-005-tailscale-identidad-federada.md:52`, `tools/specs.mjs:85,148-151,270-282,385` | 1) Ejecutar `node tools/specs.mjs lint HAR-005` y `node tools/specs.mjs issue HAR-005`. Observado: `lint` reporta `[PASS] 2 criterios de aceptación` (ignora `CA-3`) e `issue` solo lista `CA-1` y `CA-2`. 2) En `$env:TEMP`, simular copia de `HAR-005` con `CA-3 (RNF-1)` sin formato `Dado/Entonces`, sin fila `T-3` en §7 y con §10 rellenado solo con `CA-1` y `CA-2` (omitiendo `CA-3`), más informes válidos: `lint()` y `dod()` devuelven `true` (`PASS`). 3) Cambiar `(RNF-1)` por `(RF-1)` en una copia intacta con las 3 filas en §10: `dod()` falla con `[FAIL] CA-3 tiene prueba ejecutable etiquetada [HAR-005 CA-3]` porque `tests/tools/arnes.test.mjs` no tiene prueba etiquetada `[HAR-005 CA-3]` (a diferencia de `HAR-002 CA-2` y `HAR-004 CA-3`). | `CA-3` (verificación real en GitHub de OIDC, 6/6 sondas y `tag:ci` sin `TAILSCALE_AUTHKEY`) queda invisible para el arnés: `dod` permite cerrar `HAR-005` sin trazar `CA-3` en §10 y `issue` lo omite del Issue. Si `specs.mjs` o la spec pasaran a reconocer `(RNF-1)` sin añadir prueba o exención manual, `dod` fallaría. |
+| 2 | Media | HAR-005 CA-1, CA-2, RF-1, RF-2, RNF-1 (`tests/tools/arnes.test.mjs`) | `tests/tools/arnes.test.mjs:186-202` | En `$env:TEMP`, ejecutar las aserciones de `[HAR-005 CA-1]` y `[HAR-005 CA-2]` contra dos mutaciones de `.github/workflows/api-probes.yml`: (a) mover `id-token: write` al bloque `permissions:` de nivel raíz del workflow y eliminarlo del job `probes`: `[HAR-005 CA-1]` sigue pasando (`assert.match(wf, /permissions:\s*\n\s*contents: read\s*\n\s*id-token: write/)` no verifica alcance de job ni ausencia en raíz pese al mensaje `'id-token: write solo en el job'`); (b) sustituir `BACKEND_URL` por literal en `env:`, dejar `# secrets.BACKEND_URL` en comentario, añadir `EXTRA: ${{ secrets['ROGUE_SECRET'] }}`, `LOW: ${{ secrets.rogue_lower }}` e imprimir `echo "${{ secrets.TS_OAUTH_CLIENT_ID }}"` dentro de `run:`: `[HAR-005 CA-2]` sigue pasando porque `/secrets\.([A-Z0-9_]+)/g` ignora sintaxis de corchetes, minúsculas, `toJSON(secrets)`, interpolación en `run:` y no descarta comentarios YAML. | Regresiones futuras que amplíen `id-token: write` a todo el workflow o introduzcan secretos no autorizados / impresiones en shell pasarían `npm test` como falsos verdes. |
+| 3 | Baja | HAR-005 RNF-1 / mínimo privilegio en `.github/workflows/api-probes.yml` | `.github/workflows/api-probes.yml:37-44,51-58,76-77` | Lectura de `.github/workflows/api-probes.yml:37-44`: `SDD_TEST_TENANT_ID`, `SDD_TEST_EMAIL` y `SDD_TEST_PASSWORD` están en `env:` del job `probes`, por lo que están presentes durante `npm ci --ignore-scripts` (línea 51) y `tailscale/github-action` (líneas 54-58), aunque solo los usa el paso `npm run test:api` (línea 77) — `Resolver hanoit` solo necesita `BACKEND_URL`. Mitigado por `--ignore-scripts` y fijación por SHA `064b1055…`. | Exposición innecesaria de credenciales de la cuenta de pruebas a pasos previos del job en caso de compromiso de un paso anterior. |
+
+## Comandos ejecutados (literal)
+```
+git rev-parse --abbrev-ref HEAD ; git rev-parse HEAD ; git status --short ; node -v -> exit 0 (chore/113-tailscale-identidad-federada @ db205fe08645434bde9d9a0dbe7019ec893e20c2; working tree limpio; v24.22.3)
+git diff --name-status main...HEAD -> exit 0 (6 archivos: M .github/workflows/api-probes.yml, M HAR-002, M HAR-004, A HAR-005, A evidencia/HAR-005/2026-12-10-implementador.md, M tests/tools/arnes.test.mjs; HAR-002 solo añade fila en §11 y HAR-004 solo cambia Pull Request #105 en cabecera y fila en §11, conforme a HAR-005 §3)
+git grep -n "SDD_TEST_AGENT_BASIC|SDD_TEST_TENANT_ID|upload-artifact|tailscale/github-action" -> exit 0 (ningún archivo de tests/api/*.mjs usa SDD_TEST_AGENT_BASIC_* ni SDD_TEST_TENANT_ID)
+git grep -n "(RNF-" specs/ -> exit 0 (única ocurrencia en specs activas/abiertas: HAR-005-tailscale-identidad-federada.md:52)
+node tools/specs.mjs lint HAR-005 -> exit 0 (PASS, pero reporta solo «2 criterios de aceptación»; omite CA-3)
+node tools/specs.mjs dod HAR-005 -> exit 1 (FAIL esperado pre-cierre por informes de revisión y §10 vacíos; también omite CA-3 en comprobaciones de prueba etiquetada y §10: «faltan CA-1, CA-2»)
+node tools/specs.mjs issue HAR-005 -> exit 0 (cuerpo generado solo incluye CA-1 y CA-2)
+node tools/specs.mjs lint HAR-002 -> exit 0 (PASS)
+node tools/specs.mjs lint HAR-004 -> exit 0 (PASS)
+node tools/specs.mjs lint --all -> exit 0 (42 specs: todas cumplen)
+node tools/specs.mjs trace -> exit 0 (Trazabilidad: OK)
+node tools/specs.mjs lint-ui -> exit 0 (PASS)
+node tools/validate-harness.mjs . -> exit 0 (✔ Configuración de Antigravity válida)
+node --test tests/tools/*.test.mjs -> exit 0 (54 pass, 0 fail, 0 skipped; incluye [HAR-004 CA-3], [HAR-005 CA-1] y [HAR-005 CA-2])
+npm run coverage:tools -> exit 0 (65 pass, 0 fail; all files 99.27 % líneas)
+node "$tmp\repro.mjs" (script temporal en $env:TEMP, borrado tras ejecutar) -> exit 0 (reproduce Hallazgo #1, Hallazgo #2 y valida el script node -e de /etc/hosts con 7 entradas sin fuga de secretos)
+```
+
+## Limitaciones y no verificado
+- **Misma familia de modelo**: Limitación aceptada: misma familia Gemini por costo (D7). Sesión principal en `Gemini 4 Carbon` y contendiente en `Gemini Pro (subagente model: pro)`.
+- **Verificación externa citada (no repetida en sandbox)**: `node --test tests/tools/arnes.test.mjs` (22 pass, 0 fail; VM de la carpeta), `npm test` en Windows por la persona (118 pass, 0 fail, 2026-12-10) y `npm run test:api` en Windows por la persona por Tailscale (6/6, 2026-12-10).
+- **Entorno offline sin GitHub Actions ni PyYAML local**: `python3.exe` no es accesible en el sandbox (alias de Windows Store), por lo que la sintaxis YAML de `.github/workflows/api-probes.yml` queda pendiente del job `ci / config` del commit `db205fe0`. Tampoco se pudo verificar remotamente contra `github.com` que el SHA `064b10558093f38325e838ddea35486bdc6b1d5c` corresponda al tag `v4.4.0` de `tailscale/github-action`, ni la ejecución real de `actions/upload-artifact@v7`, ni el comportamiento en vivo de `tailscale/github-action@v4.4.0` si `TS_OAUTH_CLIENT_ID` o `TS_AUDIENCE` faltaran o estuvieran vacíos en GitHub (por contrato de la acción, `${{ secrets.* }}` vacío provoca error antes de ejecutar `npm run test:api` y `upload-artifact@v7` con `if: always()` advierte por defecto `if-no-files-found: warn` si `reports/junit-api.xml` no existe).
+- **Configuración externa de GitHub / Tailscale (excluida en `HAR-005` §3) y CA-3**: El workflow `api-probes.yml` admite `workflow_dispatch` y obtiene OIDC con `sub` de environment (`repo:haroldavenia/ruteando-web:environment:test`, sin rama en el sujeto); evitar disparos desde ramas no autorizadas (`gh workflow run api-probes.yml --ref <rama>`) depende exclusivamente de que el environment `test` en GitHub Settings restrinja el despliegue a `main`. La ejecución real posmerge (`CA-3`: OIDC, nodo efímero `tag:ci`, 6/6 sondas y borrado posterior de `TAILSCALE_AUTHKEY`) queda pendiente de lanzamiento humano tras el merge.
+- **No ejecutado en sandbox**: Karma, `test:server`, E2E, `test:api`, `npx`/ESLint, `npm audit` y `gitleaks` (sin cambios en código JS/Jade/server en este PR; cobertura de `tools/` verificada en 99.27 % con `npm run coverage:tools`).
