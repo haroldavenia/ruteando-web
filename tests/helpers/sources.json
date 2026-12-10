@@ -6,6 +6,10 @@
     "master/js/modules/services/api_client.js",
     "master/js/modules/services/error_messages.js",
     "master/js/modules/services/authResponseInterceptor.js",
+    "master/js/modules/services/tokenStorage.js",
+    "master/js/modules/services/auth_session.js",
+    "master/js/modules/services/auth_interceptor.js",
+    "master/js/modules/services/resincTknRefresh.js",
     "master/js/modules/services/units.js",
     "master/js/modules/services/master_domains.js",
     "master/js/modules/services/polyline_codec.js",
@@ -17,6 +21,8 @@
     "master/js/modules/directives/rw-status-badge.js",
     "master/js/modules/directives/rw-confirm.js",
     "master/js/modules/directives/rw-form-actions.js",
-    "master/js/modules/directives/rw-page-head.js"
+    "master/js/modules/directives/rw-page-head.js",
+    "master/js/custom/access/login_controller.js",
+    "master/js/custom/access/logout_controller.js"
   ]
 }

@@ -28,17 +28,10 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
                   $rootScope.app.layout.isBoxed = false;
                 }]
               })
-              /*
-                .state('access.login', {
-                url: '/login',
-                templateUrl: 'app/views/pages/login.html',
-                controller : "LoginController"
-              })
-*/
 
                 .state('access.login', {
                 url: '/login',
-                templateUrl: 'app/views/pages/login2.html',
+                templateUrl: 'app/views/pages/login.html',
                 controller : "LoginController"
               })
                 .state('access.register', {
@@ -79,7 +72,7 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
                 resolve: helper.resolveFor('bootstrap','fastclick', 'modernizr', 'icons', 'screenfull', 'animo', 'slimscroll', 'classyloader', 'toaster', 'whirl','openLayer','openLayerSwitcher','jsPDF', 'jsPDF.plugins', 'alasql_excel', 'ngDialog', 'ui.select')
               })
                 .state('app.home', {
-                url: '/home/:tknrefresh',
+                url: '/home',
                 templateUrl: helper.basepath('home.html')
               })
                 .state('app.submenu', {
@@ -500,7 +493,8 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
 
 }]).config(['$httpProvider', function ($httpProvider) {
 
-  $httpProvider.interceptors.push('authRequestInterceptor');
+  // ACC-001: Bearer y renovación en /api/v1 (auth_interceptor.js); el legacy solo trata errores ajenos a /api/v1.
+  $httpProvider.interceptors.push('authInterceptor');
   $httpProvider.interceptors.push('authResponseInterceptor');
 
   //    $httpProvider.defaults.useXDomain = true;

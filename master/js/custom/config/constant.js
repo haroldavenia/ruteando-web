@@ -6,9 +6,7 @@
 App.constant('config',function () {
     // body...
     'use strict';
-    // id de aplicaciones
-   	var CLIENT_SECRECT = '123456';
-   	var CLIENT_ID = 'HANOIT-APP';
+    // ACC-001: el cliente no lleva identificador ni secreto de aplicación (login JSON con JWT).
 
     var APP_FACE_ID = '760244197414824';
     var APP_GOOGLE_CLIENT_ID = "299346955747-0q7jel6iaok2g36a1hginqta56i7fm08.apps.googleusercontent.com";
@@ -32,7 +30,6 @@ App.constant('config',function () {
         API_URL = API_PROTOCOL+API_HOST+':'+API_PORT+API_PATH+API_VERSION;
 
     // configuracion de las rutas
-    path.login =        API_PROTOCOL + API_HOST + ':' + API_PORT + "/oauth/token";
     path.signup =        API_PROTOCOL + API_HOST + ':' + API_PORT + "/singup";
     path.forgotPassword =        API_PROTOCOL + API_HOST + ':' + API_PORT + "/forgotPassword";
 
@@ -90,8 +87,6 @@ App.constant('config',function () {
         areas : areas,
         AppFaceId : APP_FACE_ID,
         AppGoogleId : APP_GOOGLE_CLIENT_ID,
-        clientSecret : CLIENT_SECRECT,
-        clientId : CLIENT_ID,
         user : user,
         visits : visits,
         mapBoxURL : MAP_BOX_URL

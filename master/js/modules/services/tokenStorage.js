@@ -1,74 +1,65 @@
+/**=========================================================
+ * Module: tokenStorage.js (ACC-001)
+ * Almacén de la sesión JWT: access token y caducidad solo en memoria; refresh token en localStorage
+ * con la clave compatible `hanoitToken` (ADR-0004). No hace peticiones: los flujos viven en AuthSession.
+ =========================================================*/
+(function () {
+  'use strict';
 
+  App.factory('tokenStorage', ['$window', function ($window) {
+    var REFRESH_KEY = 'hanoitToken';
+    // Claves del flujo OAuth anterior: se borran al cerrar sesión.
+    var LEGACY_KEYS = ['hanoitTokenExpiresDate'];
+    var accessToken = null;
+    var expiresAt = null;
 
+    function storage() {
+      try { return $window.localStorage; } catch (e) { return null; }
+    }
 
-App.service('tokenStorage', function tokenStorage($window, $rootScope) {
-   return ({
-    set: setToken,
-    setRefreshToken: setRefreshToken,
-    get: getToken,
-    getRefreshToken : getRefreshToken,
-    resetToken : resetToken
-   });
+    function setRefreshToken(token) {
+      var s = storage();
+      if (!s) { return; }
+      if (token) { s.setItem(REFRESH_KEY, token); } else { s.removeItem(REFRESH_KEY); }
+    }
 
-  var hanoitToken = '';
+    /** Guarda una LoginResponse `{accessToken, refreshToken, expiresIn}`. */
+    function set(session) {
+      session = session || {};
+      // Primero el refresh: si localStorage falla (cuota), no queda un access token sin su refresh.
+      setRefreshToken(session.refreshToken);
+      accessToken = session.accessToken || null;
+      var seconds = Number(session.expiresIn);
+      expiresAt = typeof session.expiresIn === 'number' && isFinite(seconds) && seconds >= 0 ? Date.now() + seconds * 1000 : null;
+    }
 
-  	function expirationTime(time) {
-      console.log("expirationTime" + time);
-		var _time = time - 5;
-	   	setTimeout(function() {
-   			$rootScope.$broadcast('refresh_token', { refresh_token : $window.localStorage.hanoitToken } );
-	   	}, _time * 1000);
-	}
+    function getRefreshToken() {
+      var s = storage();
+      return s ? s.getItem(REFRESH_KEY) : null;
+    }
 
-   function setToken(token) {
-   		console.log("estoy guardando token");
-      hanoitToken = token.access_token;
-      $window.localStorage.hanoitToken = token.refresh_token;
-      var actual_vence_date = new Date();
-      actual_vence_date.setSeconds((parseInt(token.expires_in)));
-      $window.localStorage.hanoitTokenExpiresDate = actual_vence_date;
-
-      expirationTime(token.expires_in);
-   }
-
-   function setRefreshToken(tkn_refresh) {
-     $window.localStorage.hanoitToken = tkn_refresh;
-   }
-
-   function getToken() {
-   	return hanoitToken;
-   }
-
-   function getRefreshToken() {
-     if($window.localStorage.hanoitTokenExpiresDate < new Date())
-     {
-       resetToken();
-     }
-     return $window.localStorage.hanoitToken;
-   }
+    function clearAccess() {
+      accessToken = null;
+      expiresAt = null;
+    }
 
     function resetToken() {
-      hanoitToken = '';
-      $window.localStorage.removeItem("hanoitToken");
-      $window.localStorage.removeItem("hanoitTokenExpiresDate");
-     }
-
-/*
-  function startClock(time) {
-    if ( angular.isDefined(refreshJob) ) return;
-    refreshJob = $interval(function() {
-      dynamicUpdateLayers();
-    },5000);
-  }
-
-  startJob();
-
-  function stopJob() {
-    if (angular.isDefined(refreshJob)) {
-      $interval.cancel(refreshJob);
-      refreshJob = undefined;
+      clearAccess();
+      var s = storage();
+      if (!s) { return; }
+      s.removeItem(REFRESH_KEY);
+      LEGACY_KEYS.forEach(function (key) { s.removeItem(key); });
     }
-  };
-*/
 
-  });
+    return {
+      REFRESH_KEY: REFRESH_KEY,
+      set: set,
+      setRefreshToken: setRefreshToken,
+      get: function () { return accessToken; },
+      getExpiresAt: function () { return expiresAt; },
+      getRefreshToken: getRefreshToken,
+      clearAccess: clearAccess,
+      resetToken: resetToken
+    };
+  }]);
+})();

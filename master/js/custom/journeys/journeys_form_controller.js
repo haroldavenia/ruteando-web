@@ -65,7 +65,6 @@ App.controller('JourneysFormController',[
             url : config().path.api.journeyUploadFile,
             autoUpload : false,
             headers : {
-                // Authorization : 'Basic SEFOT0lULUFQUDoxMjM0NTY='
                 Authorization : 'Bearer ' + tokenStorage.get()
             },
             removeAfterUpload: true

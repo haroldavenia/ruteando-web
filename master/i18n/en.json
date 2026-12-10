@@ -83,7 +83,7 @@
       "FORGOT_PASSWORD": "Forgot your password?",
       "TITLE_SOCIAL": "Login with social account.",
       "NEED_SIGNUP": "Need to Signup?",
-      "REGISTER_NOW": "New to Ruteando? Join now!",
+      "REGISTER_NOW": "Create account",
       "messages_status": {
         "success": "Login successful",
         "bad_credentials": "Invalid credentials. Check your username and password.",
@@ -96,6 +96,22 @@
         "TITLE_ERROR": "Login error",
         "TITLE_CONNECTION": "Connection error",
         "TITLE_SERVER": "Server error"
+      },
+      "HEADING": "Sign in",
+      "EMAIL_LABEL": "Email",
+      "PASSWORD_LABEL": "Password",
+      "SUBMIT": "Sign in",
+      "SUBMIT_LOADING": "Signing in…",
+      "SUBMIT_WAIT": "Sign in (wait {{seconds}} s)",
+      "WAIT": "You can try again in {{seconds}} s.",
+      "RESEND": "Resend verification",
+      "RESEND_OK": "We sent you a new verification email.",
+      "errors": {
+        "INVALID_CREDENTIALS": "Incorrect email or password",
+        "ACCOUNT_DISABLED": "Your account or company is disabled. Contact your administrator.",
+        "ACCOUNT_LOCKED": "Account locked until {{time}}. Try later or reset your password.",
+        "RATE_LIMIT_EXCEEDED": "Too many sign-in attempts.",
+        "EMAIL_NOT_VERIFIED": "You must verify your email before signing in."
       }
     },
     "register": {
@@ -165,6 +181,11 @@
         "success": "User confirmed successfully. Enter your username and password.",
         "error": "An error occurred while confirming your user. Please try again."
       }
+    },
+    "session": {
+      "EXPIRED": "Your session has expired. Please sign in again.",
+      "REPLACED": "Your session was closed because it was started on another device or expired",
+      "UNAVAILABLE": "We could not reach the server to restore your session. Please try again."
     }
   },
   "places": {
