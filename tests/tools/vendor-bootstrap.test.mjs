@@ -48,7 +48,8 @@ test('[FND-006 CA-5] ningún botón button-loading tiene un loading-status fijo;
       if (!m || /^\s*(true|false|\d+|'[^']*')?\s*$/.test(m[2])) fijos.push(String(f));
     }
   }
-  assert.ok(botones >= 3, 'login, login2 e itinerary_list usan button-loading');
+  // ACC-001 quitó button-loading del login (enlaza textos que Bootstrap 3 reemplazaría); queda «Rutear».
+  assert.ok(botones >= 1, 'itinerary_list usa button-loading');
   assert.deepEqual(fijos, []);
   assert.match(read('master/jade/views/pages/itinerary/itinerary_list.jade'), /loading-status="Itinerary\.routingLoading"/);
 });

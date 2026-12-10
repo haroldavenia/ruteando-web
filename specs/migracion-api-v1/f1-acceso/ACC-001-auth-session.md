@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Borrador |
+| Estado | Lista |
 | Iniciativa / Fase | `migracion-api-v1` / `f1-acceso` |
 | Clave anterior | F1-01 · `AUTH-SESSION` |
 | Depende de | FND-002, FND-005 |
-| Issue | #<n> (pendiente) |
-| Rama | `feat/<n>-auth-session` |
+| Issue | #116 |
+| Rama | `feat/116-auth-session` |
 | Pull Request | #<n> (pendiente) |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
 | Endpoints `/api/v1` | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` |
@@ -39,9 +39,9 @@ Sustituir OAuth password/refresh con Basic `HANOIT-APP:123456` por login JSON co
 | --- | --- | --- | --- | --- | --- |
 | POST | `/api/v1/auth/login` | `{email,password}` (email trim+minúsculas) | 200 `{accessToken,refreshToken,expiresIn,user{id,email,firstName,lastName,phone,role,tenantId,emailVerified,phoneVerified,createdAt}}` | 400 VALIDATION_ERROR/EMAIL_NOT_VERIFIED, 401 INVALID_CREDENTIALS/ACCOUNT_DISABLED, 423 ACCOUNT_LOCKED (`details.lockedUntil`), 429 (5/15 min IP+email) | `post__auth__login.json` |
 | POST | `/api/v1/auth/refresh` | `{refreshToken}` | 200 `LoginResponse` con **refresh nuevo**; el usado queda revocado | 401 JSON `INVALID_TOKEN` (inexistente, revocado o ya rotado) / `TOKEN_EXPIRED` (caducado) | `post__auth__refresh.json` |
-| POST | `/api/v1/auth/logout` | `{refreshToken}` | 200 `{message:'Logout exitoso'}` | — | `post__auth__logout.json` |
+| POST | `/api/v1/auth/logout` | `{refreshToken}` | 200 `{message:'Logout exitoso'}` | 400 `VALIDATION_ERROR` (sin `refreshToken`) | `post__auth__logout.json` |
 
-Reglas transversales: `docs/contracts/api-v1-catalog.md` · fuente canónica: `docs/contracts/source/migration-guide.md`.
+Reglas transversales: `docs/contracts/api-v1-catalog.md` · contrato verificado contra `/v3/api-docs` del backend de AWS el 2026-12-10 (D1): los tres endpoints coinciden; `LoginResponse` trae además `message`. (`source/migration-guide.md` ya no está en el repositorio.)
 
 ## 2. Historia de usuario
 
@@ -58,33 +58,37 @@ Como usuario del panel, quiero iniciar sesión y mantenerla viva de forma segura
 - Registro, recuperación, perfil (ACC-002…ACC-004); roles y menú (ACC-005).
 - App móvil del conductor (`/api/v1/driver/*`).
 
-**Archivos autorizados** (lista inicial; el orquestador la confirma antes de `Lista` y registra cambios en la sección 11)
+**Archivos autorizados** (corregida en D1 con las rutas reales)
 
-- `app/i18n/en.json`
-- `app/i18n/es.json`
-- `app/i18n/es_AR.json`
+- `master/i18n/es.json`, `master/i18n/en.json`, `master/i18n/pt_BR.json`, `master/i18n/es_AR.json` (copia de `es` hasta la historia de idiomas)
 - `master/jade/views/pages/login.jade`
-- `master/jade/views/pages/login2.jade`
+- `master/jade/views/pages/login2.jade` (se elimina)
 - `master/js/custom/access/login_controller.js`
 - `master/js/custom/access/logout_controller.js`
+- `master/js/custom/config/constant.js`
 - `master/js/modules/config.js`
+- `master/js/modules/controllers/main.js`
+- `master/js/modules/services/auth_session.js` (nuevo)
+- `master/js/modules/services/auth_interceptor.js` (nuevo)
 - `master/js/modules/services/authHttp.js`
 - `master/js/modules/services/authRequestInterceptor.js`
 - `master/js/modules/services/authResponseInterceptor.js`
-- `master/js/modules/services/auth_interceptor.js`
-- `master/js/modules/services/auth_session.js`
-- `master/js/modules/services/constant.js`
-- `master/js/modules/services/login_controller.js`
-- `master/js/modules/services/logout_controller.js`
-- `master/js/modules/services/main.js`
-- `master/js/modules/services/resincTknRefresh.js`
+- `master/js/modules/services/resincTknRefresh.js` (adaptador hasta CIE-001)
 - `master/js/modules/services/tokenManager.js`
 - `master/js/modules/services/tokenStorage.js`
 - `server/sidebar-menu.json`
+- `tests/helpers/sources.json`
+- `tests/mock-api/server.mjs` (solo escenarios de `/auth/*`)
 - `tests/api/auth-session.api.test.mjs`
 - `tests/e2e/auth-session.e2e.mjs`
 - `tests/integration/auth-session/**`
 - `tests/unit/auth-session/**`
+- `master/js/custom/journeys/journeys_form_controller.js` (solo el comentario con Basic auth; D2)
+- `tests/unit/api-core/auth_response_interceptor.spec.js` (el interceptor legacy ya no trata el código OAuth; D2)
+- `tests/tools/auth-session.test.mjs` (CA-14; D2)
+- `tests/tools/vendor-bootstrap.test.mjs` (CA-5 de FND-006: el login ya no usa `button-loading`; D2)
+- `tools/specs.mjs`, `tools/test/specs.test.mjs` (`LEGACY_FILES`: `server/legacy-satellizer.js` pertenece a CIE-001; D2)
+- `master/gulpfile.js` y `tests/e2e/ensure-build.mjs` (copia de `externModules/` a `vendor/`; D3)
 - `specs/migracion-api-v1/f1-acceso/evidencia/ACC-001/**`
 
 ## 4. Requisitos
@@ -99,12 +103,14 @@ Como usuario del panel, quiero iniciar sesión y mantenerla viva de forma segura
 - **RF-6** — Cerrar sesión revocando el refresh token en el backend y limpiando el estado local, aunque el backend falle
 - **RF-7** — Expirar la sesión si la renovación falla, llevando a login y volviendo al estado previo tras autenticarse
 - **RF-8** — Mostrar mensajes específicos por código de error de login, incluido bloqueo con hora y límite con cuenta atrás
-- **RF-9** — Eliminar del front `client_id`, `client_secret`, Basic auth y `resincTknRefresh`
+- **RF-9** — Eliminar del front `client_id`, `client_secret`, Basic auth y el flujo OAuth; `resincTknRefresh` queda como adaptador que solo ejecuta el callback (lo retira CIE-001)
 - **RF-10** — Explicar el cierre por sesión iniciada en otro dispositivo (una sola sesión de refresh por usuario)
+- **RF-11** — Sin sesión no se envía cabecera `Authorization` (nunca `Bearer undefined`), y las rutas públicas de `/auth/*` no la llevan (nota diferida de FND-002, D13)
+- **RF-12** — Emitir `$rootScope.$broadcast('session:ended')` al cerrar o expirar la sesión y `'tenant:changed'` cuando un login trae un `tenantId` distinto del anterior (nota diferida de FND-003, D5)
 
 **No funcionales**
 
-- **RNF-1** (i18n) — Todo texto nuevo pasa por `angular-translate` con claves en `es`, `en` y `es_AR`.
+- **RNF-1** (i18n) — Todo texto nuevo pasa por `angular-translate` con claves en `es`, `en` y `pt_BR`; `es_AR` recibe la misma clave que `es` hasta que la historia de idiomas lo retire (D7 de HAR-002).
 - **RNF-2** (seguridad) — Los datos del backend se pintan como texto (`ng-bind`); sin `ng-bind-html` con datos del servidor; sin secretos en el cliente.
 - **RNF-3** (accesibilidad) — Controles con etiqueta, foco visible y estados comunicados con texto, no solo con color.
 
@@ -116,18 +122,20 @@ Como usuario del panel, quiero iniciar sesión y mantenerla viva de forma segura
 - **CA-4** (RF-3) — Dado una petición reintentada que vuelve a dar 401, Cuando el interceptor actúa, Entonces no reintenta de nuevo y expira la sesión
 - **CA-5** (RF-4) — Dado `expiresAt` en 30 s, Cuando hago una petición, Entonces primero se renueva (jasmine.clock)
 - **CA-6** (RF-5) — Dado una sesión iniciada, Cuando recargo `#/app/places/list`, Entonces sigo en esa pantalla sin pasar por login
-- **CA-7** (RF-6) — Dado un refresh que responde 401 `INVALID_TOKEN` o `TOKEN_EXPIRED`, Cuando navego a vehículos, Entonces llego a login y tras autenticarme vuelvo a `app.vehicles.list`
-- **CA-8** (RF-7) — Dado un refresh que responde 401, Cuando navego a vehículos, Entonces llego a login y tras autenticarme vuelvo a `app.vehicles.list`
+- **CA-7** (RF-6) — Dado una sesión, Cuando cierro sesión, Entonces se llama `POST /api/v1/auth/logout {refreshToken}`, se borran access y refresh locales, se emite `session:ended` y se llega a login; si el backend responde error o no responde, el estado local se limpia igual
+- **CA-8** (RF-7) — Dado un refresh que responde 401 `INVALID_TOKEN` o `TOKEN_EXPIRED`, Cuando navego a vehículos, Entonces llego a login y tras autenticarme vuelvo a `app.vehicles.list`
 - **CA-9** (RF-8) — Dado 401 `INVALID_CREDENTIALS`, Entonces el mensaje es «Correo o contraseña incorrectos» sin indicar cuál
 - **CA-10** (RF-8) — Dado 423 con `details.lockedUntil`, Entonces el mensaje muestra la hora local de desbloqueo y deshabilita el botón
 - **CA-11** (RF-8) — Dado 429 con `Retry-After: 875`, Entonces el botón queda deshabilitado con cuenta atrás de 875 s
 - **CA-12** (RF-8) — Dado 400 `EMAIL_NOT_VERIFIED`, Entonces se ofrece «Reenviar verificación» (enlaza ACC-002)
 - **CA-13** (RF-8) — Dado 401 `ACCOUNT_DISABLED`, Entonces mensaje de cuenta o empresa desactivada
-- **CA-14** (RF-9) — Dado el build, Cuando `legacy-scan`, Entonces no hay `oauth/token`, `client_secret`, `CLIENT_SECRECT`, `resincTknRefresh` ni `Basic SEFOT0lU`
+- **CA-14** (RF-9) — Dado el código, Cuando `node tools/specs.mjs legacy-scan --id ACC-001`, Entonces no hay `oauth/token`, `client_secret`, `clientSecret`, `CLIENT_SECRECT`, `SEFOT0lU` ni `invalid_token`; y `resincTknRefresh` solo ejecuta el callback sin llamar al backend
 - **CA-15** (RF-1) — Dado credenciales de prueba en `.env`, Cuando la sonda hace login, refresh y logout, Entonces las formas coinciden con los fixtures y el refresh posterior al logout da 401
 - **CA-16** (RF-1) — Dado un login correcto, Entonces el shell usa el `user` de la respuesta (nombre, rol, tenant) sin hacer `GET /auth/me`; el access token no se escribe en `localStorage`
 - **CA-17** (RF-10) — Dado un refresh que da 401 `INVALID_TOKEN` tras haber funcionado antes en esta pestaña, Entonces el aviso de login dice «Tu sesión se cerró porque se inició en otro dispositivo o expiró»
 - **CA-18** (RF-5) — Dado dos pestañas abiertas, Cuando una renueva, Entonces la otra toma el refresh nuevo de `localStorage` (evento `storage`) antes de intentar su propia renovación
+- **CA-19** (RF-11) — Dado que no hay sesión, Cuando se hace cualquier petición a `/api/v1`, Entonces no lleva cabecera `Authorization`; y Dado una sesión, `POST /auth/login`, `/auth/refresh` y `/auth/logout` tampoco la llevan
+- **CA-20** (RF-12) — Dado una sesión, Cuando cierro sesión o la renovación falla, Entonces se emite `session:ended` una vez; y Dado un login con `tenantId` distinto al de la sesión anterior, Entonces se emite `tenant:changed`
 
 ## 6. Diseño y restricciones técnicas
 
@@ -161,11 +169,13 @@ Crear `master/js/modules/services/auth_session.js` (login/logout/restore/refresh
 | T-15 | CA-11 | unitaria | Prueba `[ACC-001 CA-11]` en `tests/unit/auth-session/` |
 | T-16 | CA-12 | unitaria | Prueba `[ACC-001 CA-12]` en `tests/unit/auth-session/` |
 | T-17 | CA-13 | unitaria | Prueba `[ACC-001 CA-13]` en `tests/unit/auth-session/` |
-| T-18 | CA-14 | unitaria | Prueba `[ACC-001 CA-14]` en `tests/unit/auth-session/` |
+| T-18 | CA-14 | herramienta + unitaria | Prueba `[ACC-001 CA-14]` en `tests/tools/auth-session.test.mjs` y `tests/unit/api-core/auth_response_interceptor.spec.js` |
 | T-19 | CA-15 | sonda API | Prueba `[ACC-001 CA-15]` en `tests/api/auth-session.api.test.mjs` |
 | T-20 | CA-16 | unitaria | Prueba `[ACC-001 CA-16]` en `tests/unit/auth-session/` |
 | T-21 | CA-17 | unitaria | Prueba `[ACC-001 CA-17]` en `tests/unit/auth-session/` |
 | T-22 | CA-18 | unitaria | Prueba `[ACC-001 CA-18]` en `tests/unit/auth-session/` |
+| T-23 | CA-19 | unitaria | Prueba `[ACC-001 CA-19]` en `tests/unit/auth-session/` |
+| T-24 | CA-20 | unitaria | Prueba `[ACC-001 CA-20]` en `tests/unit/auth-session/` |
 
 ## 8. Excepciones de cobertura
 
@@ -179,8 +189,10 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 - Pregunta no bloqueante: ¿`email` o `username`? → Decisión propuesta: Resuelta: `email`
 - Pregunta no bloqueante: ¿Las rutas legacy siguen activas? → Decisión propuesta: No: responden 403 (corte total)
 - Nota: `BACKEND_PENDIENTES` (E1) sugiere que el proxy reescriba `/api/...` → `/api/v1/...`. No se adopta (ADR-0002): el cliente llama a `/api/v1` y el proxy no reescribe rutas. Las llamadas a `/api/auth/...` vistas en pruebas venían de un `app/js/app.js` compilado de otra versión del código.
-- **Nota diferida desde FND-002 (D13, OBLIGATORIA):** sin sesión no se envía `Authorization: Bearer undefined`. Hoy `authRequestInterceptor.js:9-14` tiene una condición siempre verdadera (`!== undefined || !== null`) y `tokenStorage.js:5-13` devuelve `undefined` sin sesión, así que toda petición, incluidas las públicas (`/auth/login`, `/auth/register`), lleva `Bearer undefined` (revisión contendiente de FND-002, 2026-11-28, H-2). El ciclo 2 de FND-002 hace que el mock-api rechace `Bearer undefined`.
-- **Nota diferida desde FND-003 (D5, OBLIGATORIA):** ACC-001 emite `$rootScope.$broadcast('session:ended')` al cerrar sesión (incluida la expiración o el fallo del refresh) y `$rootScope.$broadcast('tenant:changed')` al cambiar de tenant. Hoy nadie los emite y las cachés de `MasterDomains` y `Units` (FND-003, RF-5) dependen de ellos para invalidarse (revisión validador de FND-003, 2026-11-30, H1). Aprobó: Harold Avenia (2026-11-30).
+- Notas diferidas de FND-002 (D13, `Bearer undefined`) y FND-003 (D5, eventos `session:ended`/`tenant:changed`): convertidas en RF-11/CA-19 y RF-12/CA-20 (D1).
+- Riesgo (D1): el backend admite una sola sesión de refresh por usuario; la sonda de CA-15 hace login, refresh y logout con la cuenta de pruebas, así que cierra cualquier sesión abierta con esa cuenta (en el navegador o en otra sonda). Las sondas corren en serie (`--test-concurrency=1`, `concurrency: api-probes`).
+- Contrato (D1): `/v3/api-docs` del 2026-12-10 ya no expone `GET /auth/verify-email` (solo `POST`); afecta a ACC-002 y al enlace del correo de FND-002 CA-14, no a ACC-001.
+- FND-006: el botón de login usa `button-loading` con `account.loading`; la guardia del controlador contra doble envío se mantiene (§9 de FND-006).
 
 ## 10. Trazabilidad (se completa al cerrar)
 
@@ -214,3 +226,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-19 | v3: respuesta del backend 2026-11-19 (C1, C3) | Documentación del backend | — |
 | 2026-11-20 | Formato y claves de la plantilla harness-engineering | Adopción del arnés (HAR-001) | — |
 | 2026-11-23 | Se documenta la discrepancia con E1 (sin reescritura de rutas en el proxy) | BACKEND_PENDIENTES E1 | pendiente |
+| 2026-12-10 | **[D1]** Revisión de DoR: CA-7 pasa a cerrar sesión (duplicaba CA-8); CA-14 alineado con `legacy-scan` de ACC-001 (`resincTknRefresh` queda como adaptador hasta CIE-001); archivos autorizados con rutas reales; RF-11/CA-19 y RF-12/CA-20 desde las notas diferidas de FND-002 y FND-003; idiomas `es`, `en`, `pt_BR` (+`es_AR` copia de `es`); contrato verificado contra `/v3/api-docs` (2026-12-10) | Revisión previa a `Lista` | Harold Avenia (2026-12-10) |
+| 2026-12-10 | Estado → Lista | — | Harold Avenia |
+| 2026-12-10 | **[D2]** Implementación: (a) `server/legacy-satellizer.js` (login social del servidor con `client_secret` de proveedores leídos de configuración) se asigna entero a CIE-001 con `LEGACY_FILES` en `tools/specs.mjs`, porque CIE-001 retira el login social junto con `$authProvider`; (b) la pantalla de login deja los botones de redes sociales y «Recuérdame» (la maqueta `acc-001` no los tiene y el backend no ofrece login social); (c) `authResponseInterceptor` deja de tratar el código OAuth y su prueba de FND-002 CA-16 se sustituye; (d) se quita un comentario con Basic auth de `journeys_form_controller.js`; (e) `authRequestInterceptor.js`, `tokenManager.js` y `login2.jade` se eliminan; (f) el botón de login deja la directiva `button-loading` (Bootstrap 3 reemplaza su HTML y borraba los textos enlazados) y usa `ng-disabled` con `account.loading`, que además bloquea el doble envío de forma síncrona (riesgo aceptado en FND-006 §9); la prueba de FND-006 CA-5 cuenta solo «Rutear» | Necesario para CA-14 y la maqueta | Harold Avenia (pendiente de aprobar) |
+| 2026-12-10 | **[D3]** El build no copiaba `externModules/` (OpenLayers 3, selector de capas, jsPDF, json2html, alasql/xlsx, faker) a `vendor/`, de donde `constants.js` los carga: el estado `app` no resolvía (404 de `vendor/openLayer3/ol-debug.js`) y ninguna pantalla `app.*` abría en la SPA compilada. Nueva tarea `vendor_extern` en `gulpfile.js` y `ensure-build` exige `vendor/openLayer3/ol-debug.js`. Además: el login ya abierto muestra el aviso de expiración al recibir `session:ended` (sin consumirlo; se consume al iniciar sesión); `main.js` ya no repite `$state.go` al estado en curso (deshacía la URL nueva y la app volvía a `#/access/login`) ni redirige a `app.home` justo después del login (impedía volver a `returnTo`) | E2E de CA-1, CA-6, CA-7 y CA-8 | Harold Avenia (pendiente de aprobar) |

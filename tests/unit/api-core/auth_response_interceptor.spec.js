@@ -21,10 +21,22 @@ describe('authResponseInterceptor legacy con ApiClient (FND-002)', function () {
     expect(tokenStorage.resetToken).not.toHaveBeenCalled();
   });
 
-  it('[FND-002 CA-16] mantiene el comportamiento legacy para módulos aún no migrados', function () {
+  it('[ACC-001 CA-14] ya no trata el código OAuth legacy: rechaza sin tocar la sesión (la gestiona authInterceptor)', function () {
     spyOn($location, 'path');
-    interceptor.responseError({ status: 401, data: { error: 'invalid_token' }, config: {} });
-    expect(tokenStorage.resetToken).toHaveBeenCalled();
-    expect($location.path).toHaveBeenCalledWith('access/login');
+    var response = { status: 401, data: { error: 'invalid_token' }, config: {} };
+    var rejected;
+    interceptor.responseError(response).catch(function (r) { rejected = r; });
+    $rootScope.$digest();
+    expect(rejected).toBe(response);
+    expect(tokenStorage.resetToken).not.toHaveBeenCalled();
+    expect($location.path).not.toHaveBeenCalled();
   });
+
+  it('[ACC-001 CA-14] sin conexión avisa con un mensaje y rechaza con el estado 0', inject(function (message) {
+    var rejected;
+    interceptor.responseError({ status: 0, data: null, config: {} }).catch(function (r) { rejected = r; });
+    $rootScope.$digest();
+    expect(rejected).toBe(0);
+    expect(message.show).toHaveBeenCalledWith('error', 'Verifique su conexión a Internet');
+  }));
 });

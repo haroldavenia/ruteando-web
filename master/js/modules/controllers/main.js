@@ -15,35 +15,18 @@ App.controller('AppController',
                'colors',
                'browser',
                'cfpLoadingBar',
-               'oauthHttp',
-               'resincTknRefresh',
-               'tokenStorage',
                'loadingStatus',
                'tempStorageData',
-                function($rootScope, $scope, $state, $translate, $window, $localStorage, $timeout, toggle, colors, browser, cfpLoadingBar, oauthHttp, resincTknRefresh, tokenStorage, loadingStatus, tempStorageData) {
+                function($rootScope, $scope, $state, $translate, $window, $localStorage, $timeout, toggle, colors, browser, cfpLoadingBar, loadingStatus, tempStorageData) {
                   "use strict";
 
-                  if(typeof $rootScope.$stateParams.tknrefresh === "undefined" || typeof $rootScope.$stateParams.tknrefresh === ""){
-                    console.log($rootScope.$stateParams.tknrefresh);
-                  }else{
-                    if((!tokenStorage.get() && !tokenStorage.getRefreshToken()) && ($rootScope.$stateParams.tknrefresh !== undefined || $rootScope.$stateParams.tknrefresh != "" )){
-                      tokenStorage.setRefreshToken($rootScope.$stateParams.tknrefresh);
-                      $rootScope.$stateParams.tknrefresh = undefined;
-                    }
-                  }
-
-                  var resincTKn = new resincTknRefresh(
-                    //success
-                    function(){
-                      gestionarFlowResync();
-                    },
-                    //fail
-                    function(){
-                      $state.go('access.login');
-                    }
-                  );
+                  // ACC-001: la sesión la restaura la guarda de navegación (auth_session.js) antes de entrar aquí;
+                  // solo se conserva la redirección de pantallas que necesitan datos temporales.
+                  gestionarFlowResync();
 
                   function gestionarFlowResync(){
+                    // Tras el login (la URL aún es /access/login) se queda en el estado al que llevó el login o returnTo.
+                    if (!$rootScope.locationChange || $rootScope.locationChange.newState == '/access/login') { return; }
                     var stateToGo = 'app.home';
 
                     if($rootScope.locationChange.newState !='/access/login'){
@@ -63,7 +46,9 @@ App.controller('AppController',
                         stateToGo = cleanStateToGo(new_state);
                       }
                     }
-                    $state.go(stateToGo);
+                    // Solo si cambia de estado: repetir $state.go al estado en curso durante la transición
+                    // deshace la URL nueva (volvía a #/access/login tras el login; ACC-001 D3).
+                    if ($state.current.name !== stateToGo) { $state.go(stateToGo); }
                   }
 
                   function cleanStateToGo(new_state)
@@ -78,15 +63,6 @@ App.controller('AppController',
                     return stateToGo;
                   }
 
-                  $rootScope.$on('refresh_token', function(event, param) {
-                    var _oauthHttp = new oauthHttp(param);
-                    _oauthHttp.$refreshToken(function(token) {
-                      tokenStorage.set(token);
-                    }, function(faild) {
-                      console.log("refresh_token : faild");
-                      console.log(faild);
-                    });
-                  })
 
 
 

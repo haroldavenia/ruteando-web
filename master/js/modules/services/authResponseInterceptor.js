@@ -1,44 +1,23 @@
-'use strict';
-
-App.service('authResponseInterceptor', function($q, $timeout, $location, tokenStorage, message, $rootScope, $window) {
+/**=========================================================
+ * Module: authResponseInterceptor.js
+ * Errores de peticiones ajenas a /api/v1 (código legacy aún no migrado). La sesión y los 401 de /api/v1
+ * los gestiona authInterceptor (ACC-001); las llamadas de ApiClient pasan intactas (FND-002).
+ =========================================================*/
+App.factory('authResponseInterceptor', ['$q', 'message', function ($q, message) {
+  'use strict';
   return {
-    response: function(response) {
+    response: function (response) {
       return response;
     },
-    responseError: function(response) {
-      var INVALID_TOKEN = 'invalid_token';
-
-      // FND-002: las llamadas de ApiClient (/api/v1) gestionan sus errores con ApiError.
+    responseError: function (response) {
       if (response && response.config && response.config.apiV1) {
         return $q.reject(response);
       }
-
-      if (response.status == 0) {
-        alert("Verifique su conexión a Internet");
-        //        messageStorage.add("warning", "Verifique su conexión a Internet");
-        console.info("==== error 1");
-        return $q.reject(response.status);
-      } else if (response.data.error !== undefined) {
-        console.info("==== error 2");
-        if (response.data.error === INVALID_TOKEN && !$rootScope.updatingToken) {
-          tokenStorage.resetToken();
-          message.show("error", "acceso denegado");
-          $location.path('access/login');
-          console.info("==== error 2.1");
-          return $q.reject(null);
-        } else {
-          console.info("==== error 2.2");
-          console.dir(response);
-          //return $q.reject(response.data);
-          return $q.reject(response);
-        }
-      } else if (response.data !== undefined) {
-        console.info("==== error 3");
-        return $q.resolve(response.data);
-      } else {
-        console.info("==== error 4");
-        return $q.resolve(response);
+      if (!response || response.status === 0) {
+        message.show('error', 'Verifique su conexión a Internet');
+        return $q.reject(response ? response.status : 0);
       }
+      return $q.reject(response);
     }
-  }
-});
+  };
+}]);

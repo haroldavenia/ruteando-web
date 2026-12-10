@@ -320,7 +320,24 @@ function vendor_fixed(done) {
   });
 }
 
-var vendorTask = gulp.series(vendor_base, vendor_app, vendor_fixed);
+// Librerías versionadas en externModules/ que constants.js carga bajo demanda desde vendor/ (OpenLayers 3, su selector
+// de capas, jsPDF, json2html, alasql/xlsx y faker). Sin ellas el estado app.* no resuelve y la SPA no pasa del login
+// (ACC-001 D3).
+const VENDOR_EXTERN = ['openLayer3', 'openLayerSwitcher', 'jsPDF', 'json2html', 'alasql_xlsx', 'fakerJS'];
+
+function vendor_extern(done) {
+  log('Copying externModules to vendor..');
+  const fs = require('fs');
+  const missing = VENDOR_EXTERN.filter(function (d) { return !fs.existsSync('../externModules/' + d); });
+  if (missing.length) return done(new Error('vendor_extern: falta externModules/' + missing.join(', externModules/')));
+  require('stream').pipeline(
+    gulp.src(VENDOR_EXTERN.map(function (d) { return '../externModules/' + d + '/**/*'; }), { base: '../externModules', allowEmpty: false, encoding: false }),
+    gulp.dest('../vendor'),
+    done
+  );
+}
+
+var vendorTask = gulp.series(vendor_base, vendor_app, vendor_fixed, vendor_extern);
 
 // i18n: diccionarios versionados en master/i18n → app/i18n (FND-002; app/ no se versiona)
 function i18n() {

@@ -1,56 +1,103 @@
-
 /**=========================================================
- * Module: access_controller.js
- * access acount
+ * Module: login_controller.js (ACC-001)
+ * Inicio de sesión con POST /auth/login: mensajes por código, bloqueo (423) con hora local,
+ * cuenta atrás de Retry-After (429), reenvío de verificación (400 EMAIL_NOT_VERIFIED) y vuelta a returnTo.
  =========================================================*/
- App.controller('LoginController',[
-    '$scope',
-    '$auth',
-    '$state',
-    '$translate',
-    'config',
-    'oauthHttp',
-    'tokenStorage',
-    'message',
-    function($scope, $auth, $state, $translate, config, oauthHttp, tokenStorage, message) {
+App.controller('LoginController', [
+  '$scope',
+  '$state',
+  '$interval',
+  '$filter',
+  'AuthSession',
+  'ApiClient',
+  'ErrorMessages',
+  function ($scope, $state, $interval, $filter, AuthSession, ApiClient, ErrorMessages) {
+    'use strict';
 
-	    (tokenStorage.getRefreshToken()) ? $state.go('app.home') : null;
+    // Códigos con mensaje propio en la pantalla de login (sin decir si falló el correo o la contraseña).
+    var OWN = ['INVALID_CREDENTIALS', 'ACCOUNT_DISABLED', 'EMAIL_NOT_VERIFIED'];
+    var blockedUntil = 0;
+    var ticker = null;
 
-        $scope.account = {
-          username : 'enterprise@gmail.com',
-          password : '123456'
-        }
-        $scope.login = function() {
-          if($scope.account.loading != true){
-              //No hay logueo activo
-              $scope.account.loading = true;
-              var parameters = {
-                username : $scope.account.username,
-                password : $scope.account.password };
+    $scope.account = { email: '', password: '', loading: false };
+    $scope.canResend = false;
+    $scope.now = Date.now();
 
-                var _oauthHttp = new oauthHttp(parameters);
-                _oauthHttp.$validateUser(function(response){
-                  tokenStorage.set(response);
-                  //message.show("success", "Bienvenido, inicio de sesión exitoso");
-                  message.show("success", $translate.instant('access.login.messages_status.success'));
-                  $scope.account.loading = false;
-                  $state.go('app.home');
-                }, function(faild){
-                  $scope.account.loading = false;
-                  if(faild.data.error_description == 'Bad credentials'){
-                    //message.show('error','Lo sentimos, Usuario o contraseña incorrecto');
-                    message.show('error',$translate.instant('access.login.messages_status.bad_credentials'));
-                  }else{
-                    message.show('error',faild.data.error_description);
-                  }
-                })
-          }else{
-            //hay logueo activo
-            //message.show("warning","Ya hay proceso de inicio de sesión activo");
-            message.show("warning",$translate.instant('access.login.messages_status.login_process_sctive'));
-          }
+    var notice = AuthSession.consumeNotice();
+    $scope.alert = notice ? { type: 'warning', key: notice, params: {} } : null;
 
-        }
-
+    function show(type, key, params) {
+      $scope.alert = { type: type, key: key, params: params || {} };
     }
+
+    function stopTicker() {
+      if (ticker) { $interval.cancel(ticker); ticker = null; }
+    }
+
+    function blockUntil(timestamp) {
+      blockedUntil = timestamp;
+      $scope.now = Date.now();
+      stopTicker();
+      ticker = $interval(function () {
+        $scope.now = Date.now();
+        if ($scope.now >= blockedUntil) { stopTicker(); }
+      }, 1000);
+    }
+
+    $scope.isBlocked = function () { return Date.now() < blockedUntil; };
+    $scope.secondsLeft = function () { return Math.max(0, Math.ceil((blockedUntil - Date.now()) / 1000)); };
+
+    function showError(error) {
+      error = error || {};
+      if (OWN.indexOf(error.code) >= 0) {
+        show('danger', 'access.login.errors.' + error.code);
+        $scope.canResend = error.code === 'EMAIL_NOT_VERIFIED';
+        return;
+      }
+      var details = error.details && typeof error.details === 'object' ? error.details : {};
+      var lockedUntil = details.lockedUntil ? new Date(details.lockedUntil) : null;
+      if (error.status === 423 && lockedUntil && !isNaN(lockedUntil.getTime())) {
+        show('danger', 'access.login.errors.ACCOUNT_LOCKED', { time: $filter('date')(lockedUntil, 'HH:mm') });
+        blockUntil(lockedUntil.getTime());
+        return;
+      }
+      if (error.status === 429 && typeof error.retryAfter === 'number' && error.retryAfter > 0) {
+        show('danger', 'access.login.errors.RATE_LIMIT_EXCEEDED');
+        blockUntil(Date.now() + error.retryAfter * 1000);
+        return;
+      }
+      var resolved = ErrorMessages.resolve(error);
+      show('danger', resolved.key, resolved.params);
+    }
+
+    $scope.login = function () {
+      if ($scope.account.loading || $scope.isBlocked()) { return; }
+      $scope.account.loading = true;
+      $scope.alert = null;
+      $scope.canResend = false;
+      AuthSession.login($scope.account.email, $scope.account.password).then(function () {
+        AuthSession.consumeNotice();
+        var target = AuthSession.consumeReturnTo();
+        if (target) { $state.go(target.name, target.params); } else { $state.go('app.home'); }
+      }, showError)['finally'](function () {
+        $scope.account.loading = false;
+      });
+    };
+
+    $scope.resendVerification = function () {
+      ApiClient.post('/auth/resend-verification', { email: String($scope.account.email || '').trim().toLowerCase() }).then(function () {
+        $scope.canResend = false;
+        show('success', 'access.login.RESEND_OK');
+      }, showError);
+    };
+
+    // La sesión expira estando ya en login (p. ej. recarga con un refresh caducado): el aviso se muestra al recibir
+    // el evento sin consumirlo, por si la vista se recrea; se consume al entrar.
+    $scope.$on('session:ended', function () {
+      var pending = AuthSession.peekNotice();
+      if (pending) { show('warning', pending); }
+    });
+
+    $scope.$on('$destroy', stopTicker);
+  }
 ]);

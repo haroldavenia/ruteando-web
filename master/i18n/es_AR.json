@@ -49,10 +49,26 @@
         "PASSWORD": "Password"
       },
       "REMENBER": "Recuerdame",
-      "FORGOT_PASSWORD": "Olvido su password?",
+      "FORGOT_PASSWORD": "¿Olvidaste tu contraseña?",
       "TITLE_SOCIAL": "Ingrese con su cuenta de red social.",
       "NEED_SIGNUP": "Necesita registrarse?",
-      "REGISTER_NOW": "Registrese ahora"
+      "REGISTER_NOW": "Crear cuenta",
+      "HEADING": "Iniciar sesión",
+      "EMAIL_LABEL": "Correo",
+      "PASSWORD_LABEL": "Contraseña",
+      "SUBMIT": "Entrar",
+      "SUBMIT_LOADING": "Entrando…",
+      "SUBMIT_WAIT": "Entrar (espera {{seconds}} s)",
+      "WAIT": "Podrás intentarlo de nuevo en {{seconds}} s.",
+      "RESEND": "Reenviar verificación",
+      "RESEND_OK": "Te enviamos un nuevo correo de verificación.",
+      "errors": {
+        "INVALID_CREDENTIALS": "Correo o contraseña incorrectos",
+        "ACCOUNT_DISABLED": "Tu cuenta o tu empresa está desactivada. Contacta al administrador.",
+        "ACCOUNT_LOCKED": "Cuenta bloqueada hasta las {{time}}. Inténtalo después o restablece tu contraseña.",
+        "RATE_LIMIT_EXCEEDED": "Demasiados intentos de inicio de sesión.",
+        "EMAIL_NOT_VERIFIED": "Debes verificar tu correo antes de entrar."
+      }
     },
     "register": {
       "TITLE": "REGISTRESE PARA OBTENER ACCESO INSTANTANEO.",
@@ -69,6 +85,10 @@
         "TITLE": "Verificacion de email",
         "CONTENT": "verifique en la bandeja de entrada el correo con el enlace de confirmacion para registrarte"
       }
+    },
+    "session": {
+      "EXPIRED": "Tu sesión ha caducado. Vuelve a entrar.",
+      "REPLACED": "Tu sesión se cerró porque se inició en otro dispositivo o expiró"
     }
   },
   "places": {

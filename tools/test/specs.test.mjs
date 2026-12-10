@@ -163,6 +163,12 @@ test('legacyHits recorre master/js, master/jade y server', () => {
   assert.deepEqual(h.map((x) => `${x.owner}@${x.file}:${x.line}`).sort(), ['CIE-001@server/s.js:1', 'JOR-002@master/js/a.js:2']);
 });
 
+test('legacyHits asigna a CIE-001 todas las coincidencias de server/legacy-satellizer.js (ACC-001 D2)', () => {
+  const root = repo({ 'server/legacy-satellizer.js': 'client_secret: config.GOOGLE_SECRET', 'server/otro.js': 'client_secret: x' });
+  const h = legacyHits(root);
+  assert.deepEqual(h.map((x) => `${x.owner}@${x.file}`).sort(), ['ACC-001@server/otro.js', 'CIE-001@server/legacy-satellizer.js']);
+});
+
 test('trace: problemas y resumen; markdown', () => {
   const root = repo({
     [`${F}/FND-001-a.md`]: SPEC('FND-001', { eps: '`GET /places/{id}`', estado: 'Hecha' }),

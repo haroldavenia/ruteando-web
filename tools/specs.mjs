@@ -38,6 +38,9 @@ export const LEGACY = [
   ['CIE-001', /resincTknRefresh|\$authProvider|path\.api\.|API_HOST|hanoit:9000|app\.ruteando\.co|app\.test\b|TestController|mongoose/],
 ];
 export const SCAN_DIRS = ['master/js', 'master/jade', 'server'];
+// Archivos que una historia retira enteros: todas sus coincidencias se le asignan a ella (ACC-001 D2: el
+// login social del servidor, con sus client_secret de proveedores, lo retira CIE-001 junto con $authProvider).
+export const LEGACY_FILES = { 'server/legacy-satellizer.js': 'CIE-001' };
 
 // ---------- lectura ----------
 export function walk(dir, filter, out = []) {
@@ -290,7 +293,8 @@ export function legacyHits(root) {
   const hits = [];
   for (const f of files) {
     readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => {
-      for (const [owner, re] of LEGACY) if (re.test(l)) hits.push({ owner, file: path.relative(root, f).split(path.sep).join('/'), line: i + 1, text: l.trim().slice(0, 110) });
+      const rel = path.relative(root, f).split(path.sep).join('/');
+      for (const [owner, re] of LEGACY) if (re.test(l)) hits.push({ owner: LEGACY_FILES[rel] || owner, file: rel, line: i + 1, text: l.trim().slice(0, 110) });
     });
   }
   return hits;

@@ -123,5 +123,31 @@
       "INVALID_OTP": "Código incorreto."
     },
     "unknown": "Ocorreu um erro."
+  },
+  "access": {
+    "login": {
+      "HEADING": "Entrar",
+      "EMAIL_LABEL": "E-mail",
+      "PASSWORD_LABEL": "Senha",
+      "SUBMIT": "Entrar",
+      "SUBMIT_LOADING": "Entrando…",
+      "SUBMIT_WAIT": "Entrar (aguarde {{seconds}} s)",
+      "WAIT": "Você poderá tentar de novo em {{seconds}} s.",
+      "RESEND": "Reenviar verificação",
+      "RESEND_OK": "Enviamos um novo e-mail de verificação.",
+      "FORGOT_PASSWORD": "Esqueceu sua senha?",
+      "REGISTER_NOW": "Criar conta",
+      "errors": {
+        "INVALID_CREDENTIALS": "E-mail ou senha incorretos",
+        "ACCOUNT_DISABLED": "Sua conta ou empresa está desativada. Fale com o administrador.",
+        "ACCOUNT_LOCKED": "Conta bloqueada até {{time}}. Tente mais tarde ou redefina sua senha.",
+        "RATE_LIMIT_EXCEEDED": "Muitas tentativas de login.",
+        "EMAIL_NOT_VERIFIED": "Você precisa verificar seu e-mail antes de entrar."
+      }
+    },
+    "session": {
+      "EXPIRED": "Sua sessão expirou. Entre novamente.",
+      "REPLACED": "Sua sessão foi encerrada porque foi iniciada em outro dispositivo ou expirou"
+    }
   }
 }
