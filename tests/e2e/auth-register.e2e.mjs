@@ -37,6 +37,17 @@ test('[ACC-002 CA-3] «Reenviar correo» llama a /auth/resend-verification con e
   await expect(page.getByRole('alert')).toContainText('te enviamos un nuevo correo');
 });
 
+test('[ACC-002 CA-2] al escribir una contraseña de 14 caracteres el campo se marca inválido y explica la regla, antes de enviar', async ({ page }) => {
+  await page.goto('/#/access/register');
+  await expect(page.locator('#su-password')).toBeVisible({ timeout: 15000 });
+  await page.locator('#su-password').fill('Abcdefgh12345!');
+  const group = page.locator('.form-group', { has: page.locator('#su-password') });
+  await expect(group).toHaveClass(/has-error/);
+  await expect(page.locator('#su-password-rule')).toContainText('al menos 16 caracteres');
+  await page.locator('#su-password').fill('Abcdefghijklmno1!');
+  await expect(group).not.toHaveClass(/has-error/);
+});
+
 async function expectVerified(page, token) {
   const calls = [];
   await page.route('**/api/v1/auth/verify-email', (route) => {

@@ -105,7 +105,7 @@
       "SUBMIT_WAIT": "Sign in (wait {{seconds}} s)",
       "WAIT": "You can try again in {{seconds}} s.",
       "RESEND": "Resend verification",
-      "RESEND_OK": "We sent you a new verification email.",
+      "RESEND_OK": "If the account exists and is not verified, we sent you a new email.",
       "errors": {
         "INVALID_CREDENTIALS": "Incorrect email or password",
         "ACCOUNT_DISABLED": "Your account or company is disabled. Contact your administrator.",
@@ -223,7 +223,9 @@
         "PASSWORD_POLICY": "The password must have at least 16 characters, with uppercase, lowercase, digit and one of @$!%*?&.",
         "PASSWORD_REPEAT": "Passwords do not match.",
         "PHONE": "Format +573001234567 (+ and 10 to 15 digits).",
-        "EMAIL_ALREADY_EXISTS": "An account with that email already exists."
+        "EMAIL_ALREADY_EXISTS": "An account with that email already exists.",
+        "EMAIL": "Enter a valid email (name@company.com).",
+        "INVALID": "Check this field."
       }
     },
     "verify": {

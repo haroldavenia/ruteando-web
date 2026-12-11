@@ -11,6 +11,8 @@
     var PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{16,}$/;
     // Teléfono E.164: + y 10 a 15 dígitos (RegisterRequest.phone).
     var PHONE = /^\+[1-9]\d{9,14}$/;
+    // Comprobación local de forma (el servidor valida el correo de verdad).
+    var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     var REQUIRED = ['email', 'password', 'firstName', 'lastName', 'tenantName', 'country'];
     var OPTIONAL = ['phone', 'timezone', 'companySize', 'industry', 'trialPlan'];
     var TRIAL = { days: 14, seats: 2 };
@@ -42,6 +44,7 @@
     return {
       PASSWORD: PASSWORD,
       PHONE: PHONE,
+      EMAIL: EMAIL,
       TRIAL: TRIAL,
       registerBody: registerBody,
       register: function (form) { return ApiClient.post('/auth/register', registerBody(form)); },

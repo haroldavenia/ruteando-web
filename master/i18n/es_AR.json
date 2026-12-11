@@ -61,7 +61,7 @@
       "SUBMIT_WAIT": "Entrar (espera {{seconds}} s)",
       "WAIT": "Podrás intentarlo de nuevo en {{seconds}} s.",
       "RESEND": "Reenviar verificación",
-      "RESEND_OK": "Te enviamos un nuevo correo de verificación.",
+      "RESEND_OK": "Si la cuenta existe y no está verificada, te enviamos un nuevo correo.",
       "errors": {
         "INVALID_CREDENTIALS": "Correo o contraseña incorrectos",
         "ACCOUNT_DISABLED": "Tu cuenta o tu empresa está desactivada. Contacta al administrador.",
@@ -127,7 +127,9 @@
         "PASSWORD_POLICY": "La contraseña debe tener al menos 16 caracteres, con mayúscula, minúscula, dígito y uno de @$!%*?&.",
         "PASSWORD_REPEAT": "Las contraseñas no coinciden.",
         "PHONE": "Formato +573001234567 (+ y de 10 a 15 dígitos).",
-        "EMAIL_ALREADY_EXISTS": "Ya existe una cuenta con ese correo."
+        "EMAIL_ALREADY_EXISTS": "Ya existe una cuenta con ese correo.",
+        "EMAIL": "Escribe un correo válido (nombre@empresa.com).",
+        "INVALID": "Revisa este campo."
       }
     },
     "verify": {

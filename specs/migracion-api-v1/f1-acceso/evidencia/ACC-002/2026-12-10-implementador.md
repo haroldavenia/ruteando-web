@@ -44,3 +44,27 @@ npx --yes eslint@10.15.0 (archivos nuevos y cambiados) -> 0 errores
 - `npm test`, `npm run test:e2e` en Windows: los ejecuta la persona (verificación externa) tras el `git rm`.
 - Sin sonda en vivo del registro (D1): crearía un tenant real por ejecución. La verificación con un correo real queda como prueba manual con la cuenta `sdd-test`.
 - Las claves i18n `access.registerTwo.*` y `access.register.*` antiguas quedan en `master/i18n` sin uso; las retira la historia de idiomas.
+
+## Adenda — correcciones del ciclo 1 (D3), 2026-12-11
+
+En respuesta a `2026-12-11-1-validador.md` (#1–#2 Media, #3–#5 Baja), `2026-12-11-2-contendiente.md` (#1–#2 Alta, #3–#6 Media, #7–#8 Baja) y `2026-12-11-3-calidad-seguridad.md` (H-1–H-3 Baja).
+
+| Hallazgo | Corrección | Prueba |
+| --- | --- | --- |
+| Cont. #1, Val. #1 (CA-2 solo al enviar) | `errorFor(campo)`: error en vivo de contraseña, repetición, correo y teléfono; el error de un envío anterior se retira al cambiar el campo | `[ACC-002 CA-2]` unitaria (ciclo 1) y E2E nueva |
+| Cont. #2, Val. #4–#5, C-S H-1 (`VALIDATION_ERROR` sin campos; correo mal formado = «obligatorio») | Campos de `details` marcados con `access.signup.errors.INVALID` (sin pintar el texto del servidor); `ng-model-options allowInvalid` y `AuthAccount.EMAIL` → «Escribe un correo válido» | `[ACC-002 CA-1]`, `[ACC-002 CA-2]` |
+| Cont. #3 (reenvío mudo en enlace vencido) | Validación del correo con mensaje en el campo; se limpia el aviso anterior | `[ACC-002 CA-7]` (ciclo 1) |
+| Cont. #4 (429 sin bloqueo) | `isBlocked()` durante `Retry-After` en registro, reenvío y verificación; botones con `ng-disabled` | `[ACC-002 CA-3]`, `[ACC-002 CA-7]` |
+| Cont. #5 (login: fallo de red oculta el reenvío) | Solo 404 lo oculta (aviso neutro); red/5xx lo conservan; 429 lo oculta mientras dure el bloqueo | `[ACC-002 CA-12]` (login, red) |
+| Cont. #6, Val. #2, C-S H-3 (§10/§11) | Filas CA-11 y CA-12; D1–D3 se firman al cerrar | `dod` |
+| Cont. #7 (`adopt` hereda aviso y `returnTo`) | `adopt()` los descarta | `[ACC-002 CA-4]` (ciclo 1) |
+| Cont. #8 (token límite y token en el historial) | `?token` sin valor o en blanco → no válido sin llamada; tras 400 el token sale de la URL (`location: 'replace', notify: false`). `%2F` aceptado en D3 | `[ACC-002 CA-7]` |
+| Val. #3 (texto del login no condicional) | `access.login.RESEND_OK` con la redacción neutra | — |
+| C-S H-2 (ramas sin prueba) | Pruebas de `cancel()` y de la guarda de doble reenvío; claves `registerTwo` quedan para la historia de idiomas | `[ACC-002 CA-3]` (ciclo 1) |
+
+```
+npx karma start (contenedor) -> unit 221/221; SUITE=integration 26/26; cobertura de líneas 99,7 % (register_controller, verify_controller, auth_account 100 %)
+npx playwright test (contenedor, SPA recompilada) -> 21/21 (7 de ACC-002)
+npx --yes eslint@10.15.0 (archivos del ciclo) -> 0 errores en los archivos de ACC-002
+```
+Pendiente de la persona: `npm test` y `npm run test:e2e` en Windows.

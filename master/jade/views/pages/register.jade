@@ -10,12 +10,12 @@
             form(role="form", name="signupForm", novalidate="", ng-submit="submit()")
                 fieldset
                     legend.h4 {{ "access.signup.COMPANY" | translate }}
-                    .form-group(ng-class="{ 'has-error': fieldErrors.tenantName }")
+                    .form-group(ng-class="{ 'has-error': errorFor('tenantName') }")
                         label(for="su-tenant") {{ "access.signup.TENANT_NAME" | translate }} *
                         input#su-tenant.form-control(type="text", ng-model="form.tenantName", autocomplete="organization", required="")
-                        p.help-block(ng-if="fieldErrors.tenantName") {{ fieldErrors.tenantName | translate }}
+                        p.help-block(ng-if="errorFor('tenantName')") {{ errorFor('tenantName') | translate }}
                     .row
-                        .col-sm-6.form-group(ng-class="{ 'has-error': fieldErrors.country }")
+                        .col-sm-6.form-group(ng-class="{ 'has-error': errorFor('country') }")
                             label(for="su-country") {{ "access.signup.COUNTRY" | translate }} *
                             select#su-country.form-control(ng-model="form.country", required="")
                                 option(value="") {{ "access.signup.CHOOSE" | translate }}
@@ -28,7 +28,7 @@
                                 option(value="BR") Brasil
                                 option(value="US") United States
                                 option(value="ES") España
-                            p.help-block(ng-if="fieldErrors.country") {{ fieldErrors.country | translate }}
+                            p.help-block(ng-if="errorFor('country')") {{ errorFor('country') | translate }}
                         .col-sm-6.form-group
                             label(for="su-timezone") {{ "access.signup.TIMEZONE" | translate }}
                             select#su-timezone.form-control(ng-model="form.timezone")
@@ -67,33 +67,33 @@
                 fieldset
                     legend.h4 {{ "access.signup.ADMIN" | translate }}
                     .row
-                        .col-sm-6.form-group(ng-class="{ 'has-error': fieldErrors.firstName }")
+                        .col-sm-6.form-group(ng-class="{ 'has-error': errorFor('firstName') }")
                             label(for="su-first") {{ "access.signup.FIRST_NAME" | translate }} *
                             input#su-first.form-control(type="text", ng-model="form.firstName", autocomplete="given-name", required="")
-                            p.help-block(ng-if="fieldErrors.firstName") {{ fieldErrors.firstName | translate }}
-                        .col-sm-6.form-group(ng-class="{ 'has-error': fieldErrors.lastName }")
+                            p.help-block(ng-if="errorFor('firstName')") {{ errorFor('firstName') | translate }}
+                        .col-sm-6.form-group(ng-class="{ 'has-error': errorFor('lastName') }")
                             label(for="su-last") {{ "access.signup.LAST_NAME" | translate }} *
                             input#su-last.form-control(type="text", ng-model="form.lastName", autocomplete="family-name", required="")
-                            p.help-block(ng-if="fieldErrors.lastName") {{ fieldErrors.lastName | translate }}
-                    .form-group(ng-class="{ 'has-error': fieldErrors.email }")
+                            p.help-block(ng-if="errorFor('lastName')") {{ errorFor('lastName') | translate }}
+                    .form-group(ng-class="{ 'has-error': errorFor('email') }")
                         label(for="su-email") {{ "access.signup.EMAIL" | translate }} *
-                        input#su-email.form-control(type="email", ng-model="form.email", autocomplete="email", required="")
-                        p.help-block(ng-if="fieldErrors.email")
-                            span {{ fieldErrors.email | translate }}
-                            a(ng-if="fieldErrors.email === 'access.signup.errors.EMAIL_ALREADY_EXISTS'", ui-sref="access.recovery")  {{ "access.signup.RECOVER" | translate }}
-                    .form-group(ng-class="{ 'has-error': fieldErrors.phone }")
+                        input#su-email.form-control(type="email", ng-model="form.email", ng-model-options="{ allowInvalid: true }", autocomplete="email", required="")
+                        p.help-block(ng-if="errorFor('email')")
+                            span {{ errorFor('email') | translate }}
+                            a(ng-if="errorFor('email') === 'access.signup.errors.EMAIL_ALREADY_EXISTS'", ui-sref="access.recovery")  {{ "access.signup.RECOVER" | translate }}
+                    .form-group(ng-class="{ 'has-error': errorFor('phone') }")
                         label(for="su-phone") {{ "access.signup.PHONE" | translate }}
                         input#su-phone.form-control(type="tel", ng-model="form.phone", autocomplete="tel", placeholder="+573001234567")
-                        p.help-block(ng-if="fieldErrors.phone") {{ fieldErrors.phone | translate }}
-                    .form-group(ng-class="{ 'has-error': fieldErrors.password }")
+                        p.help-block(ng-if="errorFor('phone')") {{ errorFor('phone') | translate }}
+                    .form-group(ng-class="{ 'has-error': errorFor('password') }")
                         label(for="su-password") {{ "access.signup.PASSWORD" | translate }} *
                         input#su-password.form-control(type="password", ng-model="form.password", autocomplete="new-password", required="", aria-describedby="su-password-rule")
-                        p#su-password-rule.help-block {{ (fieldErrors.password || "access.signup.PASSWORD_RULE") | translate }}
-                    .form-group(ng-class="{ 'has-error': fieldErrors.passwordRepeat }")
+                        p#su-password-rule.help-block {{ (errorFor('password') || "access.signup.PASSWORD_RULE") | translate }}
+                    .form-group(ng-class="{ 'has-error': errorFor('passwordRepeat') }")
                         label(for="su-password2") {{ "access.signup.PASSWORD_REPEAT" | translate }} *
                         input#su-password2.form-control(type="password", ng-model="form.passwordRepeat", autocomplete="new-password", required="")
-                        p.help-block(ng-if="fieldErrors.passwordRepeat") {{ fieldErrors.passwordRepeat | translate }}
-                button.btn.btn-primary.btn-block(type="submit", ng-disabled="loading")
+                        p.help-block(ng-if="errorFor('passwordRepeat')") {{ errorFor('passwordRepeat') | translate }}
+                button.btn.btn-primary.btn-block(type="submit", ng-disabled="loading || isBlocked()")
                     span(ng-if="!loading") {{ "access.signup.SUBMIT" | translate }}
                     span(ng-if="loading") {{ "access.signup.SUBMITTING" | translate }}
                 button.btn.btn-link.btn-block(type="button", ng-click="cancel()") {{ "access.signup.CANCEL" | translate }}
@@ -102,5 +102,5 @@
             p {{ "access.signup.SENT_TO" | translate:{ email: sent.email, tenant: sent.tenantName } }}
             p(ng-if="sent.trialEndsAt") {{ "access.signup.TRIAL_ENDS" | translate:{ date: (sent.trialEndsAt | date:'mediumDate') } }}
             .alert(ng-if="alert", ng-class="'alert-' + alert.type", role="alert", aria-live="polite") {{ alert.key | translate:alert.params }}
-            button.btn.btn-default.btn-block(type="button", ng-click="resend()", ng-disabled="resending") {{ "access.signup.RESEND" | translate }}
+            button.btn.btn-default.btn-block(type="button", ng-click="resend()", ng-disabled="resending || isBlocked()") {{ "access.signup.RESEND" | translate }}
             a.btn.btn-link.btn-block(ui-sref="access.login") {{ "access.signup.GO_LOGIN" | translate }}

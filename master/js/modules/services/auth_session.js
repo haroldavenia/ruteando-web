@@ -93,6 +93,9 @@
     function adopt(response) {
       epoch += 1;
       inflight = null;
+      // Una sesión nueva no hereda avisos ni destinos de una sesión anterior de esta pestaña.
+      notice = null;
+      returnTo = null;
       return store(response, true);
     }
 

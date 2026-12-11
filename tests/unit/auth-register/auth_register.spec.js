@@ -170,6 +170,114 @@ describe('Registro y verificación (ACC-002)', function () {
     expect(scope.alert).toEqual({ type: 'success', key: 'access.signup.RESEND_OK', params: {} });
   });
 
+  describe('ciclo 1 de revisión (D3)', function () {
+    var $timeout;
+    beforeEach(inject(function (_$timeout_) { $timeout = _$timeout_; }));
+
+    it('[ACC-002 CA-2] marca la contraseña inválida mientras se escribe (sin enviar) y retira el error al corregirla', function () {
+      var scope = registerScope();
+      scope.form.password = 'Abcdefgh12345!';
+      scope.$digest();
+      expect(scope.errorFor('password')).toBe('access.signup.errors.PASSWORD_POLICY');
+      scope.form.passwordRepeat = 'otra';
+      expect(scope.errorFor('passwordRepeat')).toBe('access.signup.errors.PASSWORD_REPEAT');
+      scope.form.password = 'Abcdefghijklmno1!';
+      scope.form.passwordRepeat = 'Abcdefghijklmno1!';
+      expect(scope.errorFor('password')).toBeNull();
+      expect(scope.errorFor('passwordRepeat')).toBeNull();
+      scope.submit();
+      expect(scope.fieldErrors.tenantName).toBe('access.signup.errors.REQUIRED');
+      scope.form.tenantName = 'Acme';
+      scope.$digest();
+      expect(scope.fieldErrors.tenantName).toBeUndefined();
+    });
+
+    it('[ACC-002 CA-2] un correo mal formado se marca como tal (no como obligatorio)', function () {
+      var scope = registerScope();
+      validForm(scope);
+      scope.form.email = 'ana@';
+      expect(scope.errorFor('email')).toBe('access.signup.errors.EMAIL');
+      scope.submit();
+      expect(scope.fieldErrors.email).toBe('access.signup.errors.EMAIL');
+    });
+
+    it('[ACC-002 CA-1] 400 VALIDATION_ERROR marca los campos que nombra el servidor sin pintar sus textos', function () {
+      var scope = registerScope();
+      validForm(scope);
+      $httpBackend.expectPOST('/api/v1/auth/register').respond(400, { error: 'VALIDATION_ERROR', message: 'x', details: { tenantName: '{{1+1}}', phone: 'bad', otro: 'x' } });
+      scope.submit();
+      $httpBackend.flush();
+      expect(scope.fieldErrors).toEqual({ tenantName: 'access.signup.errors.INVALID', phone: 'access.signup.errors.INVALID' });
+      expect(scope.alert.key).toBe('errors.code.VALIDATION_ERROR');
+    });
+
+    it('[ACC-002 CA-3] un 429 bloquea enviar y reenviar durante Retry-After', function () {
+      var scope = registerScope();
+      validForm(scope);
+      $httpBackend.expectPOST('/api/v1/auth/register').respond(429, { error: 'RATE_LIMIT_EXCEEDED' }, { 'Retry-After': '60' });
+      scope.submit();
+      $httpBackend.flush();
+      expect(scope.isBlocked()).toBe(true);
+      scope.submit();
+      scope.sent = { email: 'ana@acme.co' };
+      scope.resend();
+      $timeout.flush();
+      expect(scope.isBlocked()).toBe(false);
+    });
+
+    it('[ACC-002 CA-3] el reenvío no se dispara dos veces y «Volver» lleva al login', function () {
+      var scope = registerScope();
+      scope.sent = { email: 'ana@acme.co' };
+      $httpBackend.expectPOST('/api/v1/auth/resend-verification').respond(200, {});
+      scope.resend();
+      scope.resend();
+      $httpBackend.flush();
+      scope.cancel();
+      expect($state.go).toHaveBeenCalledWith('access.login');
+    });
+
+    it('[ACC-002 CA-4] adopt() descarta avisos y destinos de una sesión anterior', function () {
+      AuthSession.setNotice('expired');
+      AuthSession.setReturnTo('app.places.list', { page: '2' });
+      AuthSession.adopt({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600, user: {} });
+      expect(AuthSession.consumeNotice()).toBeNull();
+      expect(AuthSession.consumeReturnTo()).toBeNull();
+    });
+
+    it('[ACC-002 CA-7] «?token» sin valor o en blanco no llama al backend', function () {
+      ['true', '   '].forEach(function (value) {
+        $state.params = { token: value };
+        var scope = $rootScope.$new();
+        $controller('VerifyController', { $scope: scope, $stateParams: $state.params });
+        expect(scope.status).toBe('invalid');
+      });
+    });
+
+    it('[ACC-002 CA-7] el reenvío desde un enlace vencido valida el correo y avisa; con 429 se bloquea', function () {
+      $httpBackend.expectPOST('/api/v1/auth/verify-email').respond(400, { error: 'TOKEN_EXPIRED' });
+      $state.params = { token: 'viejo' };
+      var scope = $rootScope.$new();
+      $controller('VerifyController', { $scope: scope, $stateParams: $state.params });
+      $httpBackend.flush();
+      scope.form.email = '';
+      scope.resend();
+      expect(scope.emailError).toBe('access.signup.errors.REQUIRED');
+      scope.form.email = 'ana@';
+      scope.resend();
+      expect(scope.emailError).toBe('access.signup.errors.EMAIL');
+      scope.form.email = 'ana@acme.co';
+      $httpBackend.expectPOST('/api/v1/auth/resend-verification').respond(429, { error: 'RATE_LIMIT_EXCEEDED' }, { 'Retry-After': '30' });
+      scope.resend();
+      $httpBackend.flush();
+      expect(scope.emailError).toBeNull();
+      expect(scope.isBlocked()).toBe(true);
+      scope.resend();
+      scope.verify();
+      $timeout.flush();
+      expect(scope.isBlocked()).toBe(false);
+    });
+  });
+
   describe('VerifyController', function () {
     function verifyScope(token) {
       $state.params = token === undefined ? {} : { token: token };
@@ -198,7 +306,8 @@ describe('Registro y verificación (ACC-002)', function () {
       $httpBackend.flush();
       expect(scope.status).toBe('expired');
       expect(scope.alert.key).toBe('access.verify.EXPIRED');
-      scope.resendEmail = 'ana@acme.co';
+      expect($state.go).toHaveBeenCalledWith('access.verify', { token: null }, { location: 'replace', notify: false });
+      scope.form.email = 'ana@acme.co';
       $httpBackend.expectPOST('/api/v1/auth/resend-verification', { email: 'ana@acme.co' }).respond(404, {});
       scope.resend();
       $httpBackend.flush();

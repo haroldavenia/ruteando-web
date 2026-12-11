@@ -135,7 +135,7 @@
       "SUBMIT_WAIT": "Entrar (aguarde {{seconds}} s)",
       "WAIT": "Você poderá tentar de novo em {{seconds}} s.",
       "RESEND": "Reenviar verificação",
-      "RESEND_OK": "Enviamos um novo e-mail de verificação.",
+      "RESEND_OK": "Se a conta existir e não estiver verificada, enviamos um novo e-mail.",
       "FORGOT_PASSWORD": "Esqueceu sua senha?",
       "REGISTER_NOW": "Criar conta",
       "errors": {
@@ -187,7 +187,9 @@
         "PASSWORD_POLICY": "A senha deve ter pelo menos 16 caracteres, com maiúscula, minúscula, dígito e um de @$!%*?&.",
         "PASSWORD_REPEAT": "As senhas não coincidem.",
         "PHONE": "Formato +573001234567 (+ e de 10 a 15 dígitos).",
-        "EMAIL_ALREADY_EXISTS": "Já existe uma conta com esse e-mail."
+        "EMAIL_ALREADY_EXISTS": "Já existe uma conta com esse e-mail.",
+        "EMAIL": "Digite um e-mail válido (nome@empresa.com).",
+        "INVALID": "Verifique este campo."
       }
     },
     "verify": {
