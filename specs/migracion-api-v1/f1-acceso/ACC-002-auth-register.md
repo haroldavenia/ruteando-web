@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Borrador |
+| Estado | Lista |
 | Iniciativa / Fase | `migracion-api-v1` / `f1-acceso` |
 | Clave anterior | F1-02 · `AUTH-REGISTER` |
 | Depende de | ACC-001 |
-| Issue | #<n> (pendiente) |
-| Rama | `feat/<n>-auth-register` |
+| Issue | #124 |
+| Rama | `feat/124-auth-register` |
 | Pull Request | #<n> (pendiente) |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
 | Endpoints `/api/v1` | `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/resend-verification` |
@@ -35,10 +35,10 @@ Registrar una empresa nueva (tenant + administrador) y verificar el correo con e
 | Método | Ruta | Request | Response | Errores | Fixture |
 | --- | --- | --- | --- | --- | --- |
 | POST | `/api/v1/auth/register` | `{email,password,firstName,lastName,phone?,tenantName,country,timezone?,companySize?,industry?,trialPlan?}` | 201 `{message,tenant{id,name,slug,plan,trial{plan,startsAt,endsAt,seatLimit}},user{…,emailVerified:false}}` sin tokens | 400 política/VALIDATION_ERROR, 409 EMAIL_ALREADY_EXISTS, 429 (3/h/IP) | `post__auth__register.json` |
-| POST | `/api/v1/auth/verify-email` | `{token}` | 200 `LoginResponse` (sesión iniciada) | 400 TOKEN_EXPIRED (24 h; observado también INVALID_TOKEN), 429 | `post__auth__verify-email.json` |
-| POST | `/api/v1/auth/resend-verification` | `{email}` | 200 `{message}` neutro | 429 | `post__auth__resend-verification.json` |
+| POST | `/api/v1/auth/verify-email` | `{token}` | 200 `LoginResponse` (sesión iniciada) | 400 TOKEN_EXPIRED (24 h; observado también INVALID_TOKEN) | `post__auth__verify-email.json` |
+| POST | `/api/v1/auth/resend-verification` | `{email}` | 200 `{message}` | 404 (correo desconocido), 429 | `post__auth__resend-verification.json` |
 
-Reglas transversales: `docs/contracts/api-v1-catalog.md` · fuente canónica: `docs/contracts/source/migration-guide.md`.
+Reglas transversales: `docs/contracts/api-v1-catalog.md` · contrato verificado contra `/v3/api-docs` del backend de AWS el 2026-12-10 (D1): `RegisterRequest` coincide (obligatorios `email`, `password`, `firstName`, `lastName`, `tenantName`, `country`; `phone` E.164 `^$|^\+[1-9]\d{9,14}$`; `trialPlan` basic/standard/premium/enterprise); `resend-verification` documenta 404 para un correo desconocido; `GET /auth/verify-email` ya no existe (el enlace del correo lo resuelve el servidor de la SPA, FND-002).
 
 ## 2. Historia de usuario
 
@@ -55,28 +55,28 @@ Como dueño de una empresa nueva, quiero registrar mi empresa y verificar mi cor
 - Invitaciones (EMP-002).
 - App móvil del conductor (`/api/v1/driver/*`).
 
-**Archivos autorizados** (lista inicial; el orquestador la confirma antes de `Lista` y registra cambios en la sección 11)
+**Archivos autorizados** (corregida en D1 con las rutas reales)
 
-- `app/i18n/en.json`
-- `app/i18n/es.json`
-- `app/i18n/es_AR.json`
-- `master/jade/views/pages/activate.jade`
+- `master/i18n/es.json`, `master/i18n/en.json`, `master/i18n/pt_BR.json`, `master/i18n/es_AR.json` (copia de `es` hasta la historia de idiomas)
 - `master/jade/views/pages/register.jade`
-- `master/jade/views/pages/register_two.jade`
-- `master/jade/views/pages/verify.jade`
-- `master/js/custom/access/activate_controller.js`
+- `master/jade/views/pages/access/verify.jade` (nuevo)
+- `master/jade/views/pages/access/activate.jade`, `master/jade/views/pages/access/register_two.jade` (se eliminan)
 - `master/js/custom/access/register_controller.js`
+- `master/js/custom/access/verify_controller.js` (nuevo)
+- `master/js/custom/access/activate_controller.js` (se elimina)
+- `master/js/custom/access/login_controller.js` (solo el reenvío de verificación neutro; D1)
+- `master/js/modules/services/auth_account.js` (nuevo)
+- `master/js/modules/services/auth_session.js` (solo `adopt()` para la sesión que abre la verificación; D1)
+- `master/js/modules/services/authHttp.js` (se retiran `signup` y `activate`)
+- `master/js/modules/services/error_messages.js` (código `PASSWORD_POLICY_VIOLATION`)
 - `master/js/modules/config.js`
-- `master/js/modules/services/activate_controller.js`
-- `master/js/modules/services/auth_account.js`
-- `master/js/modules/services/config.js`
-- `master/js/modules/services/register_controller.js`
-- `master/js/modules/services/verify_controller.js`
-- `server/sidebar-menu.json`
-- `tests/api/auth-register.api.test.mjs`
+- `tests/helpers/sources.json`
 - `tests/e2e/auth-register.e2e.mjs`
 - `tests/integration/auth-register/**`
 - `tests/unit/auth-register/**`
+- `tests/unit/auth-session/login_controller.spec.js` (reenvío neutro)
+- `specs/migracion-api-v1/trazabilidad/endpoint-coverage.json` (solo el motivo de `GET /auth/verify-email`)
+- `master/js/custom/config/constant.js` (se retira `path.signup`, ruta legacy `/singup`; D2)
 - `specs/migracion-api-v1/f1-acceso/evidencia/ACC-002/**`
 
 ## 4. Requisitos
@@ -88,11 +88,12 @@ Como dueño de una empresa nueva, quiero registrar mi empresa y verificar mi cor
 - **RF-3** — Verificar el correo con el token del enlace una sola vez, iniciar sesión y retirar el token de la URL
 - **RF-4** — Redirigir el enlace antiguo `#/access/activate/:token` al nuevo flujo
 - **RF-5** — Mostrar errores por código: correo duplicado, política, token inválido/caducado (con reenvío), límite de intentos
+- **RF-7** — No revelar si un correo existe: el reenvío de verificación responde con el mismo aviso neutro con 200 o 404, también desde el login (ACC-001)
 - **RF-6** — Ofrecer prueba gratuita opcional (`trialPlan`: basic/standard/premium/enterprise; 14 días, 2 asientos) y campos opcionales de empresa (zona horaria, tamaño, industria) y teléfono E.164
 
 **No funcionales**
 
-- **RNF-1** (i18n) — Todo texto nuevo pasa por `angular-translate` con claves en `es`, `en` y `es_AR`.
+- **RNF-1** (i18n) — Todo texto nuevo pasa por `angular-translate` con claves en `es`, `en` y `pt_BR`; `es_AR` recibe la misma clave que `es` hasta que la historia de idiomas lo retire (D7 de HAR-002).
 - **RNF-2** (seguridad) — Los datos del backend se pintan como texto (`ng-bind`); sin `ng-bind-html` con datos del servidor; sin secretos en el cliente.
 - **RNF-3** (accesibilidad) — Controles con etiqueta, foco visible y estados comunicados con texto, no solo con color.
 
@@ -108,10 +109,12 @@ Como dueño de una empresa nueva, quiero registrar mi empresa y verificar mi cor
 - **CA-8** (RF-6) — Dado `country` vacío, Entonces no se envía; dado teléfono `3001234567`, Entonces error «Formato +573001234567»; dado `trialPlan` elegido, Entonces se muestra «14 días · 2 asientos»
 - **CA-9** (RF-2) — Dado el 201, Entonces el panel muestra el nombre de la empresa y, si hay `tenant.trial`, la fecha `endsAt` en hora local; la pantalla siguiente no es el home
 - **CA-10** (RF-4) — Dado el enlace del correo `<app>/verify-email?token=abc`, Cuando lo abro, Entonces el servidor redirige a `#/access/verify?token=abc` y se verifica
+- **CA-11** (RF-5) — Dado 400 `PASSWORD_POLICY_VIOLATION` (fixture `gateway-errors/post__auth__register__password-policy-violation.json`), Entonces el campo contraseña muestra la regla de la política y no el genérico de 400
+- **CA-12** (RF-7) — Dado un reenvío de verificación que responde 404, Cuando lo pido desde el panel de registro, la pantalla de verificación o el login, Entonces se muestra el mismo aviso neutro que con 200
 
 ## 6. Diseño y restricciones técnicas
 
-Crear `verify_controller.js`, `verify.jade`, `auth_account.js` (register/verify/resend). Modificar `register_controller.js`, `register.jade`, `config.js`. Eliminar `activate_controller.js`, `register_two.jade`, `activate.jade`.
+Crear `verify_controller.js`, `pages/access/verify.jade`, `auth_account.js` (register/verify/resend con `ApiClient`). La verificación abre sesión con `AuthSession.adopt(loginResponse)` (mismo almacenamiento y eventos que el login de ACC-001). Modificar `register_controller.js`, `register.jade`, `config.js`. Eliminar `activate_controller.js`, `register_two.jade`, `activate.jade` y los recursos `signup`/`activate` de `oauthHttp` (quedan `forgotPassword`/`resetPassword` para ACC-003).
 
 **Pantallas y flujos.** Registro → 201 → panel de correo enviado (reenviar). Correo → verify → sesión → home. Token inválido → reenviar. Todo listado o acción implementa los estados cargando, vacío, error con «Reintentar» y éxito con aviso (`docs/ui/sistema-ui.md`).
 
@@ -139,6 +142,8 @@ Crear `verify_controller.js`, `verify.jade`, `auth_account.js` (register/verify/
 | T-13 | CA-9 | unitaria | Prueba `[ACC-002 CA-9]` en `tests/unit/auth-register/` |
 | T-14 | CA-9 | contrato | Prueba `[ACC-002 CA-9]` en `tests/integration/auth-register/` |
 | T-15 | CA-10 | e2e | Prueba `[ACC-002 CA-10]` en `tests/e2e/auth-register.e2e.mjs` |
+| T-16 | CA-11 | unitaria + contrato | Prueba `[ACC-002 CA-11]` en `tests/unit/auth-register/` y `tests/integration/auth-register/` |
+| T-17 | CA-12 | unitaria | Prueba `[ACC-002 CA-12]` en `tests/unit/auth-register/` y `tests/unit/auth-session/login_controller.spec.js` |
 
 ## 8. Excepciones de cobertura
 
@@ -149,7 +154,9 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 - Dependencias: ACC-001.
 - Riesgos: correos de verificación, restablecer e invitación comprobados en el entorno de desarrollo (B1, 2026-11-23; remitente `info@routengio.com`): la prueba en vivo usa la cuenta `sdd-test`.
 - Pregunta no bloqueante: URL del enlace de verificación → Decisión propuesta: Resuelta (D1): `{app.frontend-url}/verify-email?token=`; FND-002 redirige a la ruta hash
-- **Nota diferida desde FND-002 (D13):** `PASSWORD_POLICY_VIOLATION` (400, fixture real `tests/fixtures/api-v1/gateway-errors/post__auth__register__password-policy-violation.json`) necesita texto propio en `ErrorMessages` y en `master/i18n/{es,en,es_AR}.json`; hoy cae al genérico de 400 (revisión contendiente de FND-002, 2026-11-28, H-1).
+- Nota diferida desde FND-002 (D13, `PASSWORD_POLICY_VIOLATION`): convertida en CA-11 (D1).
+- Sin sonda en vivo del registro (D1): cada `POST /auth/register` crea un tenant real y el backend limita a 3 por hora e IP; el contrato se prueba con los fixtures y el mock-api. La verificación de un correo real queda como prueba manual con la cuenta `sdd-test` (B1).
+- Enumeración de cuentas (D1): `resend-verification` responde 404 a un correo desconocido; el cliente muestra siempre el mismo aviso neutro (RF-7).
 
 ## 10. Trazabilidad (se completa al cerrar)
 
@@ -175,3 +182,6 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-19 | v3: respuesta del backend 2026-11-19 (C2, D1) | Documentación del backend | — |
 | 2026-11-20 | Formato y claves de la plantilla harness-engineering | Adopción del arnés (HAR-001) | — |
 | 2026-11-23 | B1 comprobado: se retira la dispensa de prueba en vivo de los correos | BACKEND_PENDIENTES B1 | pendiente |
+| 2026-12-10 | **[D1]** Revisión de DoR: archivos autorizados con rutas reales; idiomas `es`, `en`, `pt_BR` (+`es_AR` copia de `es`); contrato verificado contra `/v3/api-docs` (2026-12-10); RF-7/CA-12 reenvío neutro ante 404 (también en el login de ACC-001); CA-11 desde la nota de FND-002; verificación con `AuthSession.adopt()`; sin sonda en vivo del registro | Revisión previa a `Lista` | Harold Avenia (pendiente de aprobar) |
+| 2026-12-10 | Estado → Lista | — | Harold Avenia |
+| 2026-12-10 | **[D2]** Implementación: se retira `path.signup` de `constant.js` (CA de legacy-scan de ACC-002); el mock-api no necesita cambios (los fixtures de `/auth/*` ya cubren los casos y los errores se simulan en las E2E con `page.route`), así que sale de la §3; el formulario de registro no lleva `ng-controller` (lo pone el estado `access.register`; antes se instanciaba dos veces) | Implementación | Harold Avenia (pendiente de aprobar) |

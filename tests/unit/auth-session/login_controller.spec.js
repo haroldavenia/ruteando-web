@@ -122,6 +122,14 @@ describe('LoginController y LogoutController (ACC-001)', function () {
     expect(scope.resending).toBe(false);
   });
 
+  it('[ACC-002 CA-12] en el login, un 404 del reenvío da el mismo aviso neutro que el 200', function () {
+    var scope = loginWith(apiError(400, 'EMAIL_NOT_VERIFIED'));
+    ApiClient.post.and.returnValue($q.reject(apiError(404, 'NOT_FOUND')));
+    scope.resendVerification();
+    $rootScope.$digest();
+    expect(scope.alert).toEqual({ type: 'success', key: 'access.login.RESEND_OK', params: {} });
+  });
+
   it('[ACC-001 CA-13] ACCOUNT_DISABLED → cuenta o empresa desactivada', function () {
     var scope = loginWith(apiError(401, 'ACCOUNT_DISABLED'));
     expect(scope.alert.key).toBe('access.login.errors.ACCOUNT_DISABLED');

@@ -97,6 +97,8 @@ App.controller('LoginController', [
         show('success', 'access.login.RESEND_OK');
       }, function (error) {
         $scope.canResend = false;
+        // RF-7 (ACC-002): un correo desconocido (404) recibe el mismo aviso que uno existente.
+        if (error && error.status === 404) { show('success', 'access.login.RESEND_OK'); return; }
         showError(error);
       })['finally'](function () {
         $scope.resending = false;

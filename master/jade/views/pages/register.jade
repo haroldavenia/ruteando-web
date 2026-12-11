@@ -1,40 +1,106 @@
-.block-center.mt-xl.wd-xl(ng-controller="RegisterController")
-    // START panel
+//- ACC-002: alta de empresa y administrador (el controlador lo pone el estado access.register).
+.block-center.mt-xl.wd-xxl
     .panel.panel-flat
         .panel-heading.text-center
-            a(href="#")
-                img.block-center.img-rounded(src='app/img/logo.png', alt='Image')
-        .panel-body
-            p.text-center.pv {{ 'access.register.TITLE' | translate }}
-            form.form-validate.mb-lg(role='form', name="registerForm", novalidate='', ng-submit="account.register()")
-                .form-group.has-feedback
-                    label.text-muted {{ "access.register.EMAIL_LABEL" | translate }}
-                    input.form-control(type='email', name="account_email", autocomplete="off", ng-model="account.model.username", required='')
-                    span.fa.fa-envelope.form-control-feedback.text-muted
-                    span.text-danger(ng-show="registerForm.account_email.$dirty && registerForm.account_email.$error.required") This field is required
-                    span.text-danger(ng-show="registerForm.account_email.$dirty && registerForm.account_email.$error.email") This field must be a valid email address
-                .form-group.has-feedback
-                    label.text-muted {{ "access.register.PASS_LABEL" | translate }}
-                    input#id-password.form-control(type='password', name="account_password", ng-model="account.model.password", ng-pattern="/^[a-zA-Z0-9]{6,10}$/", required='')
-                    span.fa.fa-lock.form-control-feedback.text-muted
-                    span.text-danger(ng-show="registerForm.account_password.$dirty && registerForm.account_password.$error.required") This field is required
-                    span.text-danger(ng-show="registerForm.account_password.$dirty && registerForm.account_password.$error.pattern") Input should match 'a-zA-Z0-9' and 6-10 length
-                .form-group.has-feedback
-                    label.text-muted {{ "access.register.REPIT_PASS_LABEL" | translate }}
-                    input.form-control(type='password', name="account_password_confirm", ng-model="account.model.password_repeat", ui-validate="'$value==account.model.password'" ui-validate-watch="'password'")
-                    span.fa.fa-lock.form-control-feedback.text-muted
-                    span.text-danger(ng-show="registerForm.account_password_confirm.$dirty && registerForm.account_password_confirm.$error.validator") Password does Not match
-                .clearfix
-                    .checkbox.c-checkbox.pull-left.mt0
-                        label
-                            input(type='checkbox', required='', name="account_agreed", ng-model="account.agreed")
-                            span.fa.fa-check
-                            |  {{ "access.register.AGGRE_TERM" | translate }} 
-                .text-danger(ng-show="registerForm.account_agreed.$dirty && registerForm.account_agreed.$error.required") You must agree the terms
-                
-                button.btn.btn-block.btn-primary.mt-lg(type='submit') {{ "access.register.CREATE_ACCOUNT" | translate }}
-          
-            .alert.alert-danger.text-center(ng-show='authMsg') {{authMsg}}      
-            
-            p.pt-lg.text-center {{ "access.register.HAVE_ACCOUNT" | translate }}
-            a(ui-sref="access.login").btn.btn-block.btn-default {{ "access.register.SIGNUP" | translate }}
+            a(ui-sref="access.login")
+                img.block-center.img-rounded(src='app/img/logo.png', alt='Ruteando')
+        .panel-body(ng-if="!sent")
+            h1.h3.text-center.pv {{ "access.signup.HEADING" | translate }}
+            .alert.alert-danger(ng-if="alert", role="alert", aria-live="polite") {{ alert.key | translate:alert.params }}
+            form(role="form", name="signupForm", novalidate="", ng-submit="submit()")
+                fieldset
+                    legend.h4 {{ "access.signup.COMPANY" | translate }}
+                    .form-group(ng-class="{ 'has-error': fieldErrors.tenantName }")
+                        label(for="su-tenant") {{ "access.signup.TENANT_NAME" | translate }} *
+                        input#su-tenant.form-control(type="text", ng-model="form.tenantName", autocomplete="organization", required="")
+                        p.help-block(ng-if="fieldErrors.tenantName") {{ fieldErrors.tenantName | translate }}
+                    .row
+                        .col-sm-6.form-group(ng-class="{ 'has-error': fieldErrors.country }")
+                            label(for="su-country") {{ "access.signup.COUNTRY" | translate }} *
+                            select#su-country.form-control(ng-model="form.country", required="")
+                                option(value="") {{ "access.signup.CHOOSE" | translate }}
+                                option(value="CO") Colombia
+                                option(value="MX") México
+                                option(value="AR") Argentina
+                                option(value="CL") Chile
+                                option(value="PE") Perú
+                                option(value="EC") Ecuador
+                                option(value="BR") Brasil
+                                option(value="US") United States
+                                option(value="ES") España
+                            p.help-block(ng-if="fieldErrors.country") {{ fieldErrors.country | translate }}
+                        .col-sm-6.form-group
+                            label(for="su-timezone") {{ "access.signup.TIMEZONE" | translate }}
+                            select#su-timezone.form-control(ng-model="form.timezone")
+                                option(value="") {{ "access.signup.BY_COUNTRY" | translate }}
+                                option(value="America/Bogota") America/Bogota
+                                option(value="America/Mexico_City") America/Mexico_City
+                                option(value="America/Argentina/Buenos_Aires") America/Argentina/Buenos_Aires
+                                option(value="America/Santiago") America/Santiago
+                                option(value="America/Lima") America/Lima
+                                option(value="America/Guayaquil") America/Guayaquil
+                                option(value="America/Sao_Paulo") America/Sao_Paulo
+                                option(value="America/New_York") America/New_York
+                                option(value="Europe/Madrid") Europe/Madrid
+                    .row
+                        .col-sm-6.form-group
+                            label(for="su-size") {{ "access.signup.COMPANY_SIZE" | translate }}
+                            select#su-size.form-control(ng-model="form.companySize")
+                                option(value="") —
+                                option(value="1-10") 1-10
+                                option(value="11-50") 11-50
+                                option(value="51-200") 51-200
+                                option(value="201-500") 201-500
+                                option(value="500+") 500+
+                        .col-sm-6.form-group
+                            label(for="su-industry") {{ "access.signup.INDUSTRY" | translate }}
+                            input#su-industry.form-control(type="text", ng-model="form.industry")
+                    .form-group
+                        label(for="su-trial") {{ "access.signup.TRIAL" | translate }}
+                        select#su-trial.form-control(ng-model="form.trialPlan")
+                            option(value="") {{ "access.signup.NO_TRIAL" | translate }}
+                            option(value="basic") basic
+                            option(value="standard") standard
+                            option(value="premium") premium
+                            option(value="enterprise") enterprise
+                        p.help-block(ng-if="trialInfo()") {{ "access.signup.TRIAL_INFO" | translate:trialInfo() }}
+                fieldset
+                    legend.h4 {{ "access.signup.ADMIN" | translate }}
+                    .row
+                        .col-sm-6.form-group(ng-class="{ 'has-error': fieldErrors.firstName }")
+                            label(for="su-first") {{ "access.signup.FIRST_NAME" | translate }} *
+                            input#su-first.form-control(type="text", ng-model="form.firstName", autocomplete="given-name", required="")
+                            p.help-block(ng-if="fieldErrors.firstName") {{ fieldErrors.firstName | translate }}
+                        .col-sm-6.form-group(ng-class="{ 'has-error': fieldErrors.lastName }")
+                            label(for="su-last") {{ "access.signup.LAST_NAME" | translate }} *
+                            input#su-last.form-control(type="text", ng-model="form.lastName", autocomplete="family-name", required="")
+                            p.help-block(ng-if="fieldErrors.lastName") {{ fieldErrors.lastName | translate }}
+                    .form-group(ng-class="{ 'has-error': fieldErrors.email }")
+                        label(for="su-email") {{ "access.signup.EMAIL" | translate }} *
+                        input#su-email.form-control(type="email", ng-model="form.email", autocomplete="email", required="")
+                        p.help-block(ng-if="fieldErrors.email")
+                            span {{ fieldErrors.email | translate }}
+                            a(ng-if="fieldErrors.email === 'access.signup.errors.EMAIL_ALREADY_EXISTS'", ui-sref="access.recovery")  {{ "access.signup.RECOVER" | translate }}
+                    .form-group(ng-class="{ 'has-error': fieldErrors.phone }")
+                        label(for="su-phone") {{ "access.signup.PHONE" | translate }}
+                        input#su-phone.form-control(type="tel", ng-model="form.phone", autocomplete="tel", placeholder="+573001234567")
+                        p.help-block(ng-if="fieldErrors.phone") {{ fieldErrors.phone | translate }}
+                    .form-group(ng-class="{ 'has-error': fieldErrors.password }")
+                        label(for="su-password") {{ "access.signup.PASSWORD" | translate }} *
+                        input#su-password.form-control(type="password", ng-model="form.password", autocomplete="new-password", required="", aria-describedby="su-password-rule")
+                        p#su-password-rule.help-block {{ (fieldErrors.password || "access.signup.PASSWORD_RULE") | translate }}
+                    .form-group(ng-class="{ 'has-error': fieldErrors.passwordRepeat }")
+                        label(for="su-password2") {{ "access.signup.PASSWORD_REPEAT" | translate }} *
+                        input#su-password2.form-control(type="password", ng-model="form.passwordRepeat", autocomplete="new-password", required="")
+                        p.help-block(ng-if="fieldErrors.passwordRepeat") {{ fieldErrors.passwordRepeat | translate }}
+                button.btn.btn-primary.btn-block(type="submit", ng-disabled="loading")
+                    span(ng-if="!loading") {{ "access.signup.SUBMIT" | translate }}
+                    span(ng-if="loading") {{ "access.signup.SUBMITTING" | translate }}
+                button.btn.btn-link.btn-block(type="button", ng-click="cancel()") {{ "access.signup.CANCEL" | translate }}
+        .panel-body(ng-if="sent")
+            h1.h3.text-center.pv {{ "access.signup.CHECK_EMAIL" | translate }}
+            p {{ "access.signup.SENT_TO" | translate:{ email: sent.email, tenant: sent.tenantName } }}
+            p(ng-if="sent.trialEndsAt") {{ "access.signup.TRIAL_ENDS" | translate:{ date: (sent.trialEndsAt | date:'mediumDate') } }}
+            .alert(ng-if="alert", ng-class="'alert-' + alert.type", role="alert", aria-live="polite") {{ alert.key | translate:alert.params }}
+            button.btn.btn-default.btn-block(type="button", ng-click="resend()", ng-disabled="resending") {{ "access.signup.RESEND" | translate }}
+            a.btn.btn-link.btn-block(ui-sref="access.login") {{ "access.signup.GO_LOGIN" | translate }}

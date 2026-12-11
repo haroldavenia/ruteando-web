@@ -13,6 +13,10 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
 
               // default route
               $urlRouterProvider.otherwise('/access/login');
+              // ACC-002: el enlace antiguo de activación lleva a la verificación nueva con el mismo token.
+              $urlRouterProvider.when('/access/activate/:token', ['$match', function ($match) {
+                return '/access/verify?token=' + encodeURIComponent($match.token);
+              }]);
 
               //
               // Application Routes
@@ -42,10 +46,10 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
                 //        }),
                 controller : 'RegisterController'
               })
-                .state('access.registerTwo',{
-                url : '/registerTwo',
-                templateUrl :  helper.basepath('pages/access/register_two.html'),
-                resolve: helper.resolveFor('parsley')
+                .state('access.verify', {
+                url: '/verify?token',
+                templateUrl: 'app/views/pages/access/verify.html',
+                controller : 'VerifyController'
               })
                 .state('access.recovery', {
                 url: '/recovery',
@@ -56,11 +60,6 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
                 url: '/reset/:token',
                 templateUrl: 'app/views/pages/reset.html',
                 controller : "ResetController"
-              })
-                .state('access.activate', {
-                url: '/activate/:token',
-                templateUrl: 'app/views/pages/access/activate.html',
-                controller : "ActivateController"
               })
 
               // estados de la aplicacion
