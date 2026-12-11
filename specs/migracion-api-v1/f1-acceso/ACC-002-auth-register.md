@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Lista |
+| Estado | Hecha |
 | Iniciativa / Fase | `migracion-api-v1` / `f1-acceso` |
 | Clave anterior | F1-02 · `AUTH-REGISTER` |
 | Depende de | ACC-001 |
@@ -162,18 +162,18 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 | CA | Prueba(s) | Commit(s) | Evidencia |
 | --- | --- | --- | --- |
-| CA-1 | | | `evidencia/ACC-002/...` |
-| CA-2 | | | `evidencia/ACC-002/...` |
-| CA-3 | | | `evidencia/ACC-002/...` |
-| CA-4 | | | `evidencia/ACC-002/...` |
-| CA-5 | | | `evidencia/ACC-002/...` |
-| CA-6 | | | `evidencia/ACC-002/...` |
-| CA-7 | | | `evidencia/ACC-002/...` |
-| CA-8 | | | `evidencia/ACC-002/...` |
-| CA-9 | | | `evidencia/ACC-002/...` |
-| CA-10 | | | `evidencia/ACC-002/...` |
-| CA-11 | | | `evidencia/ACC-002/...` |
-| CA-12 | | | `evidencia/ACC-002/...` |
+| CA-1 | `tests/unit/auth-register/auth_register.spec.js`, `tests/integration/auth-register/register.contract.spec.js`, `tests/e2e/auth-register.e2e.mjs` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-2 | `tests/unit/auth-register/auth_register.spec.js`, `tests/e2e/auth-register.e2e.mjs` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-3 | `tests/unit/auth-register/auth_register.spec.js`, `tests/e2e/auth-register.e2e.mjs` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-4 | `tests/unit/auth-register/auth_register.spec.js`, `tests/integration/auth-register/register.contract.spec.js`, `tests/e2e/auth-register.e2e.mjs` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-5 | `tests/e2e/auth-register.e2e.mjs` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-6 | `tests/unit/auth-register/auth_register.spec.js`, `tests/integration/auth-register/register.contract.spec.js` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-7 | `tests/unit/auth-register/auth_register.spec.js`, `tests/e2e/auth-register.e2e.mjs` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-8 | `tests/unit/auth-register/auth_register.spec.js` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-9 | `tests/unit/auth-register/auth_register.spec.js`, `tests/integration/auth-register/register.contract.spec.js` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-10 | `tests/e2e/auth-register.e2e.mjs` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-11 | `tests/unit/auth-register/auth_register.spec.js`, `tests/integration/auth-register/register.contract.spec.js` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
+| CA-12 | `tests/unit/auth-register/auth_register.spec.js`, `tests/unit/auth-session/login_controller.spec.js` | `53e23aac`, `00d7c670` | `evidencia/ACC-002/2026-12-10-implementador.md` (adenda), `2026-12-11-1-validador.md` (focalizada `00d7c670`: `-4-validador.md`, APROBADO), `2026-12-11-2-contendiente.md` (focalizada: `-5-contendiente.md`, APROBADO), `2026-12-11-3-calidad-seguridad.md` (PASS); Windows: `npm test`, `test:e2e` 21/21 |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -184,7 +184,8 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-19 | v3: respuesta del backend 2026-11-19 (C2, D1) | Documentación del backend | — |
 | 2026-11-20 | Formato y claves de la plantilla harness-engineering | Adopción del arnés (HAR-001) | — |
 | 2026-11-23 | B1 comprobado: se retira la dispensa de prueba en vivo de los correos | BACKEND_PENDIENTES B1 | pendiente |
-| 2026-12-10 | **[D1]** Revisión de DoR: archivos autorizados con rutas reales; idiomas `es`, `en`, `pt_BR` (+`es_AR` copia de `es`); contrato verificado contra `/v3/api-docs` (2026-12-10); RF-7/CA-12 reenvío neutro ante 404 (también en el login de ACC-001); CA-11 desde la nota de FND-002; verificación con `AuthSession.adopt()`; sin sonda en vivo del registro | Revisión previa a `Lista` | Harold Avenia (pendiente de aprobar) |
+| 2026-12-10 | **[D1]** Revisión de DoR: archivos autorizados con rutas reales; idiomas `es`, `en`, `pt_BR` (+`es_AR` copia de `es`); contrato verificado contra `/v3/api-docs` (2026-12-10); RF-7/CA-12 reenvío neutro ante 404 (también en el login de ACC-001); CA-11 desde la nota de FND-002; verificación con `AuthSession.adopt()`; sin sonda en vivo del registro | Revisión previa a `Lista` | Harold Avenia (2026-12-11) |
 | 2026-12-10 | Estado → Lista | — | Harold Avenia |
-| 2026-12-10 | **[D2]** Implementación: se retira `path.signup` de `constant.js` (CA de legacy-scan de ACC-002); el mock-api no necesita cambios (los fixtures de `/auth/*` ya cubren los casos y los errores se simulan en las E2E con `page.route`), así que sale de la §3; el formulario de registro no lleva `ng-controller` (lo pone el estado `access.register`; antes se instanciaba dos veces) | Implementación | Harold Avenia (pendiente de aprobar) |
-| 2026-12-11 | **[D3]** Correcciones del ciclo 1 de revisión (contendiente FAIL, 2 Alta): validación mientras se escribe (contraseña, repetición, correo, teléfono) y retirada del error al corregir el campo; correo mal formado → «Escribe un correo válido» (no «obligatorio»); `400 VALIDATION_ERROR` marca los campos que nombra el servidor con un texto propio (sin pintar `details`, sistema-ui §5); `429` bloquea enviar, reenviar y verificar durante `Retry-After`; reenvío desde enlace vencido valida el correo y avisa; tras `TOKEN_EXPIRED`/`INVALID_TOKEN` el token sale de la URL sin recargar la vista; `?token` sin valor o en blanco no llama al backend; `adopt()` descarta aviso y `returnTo` de una sesión anterior; en el login, un fallo de red del reenvío conserva el botón; texto neutro de `access.login.RESEND_OK`. Aceptado: un enlace legacy `#/access/activate/` con `%2F` en el token cae en login (los tokens del backend no llevan `/`) | Revisiones del 2026-12-11 | Harold Avenia (pendiente de aprobar) |
+| 2026-12-10 | **[D2]** Implementación: se retira `path.signup` de `constant.js` (CA de legacy-scan de ACC-002); el mock-api no necesita cambios (los fixtures de `/auth/*` ya cubren los casos y los errores se simulan en las E2E con `page.route`), así que sale de la §3; el formulario de registro no lleva `ng-controller` (lo pone el estado `access.register`; antes se instanciaba dos veces) | Implementación | Harold Avenia (2026-12-11) |
+| 2026-12-11 | **[D3]** Correcciones del ciclo 1 de revisión (contendiente FAIL, 2 Alta): validación mientras se escribe (contraseña, repetición, correo, teléfono) y retirada del error al corregir el campo; correo mal formado → «Escribe un correo válido» (no «obligatorio»); `400 VALIDATION_ERROR` marca los campos que nombra el servidor con un texto propio (sin pintar `details`, sistema-ui §5); `429` bloquea enviar, reenviar y verificar durante `Retry-After`; reenvío desde enlace vencido valida el correo y avisa; tras `TOKEN_EXPIRED`/`INVALID_TOKEN` el token sale de la URL sin recargar la vista; `?token` sin valor o en blanco no llama al backend; `adopt()` descarta aviso y `returnTo` de una sesión anterior; en el login, un fallo de red del reenvío conserva el botón; texto neutro de `access.login.RESEND_OK`. Aceptado: un enlace legacy `#/access/activate/` con `%2F` en el token cae en login (los tokens del backend no llevan `/`) | Revisiones del 2026-12-11 | Harold Avenia (2026-12-11) |
+| 2026-12-11 | Estado → Hecha | — | Harold Avenia |
