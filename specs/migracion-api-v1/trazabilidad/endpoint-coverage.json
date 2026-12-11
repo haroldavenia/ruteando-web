@@ -159,7 +159,7 @@
       "endpoint": "GET /auth/verify-email",
       "specs": [],
       "status": "out_of_scope",
-      "reason": "Lo abre el correo (HTML del backend); la SPA usa POST"
+      "reason": "Ya no existe en /v3/api-docs (2026-12-10): el enlace del correo apunta a la SPA (server/app.js, FND-002) y la SPA usa POST"
     },
     {
       "endpoint": "GET /billing/invoices",

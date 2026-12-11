@@ -1,0 +1,18 @@
+//- ACC-002: verificación del correo con el token del enlace (el controlador lo pone el estado access.verify).
+.block-center.mt-xl.wd-xl
+    .panel.panel-flat
+        .panel-heading.text-center
+            a(ui-sref="access.login")
+                img.block-center.img-rounded(src='app/img/logo.png', alt='Ruteando')
+        .panel-body
+            h1.h3.text-center.pv {{ "access.verify.HEADING" | translate }}
+            p.text-center(ng-if="status === 'pending' || status === 'verifying'", role="status") {{ "access.verify.VERIFYING" | translate }}
+            .alert(ng-if="alert", ng-class="'alert-' + alert.type", role="alert", aria-live="polite") {{ alert.key | translate:alert.params }}
+            form(ng-if="status === 'expired'", role="form", ng-submit="resend()", novalidate="")
+                .form-group(ng-class="{ 'has-error': emailError }")
+                    label(for="verify-email") {{ "access.signup.EMAIL" | translate }}
+                    input#verify-email.form-control(type="email", ng-model="form.email", ng-model-options="{ allowInvalid: true }", autocomplete="email", required="")
+                    p.help-block(ng-if="emailError") {{ emailError | translate }}
+                button.btn.btn-primary.btn-block(type="submit", ng-disabled="resending || isBlocked()") {{ "access.verify.RESEND" | translate }}
+            button.btn.btn-primary.btn-block(ng-if="status === 'error'", type="button", ng-click="verify()", ng-disabled="isBlocked()") {{ "access.verify.RETRY" | translate }}
+            a.btn.btn-link.btn-block(ng-if="status === 'invalid' || status === 'expired'", ui-sref="access.login") {{ "access.verify.GO_HOME" | translate }}

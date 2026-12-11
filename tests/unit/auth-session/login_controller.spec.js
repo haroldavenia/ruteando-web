@@ -117,9 +117,26 @@ describe('LoginController y LogoutController (ACC-001)', function () {
     expect(ApiClient.post.calls.count()).toBe(1);
     pending.reject(apiError(429, 'RATE_LIMIT_EXCEEDED', { retryAfter: 60 }));
     $rootScope.$digest();
-    expect(scope.canResend).toBe(false);
+    expect(scope.canResend && !scope.isBlocked()).toBe(false);
     expect(scope.isBlocked()).toBe(true);
     expect(scope.resending).toBe(false);
+  });
+
+  it('[ACC-002 CA-12] en el login, un 404 del reenvío da el mismo aviso neutro que el 200', function () {
+    var scope = loginWith(apiError(400, 'EMAIL_NOT_VERIFIED'));
+    ApiClient.post.and.returnValue($q.reject(apiError(404, 'NOT_FOUND')));
+    scope.resendVerification();
+    $rootScope.$digest();
+    expect(scope.alert).toEqual({ type: 'success', key: 'access.login.RESEND_OK', params: {} });
+  });
+
+  it('[ACC-002 CA-12] un fallo de red del reenvío en el login deja el botón para reintentar', function () {
+    var scope = loginWith(apiError(400, 'EMAIL_NOT_VERIFIED'));
+    ApiClient.post.and.returnValue($q.reject(apiError(0, 'NETWORK_ERROR')));
+    scope.resendVerification();
+    $rootScope.$digest();
+    expect(scope.canResend).toBe(true);
+    expect(scope.alert.type).toBe('danger');
   });
 
   it('[ACC-001 CA-13] ACCOUNT_DISABLED → cuenta o empresa desactivada', function () {

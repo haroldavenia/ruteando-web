@@ -1,6 +1,6 @@
 'use strict';
 
-// ACC-001: sin login OAuth ni Basic auth. Quedan los recursos de registro y recuperación legacy hasta ACC-002/ACC-003.
+// ACC-001/ACC-002: sin login OAuth, Basic auth ni registro legacy. Queda la recuperación legacy hasta ACC-003.
 
 App.service('oauthHttp', [
     '$http',
@@ -10,19 +10,9 @@ App.service('oauthHttp', [
     function ($http, $q, $resource, config) {
 
             return $resource(
-                        config().path.signup,
+                        config().path.forgotPassword,
                         {},
                         {
-                            signup: {
-                                method: 'POST',
-                                url: config().path.signup,
-                                params: { username: '@username', password: '@password', password_repeat: '@password_repeat' }
-                            },
-                            activate : {
-                                method: 'POST',
-                                url: config().path.signup + "/activate",
-                                params: { token: '@token' }
-                            },
                             forgotPassword : {
                                 method: 'POST',
                                 url: config().path.forgotPassword,

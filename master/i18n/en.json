@@ -105,7 +105,7 @@
       "SUBMIT_WAIT": "Sign in (wait {{seconds}} s)",
       "WAIT": "You can try again in {{seconds}} s.",
       "RESEND": "Resend verification",
-      "RESEND_OK": "We sent you a new verification email.",
+      "RESEND_OK": "If the account exists and is not verified, we sent you a new email.",
       "errors": {
         "INVALID_CREDENTIALS": "Incorrect email or password",
         "ACCOUNT_DISABLED": "Your account or company is disabled. Contact your administrator.",
@@ -186,6 +186,56 @@
       "EXPIRED": "Your session has expired. Please sign in again.",
       "REPLACED": "Your session was closed because it was started on another device or expired",
       "UNAVAILABLE": "We could not reach the server to restore your session. Please try again."
+    },
+    "signup": {
+      "HEADING": "Create your account",
+      "COMPANY": "Company",
+      "TENANT_NAME": "Company name",
+      "COUNTRY": "Country",
+      "CHOOSE": "Choose…",
+      "TIMEZONE": "Time zone",
+      "BY_COUNTRY": "By country",
+      "COMPANY_SIZE": "Size",
+      "INDUSTRY": "Industry",
+      "TRIAL": "Free trial",
+      "NO_TRIAL": "No trial",
+      "TRIAL_INFO": "{{days}} days · {{seats}} seats",
+      "ADMIN": "Administrator",
+      "FIRST_NAME": "First name",
+      "LAST_NAME": "Last name",
+      "EMAIL": "Email",
+      "PHONE": "Phone",
+      "PASSWORD": "Password",
+      "PASSWORD_RULE": "At least 16 characters, with uppercase, lowercase, digit and one of @$!%*?&",
+      "PASSWORD_REPEAT": "Repeat password",
+      "SUBMIT": "Create account",
+      "SUBMITTING": "Creating account…",
+      "CANCEL": "Back to sign in",
+      "RECOVER": "Forgot your password?",
+      "CHECK_EMAIL": "Check your email",
+      "SENT_TO": "We sent a verification link to {{email}} to activate {{tenant}}.",
+      "TRIAL_ENDS": "Your free trial ends on {{date}}.",
+      "RESEND": "Resend email",
+      "RESEND_OK": "If the account exists and is not verified, we sent you a new email.",
+      "GO_LOGIN": "Go to sign in",
+      "errors": {
+        "REQUIRED": "Required field.",
+        "PASSWORD_POLICY": "The password must have at least 16 characters, with uppercase, lowercase, digit and one of @$!%*?&.",
+        "PASSWORD_REPEAT": "Passwords do not match.",
+        "PHONE": "Format +573001234567 (+ and 10 to 15 digits).",
+        "EMAIL_ALREADY_EXISTS": "An account with that email already exists.",
+        "EMAIL": "Enter a valid email (name@company.com).",
+        "INVALID": "Check this field."
+      }
+    },
+    "verify": {
+      "HEADING": "Email verification",
+      "VERIFYING": "Verifying your email…",
+      "EXPIRED": "The link has expired. Enter your email and we will send you a new one.",
+      "INVALID": "Invalid or already used link.",
+      "RESEND": "Send a new link",
+      "RETRY": "Retry",
+      "GO_HOME": "Back to start"
     }
   },
   "places": {
@@ -813,7 +863,8 @@
       "GATEWAY_TIMEOUT": "The server took too long to respond.",
       "BAD_GATEWAY": "Could not reach the server.",
       "INVALID_SORT": "That sort order is not allowed.",
-      "OTP_DELIVERY_FAILED": "We could not send the code. Try again or request it by email."
+      "OTP_DELIVERY_FAILED": "We could not send the code. Try again or request it by email.",
+      "PASSWORD_POLICY_VIOLATION": "The password does not meet the policy: at least 16 characters, with uppercase, lowercase, digit and one of @$!%*?&."
     },
     "status": {
       "0": "No connection.",

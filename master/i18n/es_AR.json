@@ -61,7 +61,7 @@
       "SUBMIT_WAIT": "Entrar (espera {{seconds}} s)",
       "WAIT": "Podrás intentarlo de nuevo en {{seconds}} s.",
       "RESEND": "Reenviar verificación",
-      "RESEND_OK": "Te enviamos un nuevo correo de verificación.",
+      "RESEND_OK": "Si la cuenta existe y no está verificada, te enviamos un nuevo correo.",
       "errors": {
         "INVALID_CREDENTIALS": "Correo o contraseña incorrectos",
         "ACCOUNT_DISABLED": "Tu cuenta o tu empresa está desactivada. Contacta al administrador.",
@@ -90,6 +90,56 @@
       "EXPIRED": "Tu sesión ha caducado. Vuelve a entrar.",
       "REPLACED": "Tu sesión se cerró porque se inició en otro dispositivo o expiró",
       "UNAVAILABLE": "No pudimos conectar con el servidor para recuperar tu sesión. Vuelve a intentarlo."
+    },
+    "signup": {
+      "HEADING": "Crea tu cuenta",
+      "COMPANY": "Empresa",
+      "TENANT_NAME": "Nombre de la empresa",
+      "COUNTRY": "País",
+      "CHOOSE": "Elige…",
+      "TIMEZONE": "Zona horaria",
+      "BY_COUNTRY": "Según el país",
+      "COMPANY_SIZE": "Tamaño",
+      "INDUSTRY": "Industria",
+      "TRIAL": "Prueba gratuita",
+      "NO_TRIAL": "Sin prueba",
+      "TRIAL_INFO": "{{days}} días · {{seats}} asientos",
+      "ADMIN": "Administrador",
+      "FIRST_NAME": "Nombre",
+      "LAST_NAME": "Apellido",
+      "EMAIL": "Correo",
+      "PHONE": "Teléfono",
+      "PASSWORD": "Contraseña",
+      "PASSWORD_RULE": "Mínimo 16 caracteres, con mayúscula, minúscula, dígito y uno de @$!%*?&",
+      "PASSWORD_REPEAT": "Repetir contraseña",
+      "SUBMIT": "Crear cuenta",
+      "SUBMITTING": "Creando cuenta…",
+      "CANCEL": "Volver al inicio de sesión",
+      "RECOVER": "¿Olvidaste tu contraseña?",
+      "CHECK_EMAIL": "Revisa tu correo",
+      "SENT_TO": "Enviamos un enlace de verificación a {{email}} para activar {{tenant}}.",
+      "TRIAL_ENDS": "Tu prueba gratuita termina el {{date}}.",
+      "RESEND": "Reenviar correo",
+      "RESEND_OK": "Si la cuenta existe y no está verificada, te enviamos un nuevo correo.",
+      "GO_LOGIN": "Ir al inicio de sesión",
+      "errors": {
+        "REQUIRED": "Campo obligatorio.",
+        "PASSWORD_POLICY": "La contraseña debe tener al menos 16 caracteres, con mayúscula, minúscula, dígito y uno de @$!%*?&.",
+        "PASSWORD_REPEAT": "Las contraseñas no coinciden.",
+        "PHONE": "Formato +573001234567 (+ y de 10 a 15 dígitos).",
+        "EMAIL_ALREADY_EXISTS": "Ya existe una cuenta con ese correo.",
+        "EMAIL": "Escribe un correo válido (nombre@empresa.com).",
+        "INVALID": "Revisa este campo."
+      }
+    },
+    "verify": {
+      "HEADING": "Verificación de correo",
+      "VERIFYING": "Verificando tu correo…",
+      "EXPIRED": "El enlace venció. Escribe tu correo y te enviamos uno nuevo.",
+      "INVALID": "Enlace no válido o ya usado.",
+      "RESEND": "Enviar un enlace nuevo",
+      "RETRY": "Reintentar",
+      "GO_HOME": "Volver al inicio"
     }
   },
   "places": {
@@ -347,7 +397,8 @@
       "GATEWAY_TIMEOUT": "El servidor tardó demasiado en responder.",
       "BAD_GATEWAY": "No se pudo contactar el servidor.",
       "INVALID_SORT": "Ese orden no está permitido.",
-      "OTP_DELIVERY_FAILED": "No pudimos enviar el código. Intentá de nuevo o pedilo por correo."
+      "OTP_DELIVERY_FAILED": "No pudimos enviar el código. Intentá de nuevo o pedilo por correo.",
+      "PASSWORD_POLICY_VIOLATION": "La contraseña no cumple la política: al menos 16 caracteres, con mayúscula, minúscula, dígito y uno de @$!%*?&."
     },
     "status": {
       "0": "Sin conexión.",

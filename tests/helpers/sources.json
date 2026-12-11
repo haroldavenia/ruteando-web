@@ -23,6 +23,9 @@
     "master/js/modules/directives/rw-form-actions.js",
     "master/js/modules/directives/rw-page-head.js",
     "master/js/custom/access/login_controller.js",
-    "master/js/custom/access/logout_controller.js"
+    "master/js/custom/access/logout_controller.js",
+    "master/js/modules/services/auth_account.js",
+    "master/js/custom/access/register_controller.js",
+    "master/js/custom/access/verify_controller.js"
   ]
 }

@@ -89,6 +89,16 @@
       });
     }
 
+    /** Abre la sesión con una LoginResponse obtenida fuera del login (p. ej. verificación de correo, ACC-002). */
+    function adopt(response) {
+      epoch += 1;
+      inflight = null;
+      // Una sesión nueva no hereda avisos ni destinos de una sesión anterior de esta pestaña.
+      notice = null;
+      returnTo = null;
+      return store(response, true);
+    }
+
     /** Revoca en el backend un refresh que ya no pertenece a ninguna sesión local (sin esperar respuesta). */
     function revoke(refreshToken) {
       if (refreshToken) {
@@ -179,6 +189,7 @@
       isAuthenticated: function () { return !!tokenStorage.get(); },
       getUser: function () { return user; },
       login: login,
+      adopt: adopt,
       refresh: refresh,
       ensureFresh: ensureFresh,
       restore: restore,

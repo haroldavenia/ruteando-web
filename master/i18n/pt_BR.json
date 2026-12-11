@@ -99,7 +99,8 @@
       "GATEWAY_TIMEOUT": "O servidor demorou demais para responder.",
       "BAD_GATEWAY": "Não foi possível contatar o servidor.",
       "INVALID_SORT": "Essa ordenação não é permitida.",
-      "OTP_DELIVERY_FAILED": "Não conseguimos enviar o código. Tente novamente ou peça por e-mail."
+      "OTP_DELIVERY_FAILED": "Não conseguimos enviar o código. Tente novamente ou peça por e-mail.",
+      "PASSWORD_POLICY_VIOLATION": "A senha não atende à política: pelo menos 16 caracteres, com maiúscula, minúscula, dígito e um de @$!%*?&."
     },
     "status": {
       "0": "Sem conexão.",
@@ -134,7 +135,7 @@
       "SUBMIT_WAIT": "Entrar (aguarde {{seconds}} s)",
       "WAIT": "Você poderá tentar de novo em {{seconds}} s.",
       "RESEND": "Reenviar verificação",
-      "RESEND_OK": "Enviamos um novo e-mail de verificação.",
+      "RESEND_OK": "Se a conta existir e não estiver verificada, enviamos um novo e-mail.",
       "FORGOT_PASSWORD": "Esqueceu sua senha?",
       "REGISTER_NOW": "Criar conta",
       "errors": {
@@ -149,6 +150,56 @@
       "EXPIRED": "Sua sessão expirou. Entre novamente.",
       "REPLACED": "Sua sessão foi encerrada porque foi iniciada em outro dispositivo ou expirou",
       "UNAVAILABLE": "Não foi possível conectar ao servidor para recuperar sua sessão. Tente novamente."
+    },
+    "signup": {
+      "HEADING": "Crie sua conta",
+      "COMPANY": "Empresa",
+      "TENANT_NAME": "Nome da empresa",
+      "COUNTRY": "País",
+      "CHOOSE": "Escolha…",
+      "TIMEZONE": "Fuso horário",
+      "BY_COUNTRY": "Conforme o país",
+      "COMPANY_SIZE": "Tamanho",
+      "INDUSTRY": "Setor",
+      "TRIAL": "Teste gratuito",
+      "NO_TRIAL": "Sem teste",
+      "TRIAL_INFO": "{{days}} dias · {{seats}} assentos",
+      "ADMIN": "Administrador",
+      "FIRST_NAME": "Nome",
+      "LAST_NAME": "Sobrenome",
+      "EMAIL": "E-mail",
+      "PHONE": "Telefone",
+      "PASSWORD": "Senha",
+      "PASSWORD_RULE": "Mínimo de 16 caracteres, com maiúscula, minúscula, dígito e um de @$!%*?&",
+      "PASSWORD_REPEAT": "Repita a senha",
+      "SUBMIT": "Criar conta",
+      "SUBMITTING": "Criando conta…",
+      "CANCEL": "Voltar ao login",
+      "RECOVER": "Esqueceu sua senha?",
+      "CHECK_EMAIL": "Verifique seu e-mail",
+      "SENT_TO": "Enviamos um link de verificação para {{email}} para ativar {{tenant}}.",
+      "TRIAL_ENDS": "Seu teste gratuito termina em {{date}}.",
+      "RESEND": "Reenviar e-mail",
+      "RESEND_OK": "Se a conta existir e não estiver verificada, enviamos um novo e-mail.",
+      "GO_LOGIN": "Ir para o login",
+      "errors": {
+        "REQUIRED": "Campo obrigatório.",
+        "PASSWORD_POLICY": "A senha deve ter pelo menos 16 caracteres, com maiúscula, minúscula, dígito e um de @$!%*?&.",
+        "PASSWORD_REPEAT": "As senhas não coincidem.",
+        "PHONE": "Formato +573001234567 (+ e de 10 a 15 dígitos).",
+        "EMAIL_ALREADY_EXISTS": "Já existe uma conta com esse e-mail.",
+        "EMAIL": "Digite um e-mail válido (nome@empresa.com).",
+        "INVALID": "Verifique este campo."
+      }
+    },
+    "verify": {
+      "HEADING": "Verificação de e-mail",
+      "VERIFYING": "Verificando seu e-mail…",
+      "EXPIRED": "O link expirou. Digite seu e-mail e enviaremos um novo.",
+      "INVALID": "Link inválido ou já utilizado.",
+      "RESEND": "Enviar um novo link",
+      "RETRY": "Tentar novamente",
+      "GO_HOME": "Voltar ao início"
     }
   }
 }
