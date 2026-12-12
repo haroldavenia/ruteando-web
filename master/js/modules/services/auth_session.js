@@ -13,7 +13,7 @@
     var EARLY_REFRESH_MS = 60000;
     var LOGOUT_TIMEOUT_MS = 5000;
     var PUBLIC = /^\/api\/v1\/auth\/(login|register|refresh|logout|verify-email|resend-verification|forgot-password|reset-password)\/?$/;
-    var NOTICES = { expired: 'access.session.EXPIRED', replaced: 'access.session.REPLACED', unavailable: 'access.session.UNAVAILABLE' };
+    var NOTICES = { expired: 'access.session.EXPIRED', replaced: 'access.session.REPLACED', unavailable: 'access.session.UNAVAILABLE', passwordReset: 'access.session.PASSWORD_RESET' };
 
     var inflight = null;
     var user = null;
@@ -172,6 +172,16 @@
       return call.then(angular.noop, angular.noop);
     }
 
+    /**
+     * Tras restablecer la contraseña (ACC-003): el backend ya revocó los refresh, así que la sesión local se cierra
+     * sin llamar a /auth/logout y el login avisa del cambio.
+     */
+    function passwordChanged() {
+      end('password_reset');
+      returnTo = null;
+      notice = NOTICES.passwordReset;
+    }
+
     // Otra pestaña cerró sesión (borró el refresh) o se vació el almacenamiento (key null): esta también la cierra.
     $window.addEventListener('storage', function (event) {
       if (event.key !== null && (event.key !== tokenStorage.REFRESH_KEY || event.newValue)) { return; }
@@ -190,6 +200,7 @@
       getUser: function () { return user; },
       login: login,
       adopt: adopt,
+      passwordChanged: passwordChanged,
       refresh: refresh,
       ensureFresh: ensureFresh,
       restore: restore,

@@ -30,7 +30,6 @@ App.constant('config',function () {
         API_URL = API_PROTOCOL+API_HOST+':'+API_PORT+API_PATH+API_VERSION;
 
     // configuracion de las rutas
-    path.forgotPassword =        API_PROTOCOL + API_HOST + ':' + API_PORT + "/forgotPassword";
 
 //    path.login =        url+"/login";
 //    path.signup =       url+"/signup";

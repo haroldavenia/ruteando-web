@@ -2,6 +2,7 @@
  * Module: auth_account.js (ACC-002)
  * Alta de empresa y verificación de correo: POST /auth/register, /auth/verify-email y /auth/resend-verification.
  * El reenvío no revela si un correo existe: un 404 se trata igual que un 200 (RF-7).
+ * Recuperación (ACC-003): POST /auth/forgot-password y /auth/reset-password.
  =========================================================*/
 (function () {
   'use strict';
@@ -49,6 +50,8 @@
       registerBody: registerBody,
       register: function (form) { return ApiClient.post('/auth/register', registerBody(form)); },
       verify: function (token) { return ApiClient.post('/auth/verify-email', { token: token }); },
+      forgot: function (email) { return ApiClient.post('/auth/forgot-password', { email: normalizeEmail(email) }); },
+      reset: function (token, newPassword) { return ApiClient.post('/auth/reset-password', { token: token, newPassword: newPassword }); },
       resend: resend,
       normalizeEmail: normalizeEmail
     };

@@ -17,6 +17,10 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
               $urlRouterProvider.when('/access/activate/:token', ['$match', function ($match) {
                 return '/access/verify?token=' + encodeURIComponent($match.token);
               }]);
+              // ACC-003: el enlace antiguo de restablecimiento lleva al nuevo con el token en la query.
+              $urlRouterProvider.when('/access/reset/:token', ['$match', function ($match) {
+                return '/access/reset?token=' + encodeURIComponent($match.token);
+              }]);
 
               //
               // Application Routes
@@ -57,7 +61,7 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
                 controller : "RecoveryController"
               })
                 .state('access.reset', {
-                url: '/reset/:token',
+                url: '/reset?token',
                 templateUrl: 'app/views/pages/reset.html',
                 controller : "ResetController"
               })

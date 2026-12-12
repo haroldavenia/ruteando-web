@@ -165,7 +165,15 @@
       "messages_status": {
         "success": "Password changed successfully.",
         "error": "An error occurred while changing the password. Please try again."
-      }
+      },
+      "HEADING": "New password",
+      "PASSWORD": "New password",
+      "PASSWORD_REPEAT": "Repeat password",
+      "SUBMIT": "Save password",
+      "EXPIRED": "The link has expired (it is valid for 1 hour). Request a new one.",
+      "INVALID": "Invalid or already used link.",
+      "REQUEST_NEW": "Request a new link",
+      "GO_HOME": "Back to start"
     },
     "recovery": {
       "TITLE": "RECOVER YOUR ACCOUNT",
@@ -174,7 +182,12 @@
       "messages_status": {
         "success": "We sent an email with instructions to reset your password.",
         "error": "Could not process the recovery request."
-      }
+      },
+      "HEADING": "Recover password",
+      "INTRO": "Enter your account email and we will send you a link to create a new password.",
+      "SUBMIT": "Send link",
+      "SENT": "If an account exists, you will receive an email with the link to reset your password.",
+      "BACK": "Back to sign in"
     },
     "activate": {
       "messages_status": {
@@ -185,7 +198,8 @@
     "session": {
       "EXPIRED": "Your session has expired. Please sign in again.",
       "REPLACED": "Your session was closed because it was started on another device or expired",
-      "UNAVAILABLE": "We could not reach the server to restore your session. Please try again."
+      "UNAVAILABLE": "We could not reach the server to restore your session. Please try again.",
+      "PASSWORD_RESET": "Password updated. Sign in with the new one."
     },
     "signup": {
       "HEADING": "Create your account",
