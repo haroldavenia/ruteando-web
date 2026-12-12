@@ -170,6 +170,17 @@ describe('Registro y verificación (ACC-002)', function () {
     expect(scope.alert).toEqual({ type: 'success', key: 'access.signup.RESEND_OK', params: {} });
   });
 
+  it('[ACC-002 CA-3] un 429 que llega con la verificación ya cerrada no deja temporizador', inject(function ($timeout) {
+    $state.params = { token: 'abc' };
+    var v = $rootScope.$new();
+    $httpBackend.expectPOST('/api/v1/auth/verify-email').respond(429, { error: 'RATE_LIMIT_EXCEEDED' }, { 'Retry-After': '120' });
+    $controller('VerifyController', { $scope: v, $stateParams: $state.params });
+    v.$destroy();
+    $httpBackend.flush();
+    $timeout.flush(0);
+    $timeout.verifyNoPendingTasks();
+  }));
+
   it('[ACC-002 CA-3] salir de las pantallas de registro y verificación cancela el temporizador del bloqueo', inject(function ($timeout) {
     spyOn($timeout, 'cancel').and.callThrough();
     var scope = registerScope();

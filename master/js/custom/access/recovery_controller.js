@@ -49,7 +49,8 @@ App.controller('RecoveryController', [
         if (error && error.status === 429 && error.retryAfter > 0) {
           blockedUntil = Date.now() + error.retryAfter * 1000;
           if (unblock) { $timeout.cancel(unblock); }
-          unblock = $timeout(function () { blockedUntil = 0; }, error.retryAfter * 1000);
+          // Si la respuesta llega con la pantalla ya cerrada, no se agenda nada.
+          unblock = $scope.$$destroyed ? null : $timeout(function () { blockedUntil = 0; }, error.retryAfter * 1000);
         }
       })['finally'](function () {
         $scope.loading = false;

@@ -42,11 +42,14 @@ App.controller('ResetController', [
     $scope.errorFor = function (key) { return $scope.fieldErrors[key] || liveError(key); };
 
     var previous = angular.copy($scope.form);
-    // Si cambia cualquiera de las dos, los errores de envío de ambas se retiran (la repetición depende de la otra);
-    // los errores en vivo siguen visibles con errorFor.
+    // Editar un campo retira su error de envío; editar la contraseña retira además el de la repetición
+    // (que depende de ella), pero no al revés. Los errores en vivo siguen visibles con errorFor.
     $scope.$watch('form', function (form) {
-      var changed = FIELDS.some(function (key) { return form[key] !== previous[key]; });
-      if (changed) { FIELDS.forEach(function (key) { delete $scope.fieldErrors[key]; }); }
+      if (form.password !== previous.password) {
+        FIELDS.forEach(function (key) { delete $scope.fieldErrors[key]; });
+      } else if (form.passwordRepeat !== previous.passwordRepeat) {
+        delete $scope.fieldErrors.passwordRepeat;
+      }
       previous = angular.copy(form);
     }, true);
     $scope.$on('$destroy', function () { if (unblock) { $timeout.cancel(unblock); } });
@@ -96,7 +99,8 @@ App.controller('ResetController', [
           if (error.status === 429 && error.retryAfter > 0) {
             blockedUntil = Date.now() + error.retryAfter * 1000;
             if (unblock) { $timeout.cancel(unblock); }
-            unblock = $timeout(function () { blockedUntil = 0; }, error.retryAfter * 1000);
+            // Si la respuesta llega con la pantalla ya cerrada, no se agenda nada.
+            unblock = $scope.$$destroyed ? null : $timeout(function () { blockedUntil = 0; }, error.retryAfter * 1000);
           }
         }
       })['finally'](function () {

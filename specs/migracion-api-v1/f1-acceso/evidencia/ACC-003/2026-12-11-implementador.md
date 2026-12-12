@@ -59,3 +59,16 @@ Correos de prueba de ACC-002/ACC-003 pasan a `@example.invalid`.
 Verificación: Karma unitarias 238/238, integración 29/29; ESLint 0 errores; Playwright 24/24 (entorno de nube con compilación propia).
 
 Veredicto: PASS
+
+## Adenda 2 — entradas nuevas de la verificación focalizada (2026-12-11)
+
+| Entrada | Cambio |
+| --- | --- |
+| Contendiente focalizado #1 (Baja) | `ResetController`: editar solo `passwordRepeat` retira solo su error; editar `password` retira ambos |
+| Contendiente focalizado #2 (Baja) | Recuperación, restablecimiento, registro y verificación: si el 429 llega con el scope destruido no se agenda `$timeout` |
+
+Pruebas nuevas: `[ACC-003 CA-4] editar solo la repetición…`, `[ACC-003 CA-2] un 429 que llega con la pantalla ya cerrada…`, `[ACC-002 CA-3] un 429 que llega con la verificación ya cerrada…`.
+
+Verificación: Karma unitarias 241/241, integración 29/29; ESLint 0 errores. D4 en §11, pendiente de aprobar.
+
+Veredicto: PASS

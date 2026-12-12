@@ -206,6 +206,33 @@ describe('Recuperación de contraseña (ACC-003)', function () {
     expect($timeout.cancel).toHaveBeenCalledTimes(2);
   }));
 
+  it('[ACC-003 CA-4] editar solo la repetición no oculta el rechazo del servidor sobre la contraseña', function () {
+    var scope = reset('t1');
+    scope.form.password = scope.form.passwordRepeat = 'Abcdefghijklmno1!';
+    scope.$digest();
+    $httpBackend.expectPOST('/api/v1/auth/reset-password').respond(400, { error: 'PASSWORD_POLICY_VIOLATION' });
+    scope.submit();
+    $httpBackend.flush();
+    expect(scope.fieldErrors.password).toBe('access.signup.errors.PASSWORD_POLICY');
+    scope.form.passwordRepeat = 'Abcdefghijklmno1!x';
+    scope.$digest();
+    expect(scope.errorFor('password')).toBe('access.signup.errors.PASSWORD_POLICY');
+    scope.form.password = 'Otraclave1234567!';
+    scope.$digest();
+    expect(scope.fieldErrors.password).toBeUndefined();
+  });
+
+  it('[ACC-003 CA-2] un 429 que llega con la pantalla ya cerrada no deja temporizador', inject(function ($timeout) {
+    var scope = recovery();
+    scope.form.email = 'ana@example.invalid';
+    $httpBackend.expectPOST('/api/v1/auth/forgot-password').respond(429, { error: 'RATE_LIMIT_EXCEEDED' }, { 'Retry-After': '120' });
+    scope.submit();
+    scope.$destroy();
+    $httpBackend.flush();
+    $timeout.flush(0);
+    $timeout.verifyNoPendingTasks();
+  }));
+
   it('[ACC-003 CA-4] un 429 se muestra y bloquea durante Retry-After', function () {
     var scope = reset('t1');
     scope.form.password = scope.form.passwordRepeat = 'Abcdefghijklmno1!';
