@@ -20,6 +20,7 @@ App.controller('ResetController', [
     // `?token` sin valor llega como "true": no es un token.
     var token = raw && raw !== 'true' ? raw : '';
     var blockedUntil = 0;
+    var unblock = null;
     var FIELDS = ['password', 'passwordRepeat'];
 
     $scope.status = token ? 'form' : 'invalid';
@@ -41,12 +42,14 @@ App.controller('ResetController', [
     $scope.errorFor = function (key) { return $scope.fieldErrors[key] || liveError(key); };
 
     var previous = angular.copy($scope.form);
+    // Si cambia cualquiera de las dos, los errores de envío de ambas se retiran (la repetición depende de la otra);
+    // los errores en vivo siguen visibles con errorFor.
     $scope.$watch('form', function (form) {
-      FIELDS.forEach(function (key) {
-        if (form[key] !== previous[key]) { delete $scope.fieldErrors[key]; }
-      });
+      var changed = FIELDS.some(function (key) { return form[key] !== previous[key]; });
+      if (changed) { FIELDS.forEach(function (key) { delete $scope.fieldErrors[key]; }); }
       previous = angular.copy(form);
     }, true);
+    $scope.$on('$destroy', function () { if (unblock) { $timeout.cancel(unblock); } });
 
     function validate() {
       var errors = {};
@@ -77,12 +80,23 @@ App.controller('ResetController', [
         } else if (error.code === 'PASSWORD_POLICY_VIOLATION') {
           $scope.fieldErrors = { password: 'access.signup.errors.PASSWORD_POLICY' };
         } else {
-          if (error.code === 'VALIDATION_ERROR') { $scope.fieldErrors = { password: 'access.signup.errors.PASSWORD_POLICY' }; }
+          // VALIDATION_ERROR: según el campo que nombre el servidor (sin pintar su texto).
+          var details = ErrorMessages.fieldErrors(error);
+          if (details.token !== undefined) {
+            $scope.status = 'invalid';
+            show('danger', 'access.reset.INVALID');
+            dropToken();
+            return;
+          }
+          if (details.newPassword !== undefined || details.password !== undefined) {
+            $scope.fieldErrors = { password: 'access.signup.errors.PASSWORD_POLICY' };
+          }
           var resolved = ErrorMessages.resolve(error);
           show('danger', resolved.key, resolved.params);
           if (error.status === 429 && error.retryAfter > 0) {
             blockedUntil = Date.now() + error.retryAfter * 1000;
-            $timeout(function () { blockedUntil = 0; }, error.retryAfter * 1000);
+            if (unblock) { $timeout.cancel(unblock); }
+            unblock = $timeout(function () { blockedUntil = 0; }, error.retryAfter * 1000);
           }
         }
       })['finally'](function () {

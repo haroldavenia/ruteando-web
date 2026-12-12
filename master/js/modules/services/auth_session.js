@@ -177,9 +177,10 @@
      * sin llamar a /auth/logout y el login avisa del cambio.
      */
     function passwordChanged() {
-      end('password_reset');
-      returnTo = null;
+      // El aviso se fija antes de emitir session:ended, como en expire(): quien escuche el evento lo lee.
       notice = NOTICES.passwordReset;
+      returnTo = null;
+      end('password_reset');
     }
 
     // Otra pestaña cerró sesión (borró el refresh) o se vació el almacenamiento (key null): esta también la cierra.

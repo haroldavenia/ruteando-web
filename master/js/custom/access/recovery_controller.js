@@ -12,6 +12,7 @@ App.controller('RecoveryController', [
     'use strict';
 
     var blockedUntil = 0;
+    var unblock = null;
     $scope.form = { email: '' };
     $scope.emailError = null;
     $scope.alert = null;
@@ -26,12 +27,19 @@ App.controller('RecoveryController', [
       return email() && !AuthAccount.EMAIL.test(email()) ? 'access.signup.errors.EMAIL' : null;
     };
 
+    // Al editar el correo se retira el error del envío anterior (el de forma se sigue viendo en vivo con errorFor).
+    var lastEmail = $scope.form.email;
+    $scope.$watch('form.email', function (value) {
+      if (value !== lastEmail) { $scope.emailError = null; lastEmail = value; }
+    });
+    $scope.$on('$destroy', function () { if (unblock) { $timeout.cancel(unblock); } });
+
     $scope.submit = function () {
       if ($scope.loading || $scope.isBlocked()) { return; }
+      $scope.alert = null;
       $scope.emailError = !email() ? 'access.signup.errors.REQUIRED' : $scope.errorFor();
       if ($scope.emailError) { return; }
       $scope.loading = true;
-      $scope.alert = null;
       AuthAccount.forgot(email()).then(function () {
         $scope.sent = true;
         show('success', 'access.recovery.SENT');
@@ -40,7 +48,8 @@ App.controller('RecoveryController', [
         show('danger', resolved.key, resolved.params);
         if (error && error.status === 429 && error.retryAfter > 0) {
           blockedUntil = Date.now() + error.retryAfter * 1000;
-          $timeout(function () { blockedUntil = 0; }, error.retryAfter * 1000);
+          if (unblock) { $timeout.cancel(unblock); }
+          unblock = $timeout(function () { blockedUntil = 0; }, error.retryAfter * 1000);
         }
       })['finally'](function () {
         $scope.loading = false;

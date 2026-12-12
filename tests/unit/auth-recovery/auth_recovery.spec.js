@@ -37,8 +37,8 @@ describe('Recuperación de contraseña (ACC-003)', function () {
 
   it('[ACC-003 CA-1] envía POST /auth/forgot-password y muestra siempre el mismo aviso neutro', function () {
     var scope = recovery();
-    scope.form.email = ' Ana@Acme.CO ';
-    $httpBackend.expectPOST('/api/v1/auth/forgot-password', { email: 'ana@acme.co' }).respond(200, { message: 'x' });
+    scope.form.email = ' Ana@Example.INVALID ';
+    $httpBackend.expectPOST('/api/v1/auth/forgot-password', { email: 'ana@example.invalid' }).respond(200, { message: 'x' });
     scope.submit();
     scope.submit();
     $httpBackend.flush();
@@ -58,7 +58,7 @@ describe('Recuperación de contraseña (ACC-003)', function () {
 
   it('[ACC-003 CA-2] 429 muestra la espera y deshabilita el botón durante Retry-After', function () {
     var scope = recovery();
-    scope.form.email = 'ana@acme.co';
+    scope.form.email = 'ana@example.invalid';
     $httpBackend.expectPOST('/api/v1/auth/forgot-password').respond(429, { error: 'RATE_LIMIT_EXCEEDED' }, { 'Retry-After': '120' });
     scope.submit();
     $httpBackend.flush();
@@ -72,7 +72,7 @@ describe('Recuperación de contraseña (ACC-003)', function () {
 
   it('[ACC-003 CA-1] un fallo de red se muestra como error (no como enviado)', function () {
     var scope = recovery();
-    scope.form.email = 'ana@acme.co';
+    scope.form.email = 'ana@example.invalid';
     $httpBackend.expectPOST('/api/v1/auth/forgot-password').respond(503, {});
     scope.submit();
     $httpBackend.flush();
@@ -123,6 +123,8 @@ describe('Recuperación de contraseña (ACC-003)', function () {
     $httpBackend.flush();
     expect(other.status).toBe('invalid');
     expect(other.alert.key).toBe('access.reset.INVALID');
+    expect($state.go.calls.count()).toBe(2);
+    expect($state.go.calls.mostRecent().args).toEqual(['access.reset', { token: null }, { location: 'replace', notify: false }]);
   });
 
   it('[ACC-003 CA-4] PASSWORD_POLICY_VIOLATION o VALIDATION_ERROR → error en el campo contraseña', function () {
@@ -140,7 +142,71 @@ describe('Recuperación de contraseña (ACC-003)', function () {
     expect(scope.alert.key).toBe('errors.code.VALIDATION_ERROR');
   });
 
-  it('[ACC-003 CA-4] 429 o error de red se muestran y el 429 bloquea durante Retry-After', function () {
+  it('[ACC-003 CA-4] VALIDATION_ERROR sobre el token se trata como enlace no válido (no culpa a la contraseña)', function () {
+    var scope = reset('t1');
+    scope.form.password = scope.form.passwordRepeat = 'Abcdefghijklmno1!';
+    $httpBackend.expectPOST('/api/v1/auth/reset-password').respond(400, { error: 'VALIDATION_ERROR', details: { token: 'must not be blank' } });
+    scope.submit();
+    $httpBackend.flush();
+    expect(scope.status).toBe('invalid');
+    expect(scope.fieldErrors.password).toBeUndefined();
+    var other = reset('t2');
+    other.form.password = other.form.passwordRepeat = 'Abcdefghijklmno1!';
+    $httpBackend.expectPOST('/api/v1/auth/reset-password').respond(400, { error: 'VALIDATION_ERROR', details: { otro: 'x' } });
+    other.submit();
+    $httpBackend.flush();
+    expect(other.fieldErrors).toEqual({});
+    expect(other.alert.key).toBe('errors.code.VALIDATION_ERROR');
+  });
+
+  it('[ACC-003 CA-3] corregir la contraseña retira el error de repetición de un envío anterior', function () {
+    var scope = reset('t1');
+    scope.form.password = 'Abcdefghijklmno1!';
+    scope.form.passwordRepeat = 'Abcdefghijklmno1!x';
+    scope.$digest();
+    scope.submit();
+    expect(scope.fieldErrors.passwordRepeat).toBe('access.signup.errors.PASSWORD_REPEAT');
+    scope.form.password = 'Abcdefghijklmno1!x';
+    scope.$digest();
+    expect(scope.errorFor('passwordRepeat')).toBeNull();
+  });
+
+  it('[ACC-003 CA-1] editar el correo retira el error del envío anterior y el aviso viejo no se queda', function () {
+    var scope = recovery();
+    scope.submit();
+    expect(scope.emailError).toBe('access.signup.errors.REQUIRED');
+    scope.form.email = 'ana@example.invalid';
+    scope.$digest();
+    expect(scope.emailError).toBeNull();
+    $httpBackend.expectPOST('/api/v1/auth/forgot-password').respond(503, {});
+    scope.submit();
+    $httpBackend.flush();
+    scope.form.email = '';
+    scope.$digest();
+    scope.submit();
+    expect(scope.alert).toBeNull();
+  });
+
+  it('[ACC-003 CA-2] salir de la pantalla cancela el temporizador del bloqueo', inject(function ($timeout) {
+    spyOn($timeout, 'cancel').and.callThrough();
+    var scope = recovery();
+    scope.form.email = 'ana@example.invalid';
+    $httpBackend.expectPOST('/api/v1/auth/forgot-password').respond(429, { error: 'RATE_LIMIT_EXCEEDED' }, { 'Retry-After': '120' });
+    scope.submit();
+    $httpBackend.flush();
+    expect(scope.isBlocked()).toBe(true);
+    scope.$destroy();
+    expect($timeout.cancel).toHaveBeenCalledTimes(1);
+    var r = reset('t1');
+    r.form.password = r.form.passwordRepeat = 'Abcdefghijklmno1!';
+    $httpBackend.expectPOST('/api/v1/auth/reset-password').respond(429, { error: 'RATE_LIMIT_EXCEEDED' }, { 'Retry-After': '30' });
+    r.submit();
+    $httpBackend.flush();
+    r.$destroy();
+    expect($timeout.cancel).toHaveBeenCalledTimes(2);
+  }));
+
+  it('[ACC-003 CA-4] un 429 se muestra y bloquea durante Retry-After', function () {
     var scope = reset('t1');
     scope.form.password = scope.form.passwordRepeat = 'Abcdefghijklmno1!';
     $httpBackend.expectPOST('/api/v1/auth/reset-password').respond(429, { error: 'RATE_LIMIT_EXCEEDED' }, { 'Retry-After': '30' });
@@ -163,6 +229,9 @@ describe('Recuperación de contraseña (ACC-003)', function () {
 
   it('[ACC-003 CA-6] con una sesión abierta, restablecer la cierra localmente sin llamar a /auth/logout y avisa en el login', function () {
     tokenStorage.set({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600 });
+    AuthSession.setNotice('expired');
+    var seenNotice;
+    $rootScope.$on('session:ended', function () { seenNotice = AuthSession.peekNotice(); });
     var scope = reset('t1');
     scope.form.password = scope.form.passwordRepeat = 'Abcdefghijklmno1!';
     $httpBackend.expectPOST('/api/v1/auth/reset-password').respond(200, {});
@@ -171,6 +240,7 @@ describe('Recuperación de contraseña (ACC-003)', function () {
     expect(tokenStorage.get()).toBeNull();
     expect(tokenStorage.getRefreshToken()).toBeNull();
     expect(events).toEqual([{ reason: 'password_reset' }]);
+    expect(seenNotice).toBe('access.session.PASSWORD_RESET');
     expect(AuthSession.peekNotice()).toBe('access.session.PASSWORD_RESET');
   });
 

@@ -19,6 +19,7 @@ App.controller('VerifyController', [
     // `?token` sin valor llega como "true": no es un token.
     var token = raw && raw !== 'true' ? raw : '';
     var blockedUntil = 0;
+    var unblock = null;
 
     $scope.status = token ? 'verifying' : 'invalid';
     $scope.alert = token ? null : { type: 'danger', key: 'access.verify.INVALID', params: {} };
@@ -32,7 +33,8 @@ App.controller('VerifyController', [
       show('danger', resolved.key, resolved.params);
       if (error && error.status === 429 && error.retryAfter > 0) {
         blockedUntil = Date.now() + error.retryAfter * 1000;
-        $timeout(function () { blockedUntil = 0; }, error.retryAfter * 1000);
+        if (unblock) { $timeout.cancel(unblock); }
+        unblock = $timeout(function () { blockedUntil = 0; }, error.retryAfter * 1000);
       }
     }
     function dropToken() {
@@ -79,6 +81,8 @@ App.controller('VerifyController', [
         $scope.resending = false;
       });
     };
+
+    $scope.$on('$destroy', function () { if (unblock) { $timeout.cancel(unblock); } });
 
     $scope.verify();
   }

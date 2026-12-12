@@ -11,7 +11,7 @@
             form(ng-if="!sent", role="form", name="recoverForm", novalidate="", ng-submit="submit()")
                 .form-group(ng-class="{ 'has-error': emailError || errorFor() }")
                     label(for="rc-email") {{ "access.signup.EMAIL" | translate }}
-                    input#rc-email.form-control(type="email", ng-model="form.email", ng-model-options="{ allowInvalid: true }", autocomplete="email", required="")
-                    p.help-block(ng-if="emailError || errorFor()") {{ (emailError || errorFor()) | translate }}
+                    input#rc-email.form-control(type="email", ng-model="form.email", ng-model-options="{ allowInvalid: true }", autocomplete="email", required="", aria-describedby="rc-email-error")
+                    p#rc-email-error.help-block(ng-if="emailError || errorFor()") {{ (emailError || errorFor()) | translate }}
                 button.btn.btn-primary.btn-block(type="submit", ng-disabled="loading || isBlocked()") {{ "access.recovery.SUBMIT" | translate }}
             a.btn.btn-link.btn-block(ui-sref="access.login") {{ "access.recovery.BACK" | translate }}

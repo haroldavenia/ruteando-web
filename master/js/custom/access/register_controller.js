@@ -127,5 +127,6 @@ App.controller('RegisterController', [
     };
 
     $scope.cancel = function () { $state.go('access.login'); };
+    $scope.$on('$destroy', function () { if (unblock) { $timeout.cancel(unblock); } });
   }
 ]);

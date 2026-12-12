@@ -37,3 +37,25 @@ npx --yes eslint@10.15.0 (archivos nuevos y cambiados) -> 0 errores
 ## Limitaciones y no verificado
 - `npm test` y `npm run test:e2e` en Windows: los ejecuta la persona tras el `git rm`.
 - Sin sonda en vivo (D1): la recuperación con un correo real es una prueba manual con la cuenta `sdd-test`.
+
+## Adenda — ciclo 1 de revisión (2026-12-11)
+
+Cambios por hallazgo (D3 en §11, pendiente de aprobar):
+
+| Hallazgo | Cambio |
+| --- | --- |
+| Contendiente #1 (Media), validador #2, calidad H-1 | `RecoveryController`: el error del correo se retira al editarlo y el aviso anterior se limpia antes de validar |
+| Contendiente #2 (Media) | `ResetController`: `VALIDATION_ERROR` usa `ErrorMessages.fieldErrors`; marca la contraseña solo con `newPassword`/`password`; si nombra `token` se trata como enlace no válido y se retira el token de la URL |
+| Contendiente #3 | Cambiar cualquiera de las dos contraseñas retira los errores de envío de ambas |
+| Contendiente #4 | El temporizador del 429 se cancela en `$destroy` y ante un segundo 429 (recuperación, restablecimiento, registro y verificación) |
+| Contendiente #5 | `passwordChanged` fija aviso y `returnTo` antes de emitir `session:ended` |
+| Calidad H-2 | `aria-describedby` en `#rc-email` y `#rs-password2`; prueba renombrada (solo 429) |
+| Validador #1, calidad H-2 | La prueba de INVALID_TOKEN comprueba que se retira el token |
+| Calidad H-3 | Filas CA-6 y CA-7 en §10 |
+| Contendiente #6, i18n antiguas, fixture de contrato | Aceptados como Baja sin cambio (ver D3) |
+
+Correos de prueba de ACC-002/ACC-003 pasan a `@example.invalid`.
+
+Verificación: Karma unitarias 238/238, integración 29/29; ESLint 0 errores; Playwright 24/24 (entorno de nube con compilación propia).
+
+Veredicto: PASS
