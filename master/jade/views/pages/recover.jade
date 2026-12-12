@@ -1,24 +1,17 @@
+//- ACC-003: solicitud de restablecimiento (el controlador lo pone el estado access.recovery).
 .block-center.mt-xl.wd-xl
-  // START panel
-  .panel.panel-flat
-    .panel-heading.text-center
-      a(href="#")
-        img.block-center.img-rounded(src='app/img/logo.png', alt='Image')
-    .panel-body
-      p.text-center.pv {{ 'access.recovery.TITLE' | translate }}
-      form.form-validate(role='form', name="recoverForm", novalidate='', ng-submit="account.send()")
-        p.text-center {{ 'access.recovery.MESSAGE' | translate }}
-        .form-group.has-feedback
-          label.text-muted {{ "access.register.EMAIL_LABEL" | translate }}
-          input.form-control(type='email', name='email', autocomplete="off", ng-model="account.model.email", required='')
-          span.fa.fa-envelope.form-control-feedback.text-muted
-        button.btn.btn-danger.btn-block(type='submit') {{ 'access.recovery.CONTINUE' | translate }}
-            
-  // END panel
-  .p-lg.text-center
-    span &copy; 
-    span(ng-bind="app.year") 
-    span  - 
-    span(ng-bind="app.name")
-    br
-    span(ng-bind="app.description")
+    .panel.panel-flat
+        .panel-heading.text-center
+            a(ui-sref="access.login")
+                img.block-center.img-rounded(src='app/img/logo.png', alt='Ruteando')
+        .panel-body
+            h1.h3.text-center.pv {{ "access.recovery.HEADING" | translate }}
+            p.text-center {{ "access.recovery.INTRO" | translate }}
+            .alert(ng-if="alert", ng-class="'alert-' + alert.type", role="alert", aria-live="polite") {{ alert.key | translate:alert.params }}
+            form(ng-if="!sent", role="form", name="recoverForm", novalidate="", ng-submit="submit()")
+                .form-group(ng-class="{ 'has-error': emailError || errorFor() }")
+                    label(for="rc-email") {{ "access.signup.EMAIL" | translate }}
+                    input#rc-email.form-control(type="email", ng-model="form.email", ng-model-options="{ allowInvalid: true }", autocomplete="email", required="", aria-describedby="rc-email-error")
+                    p#rc-email-error.help-block(ng-if="emailError || errorFor()") {{ (emailError || errorFor()) | translate }}
+                button.btn.btn-primary.btn-block(type="submit", ng-disabled="loading || isBlocked()") {{ "access.recovery.SUBMIT" | translate }}
+            a.btn.btn-link.btn-block(ui-sref="access.login") {{ "access.recovery.BACK" | translate }}

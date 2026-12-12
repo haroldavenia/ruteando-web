@@ -89,7 +89,8 @@
     "session": {
       "EXPIRED": "Tu sesión ha caducado. Vuelve a entrar.",
       "REPLACED": "Tu sesión se cerró porque se inició en otro dispositivo o expiró",
-      "UNAVAILABLE": "No pudimos conectar con el servidor para recuperar tu sesión. Vuelve a intentarlo."
+      "UNAVAILABLE": "No pudimos conectar con el servidor para recuperar tu sesión. Vuelve a intentarlo.",
+      "PASSWORD_RESET": "Contraseña actualizada. Inicia sesión con la nueva."
     },
     "signup": {
       "HEADING": "Crea tu cuenta",
@@ -139,6 +140,23 @@
       "INVALID": "Enlace no válido o ya usado.",
       "RESEND": "Enviar un enlace nuevo",
       "RETRY": "Reintentar",
+      "GO_HOME": "Volver al inicio"
+    },
+    "recovery": {
+      "HEADING": "Recuperar contraseña",
+      "INTRO": "Escribe el correo de tu cuenta y te enviaremos un enlace para crear una nueva contraseña.",
+      "SUBMIT": "Enviar enlace",
+      "SENT": "Si existe una cuenta, recibirás un correo con el enlace para restablecer la contraseña.",
+      "BACK": "Volver al inicio de sesión"
+    },
+    "reset": {
+      "HEADING": "Nueva contraseña",
+      "PASSWORD": "Nueva contraseña",
+      "PASSWORD_REPEAT": "Repetir contraseña",
+      "SUBMIT": "Guardar contraseña",
+      "EXPIRED": "El enlace venció (vale 1 hora). Pide uno nuevo.",
+      "INVALID": "Enlace no válido o ya usado.",
+      "REQUEST_NEW": "Pedir un enlace nuevo",
       "GO_HOME": "Volver al inicio"
     }
   },

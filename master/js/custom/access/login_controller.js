@@ -24,8 +24,11 @@ App.controller('LoginController', [
     $scope.resending = false;
     $scope.now = Date.now();
 
+    // Avisos de la sesión: el de contraseña actualizada (ACC-003) es un éxito; el resto, advertencias.
+    var SUCCESS_NOTICES = ['access.session.PASSWORD_RESET'];
+    function noticeType(key) { return SUCCESS_NOTICES.indexOf(key) >= 0 ? 'success' : 'warning'; }
     var notice = AuthSession.consumeNotice();
-    $scope.alert = notice ? { type: 'warning', key: notice, params: {} } : null;
+    $scope.alert = notice ? { type: noticeType(notice), key: notice, params: {} } : null;
 
     function show(type, key, params) {
       $scope.alert = { type: type, key: key, params: params || {} };
@@ -110,7 +113,7 @@ App.controller('LoginController', [
     // el evento sin consumirlo, por si la vista se recrea; se consume al entrar.
     $scope.$on('session:ended', function () {
       var pending = AuthSession.peekNotice();
-      if (pending) { show('warning', pending); }
+      if (pending) { show(noticeType(pending), pending); }
     });
 
     $scope.$on('$destroy', stopTicker);

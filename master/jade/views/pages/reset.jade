@@ -1,37 +1,21 @@
+//- ACC-003: nueva contraseña con el token del enlace (el controlador lo pone el estado access.reset).
 .block-center.mt-xl.wd-xl
-    // START panel
-    .panel.panel-dark.panel-flat
+    .panel.panel-flat
         .panel-heading.text-center
-            a(href="#")
-                img.block-center.img-rounded(src='app/img/logo.png', alt='Image')
+            a(ui-sref="access.login")
+                img.block-center.img-rounded(src='app/img/logo.png', alt='Ruteando')
         .panel-body
-            p.text-center.pv {{ 'access.reset.TITLE' | translate }}
-            form.form-validate.mb-lg(role='form', name="registerForm", novalidate='', ng-submit="account.send()")
-                .form-group.has-feedback
-                    label.text-muted {{ "access.register.PASS_LABEL" | translate }}
-                    input#id-password.form-control(type='password', name="account_password", ng-model="account.model.password", ng-pattern="/^[a-zA-Z0-9]{6,10}$/", required='')
-                    span.fa.fa-lock.form-control-feedback.text-muted
-                    span.text-danger(ng-show="registerForm.account_password.$dirty && registerForm.account_password.$error.required") This field is required
-                    span.text-danger(ng-show="registerForm.account_password.$dirty && registerForm.account_password.$error.pattern") Input should match 'a-zA-Z0-9' and 6-10 length
-                .form-group.has-feedback
-                    label.text-muted {{ "access.register.REPIT_PASS_LABEL" | translate }}
-                    input.form-control(type='password', name="account_password_confirm", ng-model="account.model.password_repeat", ui-validate="'$value==account.model.password'" ui-validate-watch="'password'")
-                    span.fa.fa-lock.form-control-feedback.text-muted
-                    span.text-danger(ng-show="registerForm.account_password_confirm.$dirty && registerForm.account_password_confirm.$error.validator") Password does Not match
-                
-                
-                button.btn.btn-block.btn-primary.mt-lg(type='submit') {{ "access.reset.RESET_PASSWORD" | translate }}
-          
-            .alert.alert-danger.text-center(ng-show='authMsg') {{authMsg}}      
-            
-            p.pt-lg.text-center {{ "access.register.HAVE_ACCOUNT" | translate }}
-            a(ui-sref="access.login").btn.btn-block.btn-default {{ "access.register.SIGNUP" | translate }}
-
-    // END panel
-    .p-lg.text-center
-        span &copy; 
-        span(ng-bind="app.year") 
-        span  - 
-        span(ng-bind="app.name")
-        br
-        span(ng-bind="app.description")
+            h1.h3.text-center.pv {{ "access.reset.HEADING" | translate }}
+            .alert(ng-if="alert", ng-class="'alert-' + alert.type", role="alert", aria-live="polite") {{ alert.key | translate:alert.params }}
+            form(ng-if="status === 'form'", role="form", name="resetForm", novalidate="", ng-submit="submit()")
+                .form-group(ng-class="{ 'has-error': errorFor('password') }")
+                    label(for="rs-password") {{ "access.reset.PASSWORD" | translate }}
+                    input#rs-password.form-control(type="password", ng-model="form.password", autocomplete="new-password", required="", aria-describedby="rs-password-rule")
+                    p#rs-password-rule.help-block {{ (errorFor('password') || "access.signup.PASSWORD_RULE") | translate }}
+                .form-group(ng-class="{ 'has-error': errorFor('passwordRepeat') }")
+                    label(for="rs-password2") {{ "access.reset.PASSWORD_REPEAT" | translate }}
+                    input#rs-password2.form-control(type="password", ng-model="form.passwordRepeat", autocomplete="new-password", required="", aria-describedby="rs-password2-error")
+                    p#rs-password2-error.help-block(ng-if="errorFor('passwordRepeat')") {{ errorFor('passwordRepeat') | translate }}
+                button.btn.btn-primary.btn-block(type="submit", ng-disabled="loading || isBlocked()") {{ "access.reset.SUBMIT" | translate }}
+            a.btn.btn-primary.btn-block(ng-if="status === 'expired'", ui-sref="access.recovery") {{ "access.reset.REQUEST_NEW" | translate }}
+            a.btn.btn-link.btn-block(ui-sref="access.login") {{ "access.reset.GO_HOME" | translate }}

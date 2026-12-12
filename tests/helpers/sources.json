@@ -26,6 +26,8 @@
     "master/js/custom/access/logout_controller.js",
     "master/js/modules/services/auth_account.js",
     "master/js/custom/access/register_controller.js",
-    "master/js/custom/access/verify_controller.js"
+    "master/js/custom/access/verify_controller.js",
+    "master/js/custom/access/recovery_controller.js",
+    "master/js/custom/access/reset_controller.js"
   ]
 }

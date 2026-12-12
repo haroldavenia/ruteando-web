@@ -16,7 +16,7 @@ describe('Contrato de registro y verificación (ACC-002)', function () {
   function filled() {
     var scope = $rootScope.$new();
     $controller('RegisterController', { $scope: scope });
-    angular.extend(scope.form, { tenantName: 'Empresa', country: 'CO', firstName: 'Ana', lastName: 'Ruiz', email: 'ana@acme.co', password: 'Abcdefghijklmno1!', passwordRepeat: 'Abcdefghijklmno1!' });
+    angular.extend(scope.form, { tenantName: 'Empresa', country: 'CO', firstName: 'Ana', lastName: 'Ruiz', email: 'ana@example.invalid', password: 'Abcdefghijklmno1!', passwordRepeat: 'Abcdefghijklmno1!' });
     return scope;
   }
 
@@ -27,7 +27,7 @@ describe('Contrato de registro y verificación (ACC-002)', function () {
     scope.submit();
     $httpBackend.flush();
     expect(scope.sent.tenantName).toBe(f.response.body.tenant.name);
-    expect(scope.sent.email).toBe('ana@acme.co');
+    expect(scope.sent.email).toBe('ana@example.invalid');
     expect(AuthSession.isAuthenticated()).toBe(false);
   }));
 

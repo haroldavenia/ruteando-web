@@ -149,7 +149,8 @@
     "session": {
       "EXPIRED": "Sua sessão expirou. Entre novamente.",
       "REPLACED": "Sua sessão foi encerrada porque foi iniciada em outro dispositivo ou expirou",
-      "UNAVAILABLE": "Não foi possível conectar ao servidor para recuperar sua sessão. Tente novamente."
+      "UNAVAILABLE": "Não foi possível conectar ao servidor para recuperar sua sessão. Tente novamente.",
+      "PASSWORD_RESET": "Senha atualizada. Entre com a nova."
     },
     "signup": {
       "HEADING": "Crie sua conta",
@@ -199,6 +200,23 @@
       "INVALID": "Link inválido ou já utilizado.",
       "RESEND": "Enviar um novo link",
       "RETRY": "Tentar novamente",
+      "GO_HOME": "Voltar ao início"
+    },
+    "recovery": {
+      "HEADING": "Recuperar senha",
+      "INTRO": "Digite o e-mail da sua conta e enviaremos um link para criar uma nova senha.",
+      "SUBMIT": "Enviar link",
+      "SENT": "Se existir uma conta, você receberá um e-mail com o link para redefinir a senha.",
+      "BACK": "Voltar ao login"
+    },
+    "reset": {
+      "HEADING": "Nova senha",
+      "PASSWORD": "Nova senha",
+      "PASSWORD_REPEAT": "Repita a senha",
+      "SUBMIT": "Salvar senha",
+      "EXPIRED": "O link expirou (vale 1 hora). Peça um novo.",
+      "INVALID": "Link inválido ou já utilizado.",
+      "REQUEST_NEW": "Pedir um novo link",
       "GO_HOME": "Voltar ao início"
     }
   }
