@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Lista |
+| Estado | Hecha |
 | Iniciativa / Fase | `migracion-api-v1` / `f1-acceso` |
 | Clave anterior | F1-03 · `AUTH-RECOVERY` |
 | Depende de | ACC-001 |
@@ -140,13 +140,13 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 | CA | Prueba(s) | Commit(s) | Evidencia |
 | --- | --- | --- | --- |
-| CA-1 | | | `evidencia/ACC-003/...` |
-| CA-2 | | | `evidencia/ACC-003/...` |
-| CA-3 | | | `evidencia/ACC-003/...` |
-| CA-4 | | | `evidencia/ACC-003/...` |
-| CA-5 | | | `evidencia/ACC-003/...` |
-| CA-6 | | | `evidencia/ACC-003/...` |
-| CA-7 | | | `evidencia/ACC-003/...` |
+| CA-1 | `tests/unit/auth-recovery/auth_recovery.spec.js`, `tests/integration/auth-recovery/recovery.contract.spec.js`, `tests/e2e/auth-recovery.e2e.mjs` | `a508c802`, `410a31e1`, commit D4 | `evidencia/ACC-003/2026-12-11-implementador.md` (adendas 1 y 2), `2026-12-11-1-validador.md` (PASS WITH GAPS, 0 Media+), `2026-12-11-2-contendiente.md` (focalizada `15f413df`: `-4-contendiente.md`, PASS WITH GAPS, 0 Media+; entradas nuevas corregidas en D4), `2026-12-11-3-calidad-seguridad.md` (PASS WITH GAPS, 0 Media+); Windows: `npm test`, `test:e2e` 24/24 |
+| CA-2 | `tests/unit/auth-recovery/auth_recovery.spec.js` | `a508c802`, `410a31e1`, commit D4 | `evidencia/ACC-003/2026-12-11-implementador.md` (adendas 1 y 2), `2026-12-11-1-validador.md` (PASS WITH GAPS, 0 Media+), `2026-12-11-2-contendiente.md` (focalizada `15f413df`: `-4-contendiente.md`, PASS WITH GAPS, 0 Media+; entradas nuevas corregidas en D4), `2026-12-11-3-calidad-seguridad.md` (PASS WITH GAPS, 0 Media+); Windows: `npm test`, `test:e2e` 24/24 |
+| CA-3 | `tests/unit/auth-recovery/auth_recovery.spec.js`, `tests/integration/auth-recovery/recovery.contract.spec.js`, `tests/e2e/auth-recovery.e2e.mjs` | `a508c802`, `410a31e1`, commit D4 | `evidencia/ACC-003/2026-12-11-implementador.md` (adendas 1 y 2), `2026-12-11-1-validador.md` (PASS WITH GAPS, 0 Media+), `2026-12-11-2-contendiente.md` (focalizada `15f413df`: `-4-contendiente.md`, PASS WITH GAPS, 0 Media+; entradas nuevas corregidas en D4), `2026-12-11-3-calidad-seguridad.md` (PASS WITH GAPS, 0 Media+); Windows: `npm test`, `test:e2e` 24/24 |
+| CA-4 | `tests/unit/auth-recovery/auth_recovery.spec.js`, `tests/integration/auth-recovery/recovery.contract.spec.js` | `a508c802`, `410a31e1`, commit D4 | `evidencia/ACC-003/2026-12-11-implementador.md` (adendas 1 y 2), `2026-12-11-1-validador.md` (PASS WITH GAPS, 0 Media+), `2026-12-11-2-contendiente.md` (focalizada `15f413df`: `-4-contendiente.md`, PASS WITH GAPS, 0 Media+; entradas nuevas corregidas en D4), `2026-12-11-3-calidad-seguridad.md` (PASS WITH GAPS, 0 Media+); Windows: `npm test`, `test:e2e` 24/24 |
+| CA-5 | `tests/e2e/auth-recovery.e2e.mjs` | `a508c802`, `410a31e1`, commit D4 | `evidencia/ACC-003/2026-12-11-implementador.md` (adendas 1 y 2), `2026-12-11-1-validador.md` (PASS WITH GAPS, 0 Media+), `2026-12-11-2-contendiente.md` (focalizada `15f413df`: `-4-contendiente.md`, PASS WITH GAPS, 0 Media+; entradas nuevas corregidas en D4), `2026-12-11-3-calidad-seguridad.md` (PASS WITH GAPS, 0 Media+); Windows: `npm test`, `test:e2e` 24/24 |
+| CA-6 | `tests/unit/auth-recovery/auth_recovery.spec.js` | `a508c802`, `410a31e1`, commit D4 | `evidencia/ACC-003/2026-12-11-implementador.md` (adendas 1 y 2), `2026-12-11-1-validador.md` (PASS WITH GAPS, 0 Media+), `2026-12-11-2-contendiente.md` (focalizada `15f413df`: `-4-contendiente.md`, PASS WITH GAPS, 0 Media+; entradas nuevas corregidas en D4), `2026-12-11-3-calidad-seguridad.md` (PASS WITH GAPS, 0 Media+); Windows: `npm test`, `test:e2e` 24/24 |
+| CA-7 | `tests/unit/auth-recovery/auth_recovery.spec.js` | `a508c802`, `410a31e1`, commit D4 | `evidencia/ACC-003/2026-12-11-implementador.md` (adendas 1 y 2), `2026-12-11-1-validador.md` (PASS WITH GAPS, 0 Media+), `2026-12-11-2-contendiente.md` (focalizada `15f413df`: `-4-contendiente.md`, PASS WITH GAPS, 0 Media+; entradas nuevas corregidas en D4), `2026-12-11-3-calidad-seguridad.md` (PASS WITH GAPS, 0 Media+); Windows: `npm test`, `test:e2e` 24/24 |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -161,4 +161,5 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-11 | Estado → Lista | — | Harold Avenia |
 | 2026-12-11 | **[D2]** Implementación: `login.jade` deja de declarar `ng-controller="LoginController"` porque el estado `access.login` ya lo pone; con las dos instancias, la que pinta la vista no recibía el aviso de la sesión (lo consumía la otra) y el «Contraseña actualizada» de CA-6 no se veía. Mismo defecto que se corrigió en el registro (ACC-002 D2) | E2E de CA-3 | Harold Avenia (aprobación explícita, 2026-12-11) |
 | 2026-12-11 | **[D3]** Ciclo 1 de revisión: el error del correo en recuperación se retira al editarlo y el aviso anterior se limpia antes de validar; un `VALIDATION_ERROR` del restablecimiento marca la contraseña solo si el servidor nombra `newPassword`/`password` y, si nombra `token`, se trata como enlace no válido; corregir la contraseña retira el error de repetición; el temporizador del bloqueo por 429 se cancela al salir de la pantalla o ante un segundo 429 (también en registro y verificación, ACC-002); `passwordChanged` fija el aviso antes de emitir `session:ended`; `aria-describedby` en `#rc-email` y `#rs-password2`; pruebas nuevas y correos de prueba a `@example.invalid`. Aceptados como Baja sin cambio: `%2F` en el token del enlace antiguo, claves i18n antiguas (historia de idiomas) y la contraseña del fixture de contrato | Revisión ciclo 1 (contendiente #1–#6, validador, calidad-seguridad) | Harold Avenia (aprobación explícita, 2026-12-11) |
-| 2026-12-11 | **[D4]** Verificación focalizada (contendiente, entradas nuevas 1 y 2, Baja): en el restablecimiento, editar solo la repetición retira únicamente su error (editar la contraseña sigue retirando ambos); un 429 que llega con la pantalla ya cerrada no agenda el temporizador del bloqueo (recuperación, restablecimiento, registro y verificación). Dos pruebas nuevas | `2026-12-11-4-contendiente.md` | pendiente de aprobar |
+| 2026-12-11 | **[D4]** Verificación focalizada (contendiente, entradas nuevas 1 y 2, Baja): en el restablecimiento, editar solo la repetición retira únicamente su error (editar la contraseña sigue retirando ambos); un 429 que llega con la pantalla ya cerrada no agenda el temporizador del bloqueo (recuperación, restablecimiento, registro y verificación). Dos pruebas nuevas | `2026-12-11-4-contendiente.md` | Harold Avenia (aprobación explícita, 2026-12-11) |
+| 2026-12-12 | Estado → Hecha | Revisión ciclo 1, focalizada y D1–D4 aprobadas | Harold Avenia |
