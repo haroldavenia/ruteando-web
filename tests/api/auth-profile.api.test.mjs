@@ -1,8 +1,8 @@
 /**
  * Sondas de perfil (ACC-004) contra el backend real, con la cuenta de pruebas.
- * Solo lectura más un cambio de contraseña con una contraseña actual falsa: el backend lo rechaza y
- * la contraseña de la cuenta no cambia. Usa la sesión compartida de _client.mjs (un solo login para toda la suite:
- * el backend limita los login por cuenta).
+ * Solo lectura más un cambio de contraseña con una contraseña actual falsa: el backend lo rechaza (400), la
+ * contraseña no cambia y el intento no cuenta para el bloqueo de la cuenta.
+ * Usa la sesión compartida de _client.mjs (un solo login para toda la suite: el backend limita los login).
  * Los códigos observados se informan como diagnóstico (nunca se imprimen tokens ni credenciales).
  */
 import assert from 'node:assert/strict';
@@ -33,15 +33,16 @@ probe('[ACC-004 CA-1] GET /auth/me devuelve el usuario del login con la forma de
   s.accessToken = refreshed.body.accessToken;
 });
 
-probe('[ACC-004 CA-3] change-password con contraseña actual falsa se rechaza (400 o 401) y la sesión sigue válida', creds, async (t) => {
+probe('[ACC-004 CA-3] change-password con contraseña actual falsa → 400 INCORRECT_PASSWORD y la sesión sigue válida', creds, async (t) => {
   const s = await login();
   const r = await api('PUT', '/auth/change-password', {
     token: s.accessToken,
     body: { currentPassword: fakePassword(), newPassword: fakePassword() },
   });
   t.diagnostic(`contraseña actual incorrecta → HTTP ${r.status} ${r.body && r.body.error}`);
-  assert.ok([400, 401].includes(r.status), `HTTP ${r.status} ${r.body && r.body.error}`);
-  assert.notEqual(r.body && r.body.error, 'UNAUTHORIZED', 'un 401 UNAUTHORIZED se confundiría con sesión vencida');
+  // Backend: IncorrectPasswordException → 400; no suma intentos fallidos ni bloquea la cuenta (solo el login lo hace).
+  assert.equal(r.status, 400, `HTTP ${r.status} ${r.body && r.body.error}`);
+  assert.equal(r.body && r.body.error, 'INCORRECT_PASSWORD');
 
   const me = await api('GET', '/auth/me', { token: s.accessToken });
   assert.equal(me.status, 200, `la sesión sigue válida: HTTP ${me.status}`);
