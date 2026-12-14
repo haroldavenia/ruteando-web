@@ -6,7 +6,7 @@ h3 {{ "profile.HEADING" | translate }}
     span(ng-bind="user.role | domainLabel:'Role'")
 
 .text-center.pv-lg(ng-if="status === 'loading'", role="status", aria-live="polite")
-  em.fa.fa-spinner.fa-spin.mr-sm
+  em.fa.fa-spinner.fa-spin.mr-sm(aria-hidden="true")
   | {{ "profile.LOADING" | translate }}
 
 .alert.alert-danger(ng-if="status === 'error'", role="alert")

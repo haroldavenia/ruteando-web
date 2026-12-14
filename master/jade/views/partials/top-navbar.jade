@@ -34,8 +34,8 @@ nav.navbar.topnavbar(role='navigation')
             
         // Menú de usuario (ACC-004): nombre, rol, «Mi perfil» y «Salir». logout() viene de LogoutController (app.jade).
         li.dropdown(ng-controller="TopNavbarController", dropdown="")
-          a#user-menu(href="", dropdown-toggle="", role="button", aria-haspopup="true", title="{{ 'profile.USER_MENU' | translate }}")
-            em.icon-user
+          a#user-menu(href="", dropdown-toggle="", role="button", aria-haspopup="true", title="{{ 'profile.USER_MENU' | translate }}", aria-label="{{ 'profile.USER_MENU' | translate }}")
+            em.icon-user(aria-hidden="true")
             span.ml-sm.hidden-xs(ng-bind="fullName")
           ul.dropdown-menu.dropdown-menu-right(role="menu", aria-labelledby="user-menu")
             li.dropdown-header
@@ -45,11 +45,11 @@ nav.navbar.topnavbar(role='navigation')
             li.divider
             li
               a(ui-sref="app.profile", role="menuitem")
-                em.icon-user.mr-sm
+                em.icon-user.mr-sm(aria-hidden="true")
                 | {{ "profile.MENU" | translate }}
             li
               a(ng-click="logout()", href="", role="menuitem")
-                em.fa.fa-sign-out.mr-sm
+                em.fa.fa-sign-out.mr-sm(aria-hidden="true")
                 | {{ "profile.LOGOUT" | translate }}
         // END Offsidebar menu
       // END Right Navbar

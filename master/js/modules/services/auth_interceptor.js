@@ -18,7 +18,8 @@
     function rejectedPassword(rejection) {
       var url = rejection.config.url.split(/[?#]/)[0];
       var code = rejection.data && typeof rejection.data === 'object' ? rejection.data.error : null;
-      return url === apiConfig.baseUrl + '/auth/change-password' && typeof code === 'string' && code !== 'UNAUTHORIZED';
+      // Un código vacío no cuenta: sin código claro, se trata como sesión (renovación normal).
+      return url === apiConfig.baseUrl + '/auth/change-password' && typeof code === 'string' && code.trim() !== '' && code !== 'UNAUTHORIZED';
     }
 
     return {

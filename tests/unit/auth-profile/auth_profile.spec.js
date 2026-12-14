@@ -110,6 +110,44 @@ describe('Mi perfil (ACC-004)', function () {
     expect(scope.profile.values).toEqual({ firstName: 'Ana', lastName: 'Gómez', phone: '+573001234567' });
   });
 
+  it('[ACC-004 CA-1] un /auth/me de una sesión anterior no se aplica a la nueva ni se reutiliza', function () {
+    signedIn(null);
+    var stale;
+    $httpBackend.expectGET('/api/v1/auth/me').respond(200, angular.extend({}, USER, { id: 'userA', role: 'super_admin' }));
+    CurrentUser.ensure().then(null, function (e) { stale = e; });
+    AuthSession.expire('expired');
+    AuthSession.adopt({ accessToken: 'B1', refreshToken: 'RB', expiresIn: 3600, user: null });
+    var seen;
+    $httpBackend.expectGET('/api/v1/auth/me').respond(200, angular.extend({}, USER, { id: 'userB', role: 'agent' }));
+    CurrentUser.ensure().then(function (u) { seen = u; });
+    $httpBackend.flush();
+    expect(stale.stale).toBe(true);
+    expect(seen.id).toBe('userB');
+    expect(CurrentUser.get().role).toBe('agent');
+  });
+
+  it('[ACC-004 CA-1] si la sesión termina con la carga o el guardado en vuelo, el perfil no falla ni pinta nada', function () {
+    signedIn();
+    var scope = $rootScope.$new();
+    $httpBackend.expectGET('/api/v1/auth/me').respond(200, USER);
+    $controller('ProfileController', { $scope: scope });
+    AuthSession.expire('expired');
+    expect(function () { $httpBackend.flush(); }).not.toThrow();
+    expect(scope.status).toBe('loading');
+    expect(scope.user).toBeNull();
+
+    signedIn();
+    var other = profile();
+    other.profile.values.phone = '+573001234567';
+    other.$digest();
+    $httpBackend.expectPUT('/api/v1/auth/me').respond(200, USER);
+    other.saveProfile();
+    AuthSession.expire('expired');
+    expect(function () { $httpBackend.flush(); }).not.toThrow();
+    expect(other.profile.alert).toBeNull();
+    expect(CurrentUser.get()).toBeNull();
+  });
+
   // ---- CA-2 -------------------------------------------------------------------------------------------------
 
   it('[ACC-004 CA-2] cambiar el teléfono envía PUT /auth/me solo con phone, avisa y actualiza el usuario de la cabecera', function () {
@@ -205,6 +243,18 @@ describe('Mi perfil (ACC-004)', function () {
     expect(events).toEqual([{ reason: 'password_changed' }]);
   });
 
+  it('[ACC-004 CA-3] un 401 de change-password con error vacío se trata como sesión y renueva', function () {
+    signedIn();
+    var scope = profile();
+    fillPassword(scope, OLD_PASSWORD, NEW_PASSWORD);
+    $httpBackend.expectPUT('/api/v1/auth/change-password').respond(401, { error: ' ' });
+    $httpBackend.expectPOST('/api/v1/auth/refresh').respond(200, { accessToken: 'A2', refreshToken: 'R2', expiresIn: 3600, user: USER });
+    $httpBackend.expectPUT('/api/v1/auth/change-password').respond(400, { error: 'INCORRECT_PASSWORD' });
+    scope.changePassword();
+    $httpBackend.flush();
+    expect(scope.passwordError('current')).toBe('profile.password.errors.INCORRECT');
+  });
+
   it('[ACC-004 CA-3] política, repetición o nueva igual a la actual → error en vivo y sin llamar al backend', function () {
     signedIn();
     var scope = profile();
@@ -217,7 +267,13 @@ describe('Mi perfil (ACC-004)', function () {
     scope.changePassword();
     fillPassword(scope, '', '', '');
     scope.changePassword();
-    expect(scope.password.fieldErrors).toEqual({ current: 'access.signup.errors.REQUIRED', next: 'access.signup.errors.REQUIRED' });    fillPassword(scope, OLD_PASSWORD, NEW_PASSWORD);
+    expect(scope.password.fieldErrors).toEqual({ current: 'access.signup.errors.REQUIRED', next: 'access.signup.errors.REQUIRED' });    fillPassword(scope, NEW_PASSWORD, NEW_PASSWORD);
+    scope.changePassword();
+    expect(scope.password.fieldErrors.next).toBe('profile.password.errors.SAME');
+    scope.password.values.current = OLD_PASSWORD;
+    scope.$digest();
+    expect(scope.passwordError('next')).toBeNull();
+    fillPassword(scope, OLD_PASSWORD, NEW_PASSWORD);
     scope.cancelPassword();
     expect(scope.password.values).toEqual({ current: '', next: '', repeat: '' });
     expect(scope.password.fieldErrors).toEqual({});

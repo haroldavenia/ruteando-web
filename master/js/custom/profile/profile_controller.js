@@ -70,9 +70,12 @@ App.controller('ProfileController', [
       $scope.status = 'loading';
       $scope.loadError = null;
       return CurrentUser.fetch().then(function (user) {
+        // Sin usuario o con la pantalla cerrada (la sesión terminó mientras cargaba) no hay nada que pintar.
+        if (!user || $scope.$$destroyed) { return; }
         fill(user);
         $scope.status = 'ready';
       }, function (error) {
+        if (error && error.stale) { return; }
         $scope.loadError = ErrorMessages.resolve(error || {});
         $scope.status = 'error';
       });
@@ -108,9 +111,11 @@ App.controller('ProfileController', [
       if (!Object.keys(body).length) { return; }
       form.loading = true;
       CurrentUser.update(body).then(function (user) {
+        if (!user) { return; }
         fill(user);
         show(form, 'success', 'profile.SAVED');
       }, function (error) {
+        if (error && error.stale) { return; }
         showError(form, error, PROFILE_FIELDS);
       })['finally'](function () {
         form.loading = false;
@@ -180,7 +185,8 @@ App.controller('ProfileController', [
       $scope.password.alert = null;
     };
 
-    // Editar un campo retira su error de envío; en la contraseña, editar la nueva retira también el de la repetición.
+    // Editar un campo retira su error de envío; en la contraseña, editar la actual retira también el de la nueva
+    // («distinta de la actual» depende de ella) y editar la nueva, el de la repetición.
     var previous = { profile: angular.copy($scope.profile.values), password: angular.copy($scope.password.values) };
     function clearEdited(name, form, dependents) {
       return function (values) {
@@ -194,7 +200,7 @@ App.controller('ProfileController', [
       };
     }
     $scope.$watch('profile.values', clearEdited('profile', function () { return $scope.profile; }, {}), true);
-    $scope.$watch('password.values', clearEdited('password', function () { return $scope.password; }, { next: ['repeat'] }), true);
+    $scope.$watch('password.values', clearEdited('password', function () { return $scope.password; }, { current: ['next'], next: ['repeat'] }), true);
 
     $scope.$on('$destroy', function () {
       [$scope.profile, $scope.password].forEach(function (form) { if (form.unblock) { $timeout.cancel(form.unblock); } });

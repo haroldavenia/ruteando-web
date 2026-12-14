@@ -38,3 +38,23 @@ npx eslint (archivos nuevos y cambiados) -> 0 errores en las líneas cambiadas (
 - `npm test`, `npm run test:e2e` y `npm run test:api` en Windows: los ejecuta la persona.
 - La sonda en vivo no prueba un cambio de contraseña exitoso (no se toca la cuenta de pruebas); ese camino lo cubren fixture y E2E simulado.
 - El rol se muestra con el catálogo `Role` del backend; si el catálogo no responde se ve la clave (`tenant_admin`), comportamiento de FND-003.
+
+## Adenda — ciclo 1 de revisión (2026-12-14)
+
+Cambios por hallazgo (D3 en §11, pendiente de aprobar):
+
+| Hallazgo | Cambio |
+| --- | --- |
+| Alta — validador #1, contendiente #1, calidad-seguridad #1 | `test:api` con `--test-concurrency=1 --test-isolation=none`: `npm test` 129/129 (HAR-002 CA-18). Causa: tras cambiar `package.json` solo se volvió a correr `test:api`, no `npm test` |
+| Alta — contendiente #2, calidad-seguridad #3 | `CurrentUser`: `inflight` por generación de sesión (`AuthSession.generation()`), se descarta en `session:ended`; una respuesta de otra sesión se rechaza como `stale` y no llega a `setUser` |
+| Media — contendiente #3 | `ProfileController`: sin usuario, con la pantalla cerrada o con rechazo `stale` no pinta ni falla |
+| Media — contendiente #4 | Editar «Contraseña actual» retira el error de «Nueva contraseña» |
+| Baja — contendiente #6 | `rejectedPassword` exige un código no vacío |
+| Baja — validador #2 | `aria-label` en `#user-menu`; `aria-hidden` en iconos decorativos del menú y del spinner |
+| Baja aceptadas | Aviso al salir con cambios (validador #3, contendiente #5), 429 duplicado (calidad-seguridad #2) y `aria-describedby` con `ng-if` (calidad-seguridad #4): sin cambio, anotadas como P-1, P-2 y P-3 en `specs/migracion-api-v1/README.md` |
+
+Pruebas nuevas (las cuatro fallan con el código anterior y pasan con el nuevo): `/auth/me` de una sesión anterior; sesión cerrada con carga o guardado en vuelo; 401 con `error` vacío; error «distinta de la actual» al editar la actual.
+
+Verificación: Karma unitarias 260/260, integración 32/32; Playwright 28/28; ESLint 0 errores; `npm test` (herramientas del arnés) 129/129.
+
+Veredicto: PASS

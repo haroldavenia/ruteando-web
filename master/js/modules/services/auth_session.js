@@ -211,6 +211,8 @@
       isAuthenticated: function () { return !!tokenStorage.get(); },
       getUser: function () { return user; },
       setUser: setUser,
+      // Generación de la sesión (cambia al iniciar o cerrar una): permite descartar respuestas de otra sesión (ACC-004 D3).
+      generation: function () { return epoch; },
       login: login,
       adopt: adopt,
       passwordChanged: passwordChanged,
