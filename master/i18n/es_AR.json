@@ -90,7 +90,8 @@
       "EXPIRED": "Tu sesión ha caducado. Vuelve a entrar.",
       "REPLACED": "Tu sesión se cerró porque se inició en otro dispositivo o expiró",
       "UNAVAILABLE": "No pudimos conectar con el servidor para recuperar tu sesión. Vuelve a intentarlo.",
-      "PASSWORD_RESET": "Contraseña actualizada. Inicia sesión con la nueva."
+      "PASSWORD_RESET": "Contraseña actualizada. Inicia sesión con la nueva.",
+      "PASSWORD_CHANGED": "Contraseña cambiada. Vuelve a iniciar sesión."
     },
     "signup": {
       "HEADING": "Crea tu cuenta",
@@ -505,6 +506,35 @@
         "accepted": "Aceptada",
         "revoked": "Revocada",
         "expired": "Vencida"
+      }
+    }
+  },
+  "profile": {
+    "HEADING": "Mi perfil",
+    "USER_MENU": "Menú de usuario",
+    "MENU": "Mi perfil",
+    "LOGOUT": "Salir",
+    "LOADING": "Cargando tu perfil…",
+    "RETRY": "Reintentar",
+    "DATA": "Datos personales",
+    "FIRST_NAME": "Nombre",
+    "LAST_NAME": "Apellido",
+    "EMAIL": "Correo",
+    "EMAIL_READONLY": "El correo no se puede cambiar.",
+    "PHONE": "Teléfono",
+    "PHONE_HELP": "Formato +573001234567. Si lo dejas vacío, se conserva el actual.",
+    "CANCEL": "Cancelar",
+    "SAVE": "Guardar datos",
+    "SAVED": "Datos guardados.",
+    "password": {
+      "HEADING": "Cambiar contraseña",
+      "CURRENT": "Contraseña actual",
+      "NEXT": "Nueva contraseña",
+      "REPEAT": "Repetir la nueva contraseña",
+      "SUBMIT": "Cambiar contraseña",
+      "errors": {
+        "INCORRECT": "La contraseña actual no es correcta.",
+        "SAME": "La nueva contraseña debe ser distinta de la actual."
       }
     }
   }

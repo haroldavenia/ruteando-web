@@ -2,6 +2,8 @@
  * Module: auth_interceptor.js (ACC-001)
  * Bearer en /api/v1 (salvo rutas públicas de /auth y sin sesión: nunca «Bearer undefined»),
  * renovación anticipada y, ante 401, renovación única y un solo reintento (RF-2, RF-3, RF-4, RF-11).
+ * Excepción (ACC-004 D1): un 401 de /auth/change-password con un código distinto de UNAUTHORIZED es la contraseña
+ * actual rechazada, no la sesión: llega a la pantalla sin renovar ni cerrar la sesión.
  =========================================================*/
 (function () {
   'use strict';
@@ -11,6 +13,12 @@
 
     function isApi(url) {
       return typeof url === 'string' && url.indexOf(apiConfig.baseUrl + '/') === 0;
+    }
+
+    function rejectedPassword(rejection) {
+      var url = rejection.config.url.split(/[?#]/)[0];
+      var code = rejection.data && typeof rejection.data === 'object' ? rejection.data.error : null;
+      return url === apiConfig.baseUrl + '/auth/change-password' && typeof code === 'string' && code !== 'UNAUTHORIZED';
     }
 
     return {
@@ -26,7 +34,7 @@
       },
       responseError: function (rejection) {
         var config = rejection && rejection.config;
-        if (!config || rejection.status !== 401 || !isApi(config.url) || session().isPublic(config.url)) {
+        if (!config || rejection.status !== 401 || !isApi(config.url) || session().isPublic(config.url) || rejectedPassword(rejection)) {
           return $q.reject(rejection);
         }
         if (config.authRetried) {

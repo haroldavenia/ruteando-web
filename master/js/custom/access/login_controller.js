@@ -24,8 +24,8 @@ App.controller('LoginController', [
     $scope.resending = false;
     $scope.now = Date.now();
 
-    // Avisos de la sesión: el de contraseña actualizada (ACC-003) es un éxito; el resto, advertencias.
-    var SUCCESS_NOTICES = ['access.session.PASSWORD_RESET'];
+    // Avisos de la sesión: contraseña restablecida (ACC-003) o cambiada (ACC-004) son éxitos; el resto, advertencias.
+    var SUCCESS_NOTICES = ['access.session.PASSWORD_RESET', 'access.session.PASSWORD_CHANGED'];
     function noticeType(key) { return SUCCESS_NOTICES.indexOf(key) >= 0 ? 'success' : 'warning'; }
     var notice = AuthSession.consumeNotice();
     $scope.alert = notice ? { type: noticeType(notice), key: notice, params: {} } : null;

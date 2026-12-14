@@ -199,7 +199,8 @@
       "EXPIRED": "Your session has expired. Please sign in again.",
       "REPLACED": "Your session was closed because it was started on another device or expired",
       "UNAVAILABLE": "We could not reach the server to restore your session. Please try again.",
-      "PASSWORD_RESET": "Password updated. Sign in with the new one."
+      "PASSWORD_RESET": "Password updated. Sign in with the new one.",
+      "PASSWORD_CHANGED": "Password changed. Please sign in again."
     },
     "signup": {
       "HEADING": "Create your account",
@@ -967,6 +968,35 @@
         "accepted": "Accepted",
         "revoked": "Revoked",
         "expired": "Expired"
+      }
+    }
+  },
+  "profile": {
+    "HEADING": "My profile",
+    "USER_MENU": "User menu",
+    "MENU": "My profile",
+    "LOGOUT": "Sign out",
+    "LOADING": "Loading your profile…",
+    "RETRY": "Retry",
+    "DATA": "Personal details",
+    "FIRST_NAME": "First name",
+    "LAST_NAME": "Last name",
+    "EMAIL": "Email",
+    "EMAIL_READONLY": "The email cannot be changed.",
+    "PHONE": "Phone",
+    "PHONE_HELP": "Format +573001234567. If left empty, the current one is kept.",
+    "CANCEL": "Cancel",
+    "SAVE": "Save details",
+    "SAVED": "Details saved.",
+    "password": {
+      "HEADING": "Change password",
+      "CURRENT": "Current password",
+      "NEXT": "New password",
+      "REPEAT": "Repeat the new password",
+      "SUBMIT": "Change password",
+      "errors": {
+        "INCORRECT": "The current password is not correct.",
+        "SAME": "The new password must be different from the current one."
       }
     }
   }
