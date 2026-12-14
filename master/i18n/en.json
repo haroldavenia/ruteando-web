@@ -68,7 +68,26 @@
       "DRIVERS": "Drivers",
       "ITINERARY": "Itinerary",
       "VISITS_UNATTENDED": "Unattended visits",
-      "CATALOG": "Catalog"
+      "CATALOG": "Catalog",
+      "ZONES": "Zones",
+      "PACKAGES": "Packages",
+      "TRACKING": "Live fleet",
+      "STATUS_REASONS": "Status reasons",
+      "USERS": "Users",
+      "INVITATIONS": "Invitations",
+      "COMPANY": "My company",
+      "BILLING": "Subscription",
+      "AUDIT": "Audit",
+      "TENANTS": "Companies",
+      "AUDIT_GLOBAL": "Global audit",
+      "GEOCODING_CONFIG": "Geocoding",
+      "DATA_MIGRATION": "Data migration"
+    },
+    "area": {
+      "OPERATION": "Operations",
+      "MANAGEMENT": "Management",
+      "COMPANY": "Company",
+      "PLATFORM": "Platform"
     }
   },
   "access": {
@@ -200,7 +219,8 @@
       "REPLACED": "Your session was closed because it was started on another device or expired",
       "UNAVAILABLE": "We could not reach the server to restore your session. Please try again.",
       "PASSWORD_RESET": "Password updated. Sign in with the new one.",
-      "PASSWORD_CHANGED": "Password changed. Please sign in again."
+      "PASSWORD_CHANGED": "Password changed. Please sign in again.",
+      "DRIVER_APP": "Your account is a driver account: please use the Ruteando mobile app."
     },
     "signup": {
       "HEADING": "Create your account",
@@ -998,6 +1018,23 @@
         "INCORRECT": "The current password is not correct.",
         "SAME": "The new password must be different from the current one."
       }
+    }
+  },
+  "rbac": {
+    "MENU": "Main menu",
+    "home": {
+      "HEADING": "Home",
+      "INTRO": "Shortcuts for your role",
+      "EMPTY": "Your role has no screens available in the web panel."
+    },
+    "forbidden": {
+      "MESSAGE": "You do not have permission to view this screen.",
+      "GO_HOME": "Back to home"
+    },
+    "soon": {
+      "BADGE": "Coming soon",
+      "MESSAGE": "This screen is under construction (story {{story}}).",
+      "GO_HOME": "Back to home"
     }
   }
 }

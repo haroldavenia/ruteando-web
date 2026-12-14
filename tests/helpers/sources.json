@@ -31,6 +31,11 @@
     "master/js/custom/access/reset_controller.js",
     "master/js/modules/services/current_user.js",
     "master/js/modules/controllers/top_navbar_controller.js",
-    "master/js/custom/profile/profile_controller.js"
+    "master/js/custom/profile/profile_controller.js",
+    "master/js/modules/services/role_guard.js",
+    "master/js/modules/services/nav_items.js",
+    "master/js/custom/home/home_controller.js",
+    "master/js/custom/home/coming_soon_controller.js",
+    "master/js/modules/controllers/sidebar-menu.js"
   ]
 }

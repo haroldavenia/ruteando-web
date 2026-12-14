@@ -78,6 +78,14 @@ Hallazgos Baja aceptados sin cambio en una historia porque afectan a varias pant
 | P-2 | ACC-004 D3 (calidad-seguridad #2) | Bloqueo por 429 (`Retry-After`, `isBlocked`, cancelación del `$timeout`) repetido en login, registro, verificación, recuperación, restablecimiento y perfil | Pantallas que envían formularios | Extraer un helper común (p. ej. `RateLimitGate`) en una historia de refactor; las nuevas pantallas lo usan en cuanto exista |
 | P-3 | ACC-004 D3 (calidad-seguridad #4) | `aria-describedby` apunta a un `p#…-error` que solo existe con `ng-if` cuando hay error (referencia vacía el resto del tiempo) | Registro, restablecimiento, perfil y formularios futuros | Usar `ng-show` o un contenedor de ayuda siempre presente; corregir en todas las pantallas a la vez |
 
+## Regla de navegación y roles (ACC-005)
+
+Toda historia que construya una pantalla:
+
+1. Registra su estado con el **mismo nombre y URL** que fija su spec. Si la pantalla estaba como «Próximamente», quita su entrada de `RoleRules.COMING_SOON` (`master/js/modules/services/role_guard.js`) en el mismo PR, para no registrar el estado dos veces.
+2. Da su área en `RoleRules.BY_STATE` (estado de primer nivel; los hijos heredan `data.roles`). Las áreas siguen la guía del backend (migration-guide §2), que manda sobre la maqueta. Sin entrada, la guarda deniega el estado.
+3. Si la pantalla va en el menú, su entrada vive en `NavItems` (`master/js/modules/services/nav_items.js`); al construirla se le quita `soon`. Menú y home salen de ese catálogo, así que no hace falta tocar `sidebar.jade` ni `home.jade`.
+
 ## Estado del backend (2026-11-20)
 
 - Corregido o documentado: B2–B8, C1–C5, D1–D16 (`docs/contracts/source/BACKEND_PENDIENTES_RESPUESTA.md`).

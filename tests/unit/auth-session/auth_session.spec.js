@@ -415,8 +415,10 @@ describe('Guarda de navegación de la sesión (ACC-001)', function () {
   });
 
   it('[ACC-001 CA-6] con sesión activa no intercepta la navegación; los estados access.* son públicos', function () {
-    tokenStorage.set({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600 });
-    expect(navigate('app.places.list').defaultPrevented).toBe(false);
+    // Con ACC-005 la guarda de rol también decide: sesión con usuario y estado con data.roles que lo incluye.
+    AuthSession.adopt({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600, user: { role: 'tenant_admin' } });
+    var toState = { name: 'app.places.list', data: { roles: ['tenant_admin'] } };
+    expect($rootScope.$broadcast('$stateChangeStart', toState, {}, { name: '' }, {}).defaultPrevented).toBe(false);
     tokenStorage.resetToken();
     expect(navigate('access.login').defaultPrevented).toBe(false);
   });

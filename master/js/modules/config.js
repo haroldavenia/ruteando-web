@@ -3,9 +3,12 @@
  * App routes and resources configuration
  =========================================================*/
 
-App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteHelpersProvider',
-            function ($stateProvider, $locationProvider, $urlRouterProvider, helper) {
+App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteHelpersProvider', 'RoleRules',
+            function ($stateProvider, $locationProvider, $urlRouterProvider, helper, RoleRules) {
               'use strict';
+              // ACC-005: data.roles de cada estado (los hijos lo heredan) desde RoleRules (role_guard.js); va antes de
+              // registrar cualquier estado.
+              $stateProvider.decorator('data', RoleRules.decorateData);
 
               // Set the following to true to enable the HTML5 Mode
               // You may have to set <base> tag in index and a routing configuration in your server
@@ -76,18 +79,20 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
               })
                 .state('app.home', {
                 url: '/home',
-                templateUrl: helper.basepath('home.html')
+                templateUrl: helper.basepath('home.html'),
+                controller: 'HomeController'
               })
                 // ACC-004: perfil propio y cambio de contraseña (todos los roles web).
                 .state('app.profile', {
                 url: '/profile',
                 templateUrl: helper.basepath('pages/profile.html'),
                 controller: 'ProfileController'
-              })
-                .state('app.submenu', {
-                url: '/submenu',
-                templateUrl: helper.basepath('submenu.html')
-              })
+              });
+
+              // ACC-005: estados nuevos (sin permiso y pantallas «Próximamente»), definidos en role_guard.js (RoleRules).
+              RoleRules.states(helper).forEach(function (def) { $stateProvider.state(def.name, def.config); });
+
+              $stateProvider
                 .state('app.maps', {
                 url: '/maps',
                 templateUrl: 'app/views/pages/maps.html',
@@ -452,12 +457,6 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
                 params : { data : null , returnTo : { state : null, data : {} } }
               })
 
-                .state('app.test', {
-                url : '/test',
-                templateUrl : helper.basepath('test.html'),
-                controller : 'TestController',
-                resolve : helper.resolveFor('openLayer','openLayerSwitcher','jsPDF', 'jsPDF.plugins','fakerJS')
-              })
 
             }]).config(['$ocLazyLoadProvider', 'APP_REQUIRES', function ($ocLazyLoadProvider, APP_REQUIRES) {
   'use strict';

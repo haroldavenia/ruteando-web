@@ -14,7 +14,7 @@
     var EARLY_REFRESH_MS = 60000;
     var LOGOUT_TIMEOUT_MS = 5000;
     var PUBLIC = /^\/api\/v1\/auth\/(login|register|refresh|logout|verify-email|resend-verification|forgot-password|reset-password)\/?$/;
-    var NOTICES = { expired: 'access.session.EXPIRED', replaced: 'access.session.REPLACED', unavailable: 'access.session.UNAVAILABLE', passwordReset: 'access.session.PASSWORD_RESET', passwordChanged: 'access.session.PASSWORD_CHANGED' };
+    var NOTICES = { expired: 'access.session.EXPIRED', replaced: 'access.session.REPLACED', unavailable: 'access.session.UNAVAILABLE', passwordReset: 'access.session.PASSWORD_RESET', passwordChanged: 'access.session.PASSWORD_CHANGED', driverApp: 'access.session.DRIVER_APP' };
 
     var inflight = null;
     var user = null;
@@ -186,6 +186,19 @@
       end(changed ? 'password_changed' : 'password_reset');
     }
 
+    /**
+     * Cuenta de conductor en el panel web (ACC-005): no tiene acceso; se revoca la sesión en el backend sin esperarlo,
+     * se cierra la local y el login avisa de que use la app móvil.
+     */
+    function driverBlocked() {
+      var refreshToken = tokenStorage.getRefreshToken();
+      notice = NOTICES.driverApp;
+      returnTo = null;
+      end('driver');
+      goToLogin();
+      revoke(refreshToken);
+    }
+
     /** Sustituye el usuario de la sesión abierta (GET/PUT /auth/me, ACC-004); sin sesión no hace nada. */
     function setUser(value) {
       if (!hasSession() || !value || typeof value !== 'object') { return user; }
@@ -216,6 +229,7 @@
       login: login,
       adopt: adopt,
       passwordChanged: passwordChanged,
+      driverBlocked: driverBlocked,
       refresh: refresh,
       ensureFresh: ensureFresh,
       restore: restore,

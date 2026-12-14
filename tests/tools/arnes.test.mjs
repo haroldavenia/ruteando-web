@@ -208,11 +208,14 @@ test('[HAR-005 CA-2] api-probes solo recibe los secrets que usa, la cuenta de pr
   // Cada uso es «clave: ${{ secrets.NOMBRE }}»: nada de corchetes, minúsculas, toJSON(secrets) ni interpolación en run:.
   for (const l of lineas) assert.match(l, /^\s+[A-Za-z0-9_-]+: \$\{\{ secrets\.[A-Z0-9_]+ \}\}$/, `uso de secrets no permitido en «${l.trim().split(':')[0]}»`);
   const usados = [...new Set(lineas.map((l) => /secrets\.([A-Z0-9_]+)/.exec(l)[1]))].sort();
-  assert.deepEqual(usados, ['BACKEND_URL', 'SDD_TEST_EMAIL', 'SDD_TEST_PASSWORD', 'TS_AUDIENCE', 'TS_OAUTH_CLIENT_ID']);
+  // ACC-005 D2: además de la cuenta principal, una cuenta por rol (agent, driver, super_admin) para la sonda CA-8.
+  const ROLES = ['AGENT', 'DRIVER', 'SUPERADMIN'].flatMap((r) => [`SDD_TEST_${r}_EMAIL`, `SDD_TEST_${r}_PASSWORD`]);
+  assert.deepEqual(usados, ['BACKEND_URL', 'SDD_TEST_EMAIL', 'SDD_TEST_PASSWORD', ...ROLES, 'TS_AUDIENCE', 'TS_OAUTH_CLIENT_ID'].sort());
   const paso = codigo.indexOf('- name: Sondas');
   assert.ok(paso > 0, 'existe el paso de sondas');
   assert.doesNotMatch(codigo.slice(0, paso), /SDD_TEST_/, 'la cuenta de pruebas no llega a pasos anteriores');
-  assert.match(codigo.slice(paso), /^ {8}env:\n {10}SDD_TEST_EMAIL: \$\{\{ secrets\.SDD_TEST_EMAIL \}\}\n {10}SDD_TEST_PASSWORD: \$\{\{ secrets\.SDD_TEST_PASSWORD \}\}\n {8}run: npm run test:api$/m);
+  const envLines = ['SDD_TEST_EMAIL', 'SDD_TEST_PASSWORD', ...ROLES].map((n) => ` {10}${n}: \\$\\{\\{ secrets\\.${n} \\}\\}\\n`).join('');
+  assert.match(codigo.slice(paso), new RegExp(`^ {8}env:\\n${envLines} {8}run: npm run test:api$`, 'm'));
   assert.match(wf, /uses: actions\/upload-artifact@v7/);
 });
 
