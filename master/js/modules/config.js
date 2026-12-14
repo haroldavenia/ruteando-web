@@ -78,6 +78,12 @@ App.config(['$stateProvider', '$locationProvider', '$urlRouterProvider', 'RouteH
                 url: '/home',
                 templateUrl: helper.basepath('home.html')
               })
+                // ACC-004: perfil propio y cambio de contraseña (todos los roles web).
+                .state('app.profile', {
+                url: '/profile',
+                templateUrl: helper.basepath('pages/profile.html'),
+                controller: 'ProfileController'
+              })
                 .state('app.submenu', {
                 url: '/submenu',
                 templateUrl: helper.basepath('submenu.html')

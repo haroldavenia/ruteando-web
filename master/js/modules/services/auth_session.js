@@ -1,7 +1,8 @@
 /**=========================================================
  * Module: auth_session.js (ACC-001)
  * Flujos de la sesión JWT: login, renovación única (single-flight), restauración al recargar,
- * cierre de sesión y expiración. Emite `session:ended` y `tenant:changed` (FND-003 D5).
+ * cierre de sesión y expiración. Emite `session:ended`, `tenant:changed` (FND-003 D5) y `session:user` cuando
+ * cambia el usuario de la sesión (ACC-004).
  * ApiClient se obtiene con $injector al usarlo: authInterceptor depende de este servicio y $http
  * depende de los interceptores.
  =========================================================*/
@@ -13,7 +14,7 @@
     var EARLY_REFRESH_MS = 60000;
     var LOGOUT_TIMEOUT_MS = 5000;
     var PUBLIC = /^\/api\/v1\/auth\/(login|register|refresh|logout|verify-email|resend-verification|forgot-password|reset-password)\/?$/;
-    var NOTICES = { expired: 'access.session.EXPIRED', replaced: 'access.session.REPLACED', unavailable: 'access.session.UNAVAILABLE', passwordReset: 'access.session.PASSWORD_RESET' };
+    var NOTICES = { expired: 'access.session.EXPIRED', replaced: 'access.session.REPLACED', unavailable: 'access.session.UNAVAILABLE', passwordReset: 'access.session.PASSWORD_RESET', passwordChanged: 'access.session.PASSWORD_CHANGED' };
 
     var inflight = null;
     var user = null;
@@ -39,7 +40,8 @@
 
     function store(body, isLogin) {
       tokenStorage.set(body);
-      user = body && body.user ? body.user : null;
+      // Un refresh sin `user` conserva el que ya había (CurrentUser lo pide a /auth/me si falta, ACC-004).
+      if (isLogin || (body && body.user)) { user = body && body.user ? body.user : null; }
       activeInTab = true;
       var tenantId = user && user.tenantId ? user.tenantId : null;
       if (isLogin && lastTenantId && tenantId && tenantId !== lastTenantId) {
@@ -173,14 +175,23 @@
     }
 
     /**
-     * Tras restablecer la contraseña (ACC-003): el backend ya revocó los refresh, así que la sesión local se cierra
-     * sin llamar a /auth/logout y el login avisa del cambio.
+     * Tras restablecer (ACC-003) o cambiar (ACC-004, `kind` = 'changed') la contraseña: el backend ya revocó los
+     * refresh, así que la sesión local se cierra sin llamar a /auth/logout y el login avisa del cambio.
      */
-    function passwordChanged() {
+    function passwordChanged(kind) {
+      var changed = kind === 'changed';
       // El aviso se fija antes de emitir session:ended, como en expire(): quien escuche el evento lo lee.
-      notice = NOTICES.passwordReset;
+      notice = changed ? NOTICES.passwordChanged : NOTICES.passwordReset;
       returnTo = null;
-      end('password_reset');
+      end(changed ? 'password_changed' : 'password_reset');
+    }
+
+    /** Sustituye el usuario de la sesión abierta (GET/PUT /auth/me, ACC-004); sin sesión no hace nada. */
+    function setUser(value) {
+      if (!hasSession() || !value || typeof value !== 'object') { return user; }
+      user = value;
+      $rootScope.$broadcast('session:user', user);
+      return user;
     }
 
     // Otra pestaña cerró sesión (borró el refresh) o se vació el almacenamiento (key null): esta también la cierra.
@@ -199,6 +210,9 @@
       hasSession: hasSession,
       isAuthenticated: function () { return !!tokenStorage.get(); },
       getUser: function () { return user; },
+      setUser: setUser,
+      // Generación de la sesión (cambia al iniciar o cerrar una): permite descartar respuestas de otra sesión (ACC-004 D3).
+      generation: function () { return epoch; },
       login: login,
       adopt: adopt,
       passwordChanged: passwordChanged,

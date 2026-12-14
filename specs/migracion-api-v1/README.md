@@ -68,6 +68,16 @@
 
 Ola = profundidad en el grafo de dependencias: historias de la misma ola sin dependencia entre sí pueden ir en paralelo si sus «Archivos autorizados» no se solapan.
 
+## Pendientes transversales (aceptados en revisiones)
+
+Hallazgos Baja aceptados sin cambio en una historia porque afectan a varias pantallas o no estaban en su alcance. Toda spec nueva revisa esta lista en su DoR: si la historia toca el área, lo incluye en su alcance o lo deja anotado en §9.
+
+| # | Origen | Pendiente | Aplica a | Cómo cerrarlo |
+| --- | --- | --- | --- | --- |
+| P-1 | ACC-004 D3 (validador #3, contendiente #5) | Formularios con cambios sin guardar no avisan al salir (`docs/ui/sistema-ui.md` §3: `RwConfirm.ask({ message: 'ui.form.leave' })` en `$stateChangeStart` y `beforeunload`). Falta en `app.profile` | Toda pantalla con formulario de edición (MAE-*, PAQ-*, EMP-*, PLA-*) y retroactivo en ACC-004 | Guarda común reutilizable (directiva o servicio) en una historia de sistema UI; cada spec de formulario la incluye como CA |
+| P-2 | ACC-004 D3 (calidad-seguridad #2) | Bloqueo por 429 (`Retry-After`, `isBlocked`, cancelación del `$timeout`) repetido en login, registro, verificación, recuperación, restablecimiento y perfil | Pantallas que envían formularios | Extraer un helper común (p. ej. `RateLimitGate`) en una historia de refactor; las nuevas pantallas lo usan en cuanto exista |
+| P-3 | ACC-004 D3 (calidad-seguridad #4) | `aria-describedby` apunta a un `p#…-error` que solo existe con `ng-if` cuando hay error (referencia vacía el resto del tiempo) | Registro, restablecimiento, perfil y formularios futuros | Usar `ng-show` o un contenedor de ayuda siempre presente; corregir en todas las pantallas a la vez |
+
 ## Estado del backend (2026-11-20)
 
 - Corregido o documentado: B2–B8, C1–C5, D1–D16 (`docs/contracts/source/BACKEND_PENDIENTES_RESPUESTA.md`).

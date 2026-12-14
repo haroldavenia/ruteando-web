@@ -85,7 +85,12 @@ export function api(method, route, { token, body, headers = {} } = {}) {
 }
 
 let session = null;
-/** Sesión de la cuenta de pruebas (una por proceso: el backend admite un refresh por usuario). */
+/**
+ * Sesión de la cuenta de pruebas (una por proceso: el backend admite un refresh por usuario). `test:api` corre todos
+ * los archivos en un solo proceso (--test-isolation=none), así que la suite hace un único login compartido: el
+ * backend limita POST /auth/login a 5 por 15 min por IP + email (RateLimitRule.LOGIN; un login correcto también
+ * gasta cupo; se repone 1 cada 180 s) y uno por archivo recibía 429 (ACC-004 D2). Cada corrida gasta 2.
+ */
 export async function login() {
   if (!session) {
     const r = await api('POST', '/auth/login', { body: { email: process.env.SDD_TEST_EMAIL, password: process.env.SDD_TEST_PASSWORD } });

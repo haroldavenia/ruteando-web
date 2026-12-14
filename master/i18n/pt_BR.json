@@ -150,7 +150,8 @@
       "EXPIRED": "Sua sessão expirou. Entre novamente.",
       "REPLACED": "Sua sessão foi encerrada porque foi iniciada em outro dispositivo ou expirou",
       "UNAVAILABLE": "Não foi possível conectar ao servidor para recuperar sua sessão. Tente novamente.",
-      "PASSWORD_RESET": "Senha atualizada. Entre com a nova."
+      "PASSWORD_RESET": "Senha atualizada. Entre com a nova.",
+      "PASSWORD_CHANGED": "Senha alterada. Entre novamente."
     },
     "signup": {
       "HEADING": "Crie sua conta",
@@ -218,6 +219,35 @@
       "INVALID": "Link inválido ou já utilizado.",
       "REQUEST_NEW": "Pedir um novo link",
       "GO_HOME": "Voltar ao início"
+    }
+  },
+  "profile": {
+    "HEADING": "Meu perfil",
+    "USER_MENU": "Menu do usuário",
+    "MENU": "Meu perfil",
+    "LOGOUT": "Sair",
+    "LOADING": "Carregando seu perfil…",
+    "RETRY": "Tentar novamente",
+    "DATA": "Dados pessoais",
+    "FIRST_NAME": "Nome",
+    "LAST_NAME": "Sobrenome",
+    "EMAIL": "E-mail",
+    "EMAIL_READONLY": "O e-mail não pode ser alterado.",
+    "PHONE": "Telefone",
+    "PHONE_HELP": "Formato +573001234567. Se ficar vazio, o atual é mantido.",
+    "CANCEL": "Cancelar",
+    "SAVE": "Salvar dados",
+    "SAVED": "Dados salvos.",
+    "password": {
+      "HEADING": "Alterar senha",
+      "CURRENT": "Senha atual",
+      "NEXT": "Nova senha",
+      "REPEAT": "Repita a nova senha",
+      "SUBMIT": "Alterar senha",
+      "errors": {
+        "INCORRECT": "A senha atual não está correta.",
+        "SAME": "A nova senha deve ser diferente da atual."
+      }
     }
   }
 }

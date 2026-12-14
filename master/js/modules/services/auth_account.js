@@ -3,6 +3,7 @@
  * Alta de empresa y verificación de correo: POST /auth/register, /auth/verify-email y /auth/resend-verification.
  * El reenvío no revela si un correo existe: un 404 se trata igual que un 200 (RF-7).
  * Recuperación (ACC-003): POST /auth/forgot-password y /auth/reset-password.
+ * Cambio con sesión iniciada (ACC-004): PUT /auth/change-password.
  =========================================================*/
 (function () {
   'use strict';
@@ -52,6 +53,9 @@
       verify: function (token) { return ApiClient.post('/auth/verify-email', { token: token }); },
       forgot: function (email) { return ApiClient.post('/auth/forgot-password', { email: normalizeEmail(email) }); },
       reset: function (token, newPassword) { return ApiClient.post('/auth/reset-password', { token: token, newPassword: newPassword }); },
+      changePassword: function (currentPassword, newPassword) {
+        return ApiClient.put('/auth/change-password', { currentPassword: currentPassword, newPassword: newPassword });
+      },
       resend: resend,
       normalizeEmail: normalizeEmail
     };

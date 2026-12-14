@@ -1,0 +1,62 @@
+//- ACC-004: Mi perfil y cambio de contraseña (el controlador lo pone el estado app.profile).
+h3 {{ "profile.HEADING" | translate }}
+  small(ng-if="user")
+    span(ng-bind="fullName(user)")
+    span.mh-sm(aria-hidden="true") ·
+    span(ng-bind="user.role | domainLabel:'Role'")
+
+.text-center.pv-lg(ng-if="status === 'loading'", role="status", aria-live="polite")
+  em.fa.fa-spinner.fa-spin.mr-sm(aria-hidden="true")
+  | {{ "profile.LOADING" | translate }}
+
+.alert.alert-danger(ng-if="status === 'error'", role="alert")
+  | {{ loadError.key | translate:loadError.params }}
+  button.btn.btn-default.btn-sm.ml-lg(type="button", ng-click="load()") {{ "profile.RETRY" | translate }}
+
+.row(ng-if="status === 'ready'")
+  .col-md-6
+    form.panel.panel-default(role="form", name="profileForm", novalidate="", ng-submit="saveProfile()")
+      .panel-heading
+        h4.panel-title {{ "profile.DATA" | translate }}
+      .panel-body
+        .alert(ng-if="profile.alert", ng-class="'alert-' + profile.alert.type", role="alert", aria-live="polite") {{ profile.alert.key | translate:profile.alert.params }}
+        .form-group(ng-class="{ 'has-error': profileError('firstName') }")
+          label(for="pf-first-name") {{ "profile.FIRST_NAME" | translate }} *
+          input#pf-first-name.form-control(type="text", ng-model="profile.values.firstName", autocomplete="given-name", required="", aria-describedby="pf-first-name-error")
+          p#pf-first-name-error.help-block(ng-if="profileError('firstName')") {{ profileError('firstName') | translate }}
+        .form-group(ng-class="{ 'has-error': profileError('lastName') }")
+          label(for="pf-last-name") {{ "profile.LAST_NAME" | translate }} *
+          input#pf-last-name.form-control(type="text", ng-model="profile.values.lastName", autocomplete="family-name", required="", aria-describedby="pf-last-name-error")
+          p#pf-last-name-error.help-block(ng-if="profileError('lastName')") {{ profileError('lastName') | translate }}
+        .form-group
+          label(for="pf-email") {{ "profile.EMAIL" | translate }}
+          input#pf-email.form-control(type="email", ng-value="user.email", readonly="", aria-describedby="pf-email-help")
+          p#pf-email-help.help-block {{ "profile.EMAIL_READONLY" | translate }}
+        .form-group(ng-class="{ 'has-error': profileError('phone') }")
+          label(for="pf-phone") {{ "profile.PHONE" | translate }}
+          input#pf-phone.form-control(type="tel", ng-model="profile.values.phone", autocomplete="tel", placeholder="+573001234567", aria-describedby="pf-phone-help")
+          p#pf-phone-help.help-block {{ (profileError('phone') || "profile.PHONE_HELP") | translate }}
+      .panel-footer.text-right
+        button.btn.btn-default.mr-sm(type="button", ng-click="cancelProfile()", ng-disabled="profile.loading") {{ "profile.CANCEL" | translate }}
+        button.btn.btn-primary(type="submit", ng-disabled="profile.loading || isBlocked(profile) || !hasChanges()") {{ "profile.SAVE" | translate }}
+  .col-md-6
+    form.panel.panel-default(role="form", name="passwordForm", novalidate="", ng-submit="changePassword()")
+      .panel-heading
+        h4.panel-title {{ "profile.password.HEADING" | translate }}
+      .panel-body
+        .alert(ng-if="password.alert", ng-class="'alert-' + password.alert.type", role="alert", aria-live="polite") {{ password.alert.key | translate:password.alert.params }}
+        .form-group(ng-class="{ 'has-error': passwordError('current') }")
+          label(for="pw-current") {{ "profile.password.CURRENT" | translate }} *
+          input#pw-current.form-control(type="password", ng-model="password.values.current", autocomplete="current-password", required="", aria-describedby="pw-current-error")
+          p#pw-current-error.help-block(ng-if="passwordError('current')") {{ passwordError('current') | translate }}
+        .form-group(ng-class="{ 'has-error': passwordError('next') }")
+          label(for="pw-next") {{ "profile.password.NEXT" | translate }} *
+          input#pw-next.form-control(type="password", ng-model="password.values.next", autocomplete="new-password", required="", aria-describedby="pw-next-rule")
+          p#pw-next-rule.help-block {{ (passwordError('next') || "access.signup.PASSWORD_RULE") | translate }}
+        .form-group(ng-class="{ 'has-error': passwordError('repeat') }")
+          label(for="pw-repeat") {{ "profile.password.REPEAT" | translate }} *
+          input#pw-repeat.form-control(type="password", ng-model="password.values.repeat", autocomplete="new-password", required="", aria-describedby="pw-repeat-error")
+          p#pw-repeat-error.help-block(ng-if="passwordError('repeat')") {{ passwordError('repeat') | translate }}
+      .panel-footer.text-right
+        button.btn.btn-default.mr-sm(type="button", ng-click="cancelPassword()", ng-disabled="password.loading") {{ "profile.CANCEL" | translate }}
+        button.btn.btn-primary(type="submit", ng-disabled="password.loading || isBlocked(password)") {{ "profile.password.SUBMIT" | translate }}

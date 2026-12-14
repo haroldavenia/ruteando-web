@@ -73,12 +73,6 @@ App.run(["$rootScope", "$state", "$stateParams",  '$window', '$templateCache','$
     viewAnimation: 'ng-fadeInUp'
   };
 
-  $rootScope.user = {
-    name:     'John',
-    job:      'ng-developer',
-    picture:  'app/img/user/02.jpg'
-  };
-
   $rootScope.$on('$locationChangeSuccess', function() {
     $rootScope.actualLocation = $location.path();
   });

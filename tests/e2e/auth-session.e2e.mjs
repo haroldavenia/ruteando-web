@@ -55,6 +55,8 @@ test('[ACC-001 CA-7] cerrar sesión llama a /auth/logout con el refresh, borra l
   await signIn(page);
   await expect(page).toHaveURL(/#\/app\/home$/);
   const logout = page.waitForRequest((r) => r.url().endsWith('/api/v1/auth/logout'));
+  // «Salir» está en el menú de usuario de la barra superior (ACC-004).
+  await page.locator('#user-menu').click();
   await page.locator('a[ng-click="logout()"]').click();
   await page.getByRole('button', { name: 'Salir' }).click();
   expect((await logout).postDataJSON()).toEqual({ refreshToken: 'refresco-ficticio' });
