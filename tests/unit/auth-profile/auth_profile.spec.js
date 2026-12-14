@@ -126,6 +126,18 @@ describe('Mi perfil (ACC-004)', function () {
     expect(CurrentUser.get().role).toBe('agent');
   });
 
+  it('[ACC-004 CA-1] un error de /auth/me de una sesión anterior se descarta como stale y el perfil no lo muestra', function () {
+    signedIn();
+    var scope = $rootScope.$new();
+    $httpBackend.expectGET('/api/v1/auth/me').respond(500, { error: 'INTERNAL_ERROR' });
+    $controller('ProfileController', { $scope: scope });
+    AuthSession.expire('expired');
+    AuthSession.adopt({ accessToken: 'B1', refreshToken: 'RB', expiresIn: 3600, user: USER });
+    $httpBackend.flush();
+    expect(scope.status).toBe('loading');
+    expect(scope.loadError).toBeFalsy();
+  });
+
   it('[ACC-004 CA-1] si la sesión termina con la carga o el guardado en vuelo, el perfil no falla ni pinta nada', function () {
     signedIn();
     var scope = $rootScope.$new();
@@ -273,6 +285,13 @@ describe('Mi perfil (ACC-004)', function () {
     scope.password.values.current = OLD_PASSWORD;
     scope.$digest();
     expect(scope.passwordError('next')).toBeNull();
+    $httpBackend.expectPUT('/api/v1/auth/change-password').respond(400, { error: 'PASSWORD_POLICY_VIOLATION' });
+    fillPassword(scope, OLD_PASSWORD, NEW_PASSWORD);
+    scope.changePassword();
+    $httpBackend.flush();
+    scope.password.values.current = OLD_PASSWORD + 'x';
+    scope.$digest();
+    expect(scope.passwordError('next')).toBe('access.signup.errors.PASSWORD_POLICY');
     fillPassword(scope, OLD_PASSWORD, NEW_PASSWORD);
     scope.cancelPassword();
     expect(scope.password.values).toEqual({ current: '', next: '', repeat: '' });

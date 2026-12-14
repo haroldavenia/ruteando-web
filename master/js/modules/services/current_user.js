@@ -17,12 +17,16 @@
 
     $rootScope.$on('session:ended', function () { inflight = null; });
 
-    /** Aplica el perfil solo si la sesión que lo pidió sigue siendo la actual. */
-    function apply(generation) {
-      return function (profile) {
-        if (generation !== AuthSession.generation() || !AuthSession.hasSession()) { return $q.reject(STALE); }
-        return AuthSession.setUser(profile);
-      };
+    function stale(generation) { return generation !== AuthSession.generation() || !AuthSession.hasSession(); }
+
+    /** Respuesta de /auth/me: se aplica solo si la sesión que la pidió sigue siendo la actual; si no, `stale`. */
+    function settle(request, generation) {
+      return request.then(function (profile) {
+        return stale(generation) ? $q.reject(STALE) : AuthSession.setUser(profile);
+      }, function (error) {
+        // Un error de otra sesión tampoco se muestra en la actual.
+        return $q.reject(stale(generation) ? STALE : error);
+      });
     }
 
     function text(value) { return typeof value === 'string' ? value.trim() : ''; }
@@ -31,7 +35,7 @@
     function fetch() {
       var generation = AuthSession.generation();
       if (!inflight || inflightGeneration !== generation) {
-        var request = ApiClient.get('/auth/me').then(apply(generation))['finally'](function () {
+        var request = settle(ApiClient.get('/auth/me'), generation)['finally'](function () {
           if (inflight === request) { inflight = null; }
         });
         inflight = request;
@@ -60,7 +64,7 @@
     }
 
     function update(body) {
-      return ApiClient.put('/auth/me', body).then(apply(AuthSession.generation()));
+      return settle(ApiClient.put('/auth/me', body), AuthSession.generation());
     }
 
     function fullName(user) {

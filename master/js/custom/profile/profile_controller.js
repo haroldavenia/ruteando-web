@@ -185,22 +185,25 @@ App.controller('ProfileController', [
       $scope.password.alert = null;
     };
 
-    // Editar un campo retira su error de envío; en la contraseña, editar la actual retira también el de la nueva
-    // («distinta de la actual» depende de ella) y editar la nueva, el de la repetición.
+    // Editar un campo retira su error de envío; en la contraseña, editar la nueva retira también el de la repetición
+    // y editar la actual retira el «distinta de la actual» de la nueva (no un rechazo del servidor sobre la nueva).
     var previous = { profile: angular.copy($scope.profile.values), password: angular.copy($scope.password.values) };
     function clearEdited(name, form, dependents) {
       return function (values) {
         Object.keys(values).forEach(function (key) {
           if (values[key] !== previous[name][key]) {
             delete form().fieldErrors[key];
-            (dependents[key] || []).forEach(function (other) { delete form().fieldErrors[other]; });
+            (dependents[key] || []).forEach(function (rule) {
+              var other = typeof rule === 'string' ? rule : rule.field;
+              if (typeof rule === 'string' || form().fieldErrors[other] === rule.only) { delete form().fieldErrors[other]; }
+            });
           }
         });
         previous[name] = angular.copy(values);
       };
     }
     $scope.$watch('profile.values', clearEdited('profile', function () { return $scope.profile; }, {}), true);
-    $scope.$watch('password.values', clearEdited('password', function () { return $scope.password; }, { current: ['next'], next: ['repeat'] }), true);
+    $scope.$watch('password.values', clearEdited('password', function () { return $scope.password; }, { current: [{ field: 'next', only: 'profile.password.errors.SAME' }], next: ['repeat'] }), true);
 
     $scope.$on('$destroy', function () {
       [$scope.profile, $scope.password].forEach(function (form) { if (form.unblock) { $timeout.cancel(form.unblock); } });

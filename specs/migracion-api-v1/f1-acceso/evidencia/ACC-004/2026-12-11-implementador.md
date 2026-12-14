@@ -58,3 +58,14 @@ Pruebas nuevas (las cuatro fallan con el código anterior y pasan con el nuevo):
 Verificación: Karma unitarias 260/260, integración 32/32; Playwright 28/28; ESLint 0 errores; `npm test` (herramientas del arnés) 129/129.
 
 Veredicto: PASS
+
+## Adenda 2 — entradas nuevas de la verificación focalizada (2026-12-14)
+
+| Entrada | Cambio |
+| --- | --- |
+| Contendiente focalizado #1 (Baja) | `CurrentUser.settle`: un error de `/auth/me` de una sesión anterior también se rechaza como `stale` y el perfil no lo muestra |
+| Contendiente focalizado #2 (Baja) | Editar «Contraseña actual» solo retira de «Nueva contraseña» el error `profile.password.errors.SAME`; un `PASSWORD_POLICY_VIOLATION` del servidor se mantiene |
+
+Las dos pruebas nuevas fallan con el código anterior y pasan con el nuevo. Verificación: Karma unitarias 261/261, integración 32/32; Playwright de ACC-004 4/4; ESLint 0 errores.
+
+Veredicto: PASS
