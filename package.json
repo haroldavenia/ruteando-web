@@ -55,7 +55,7 @@
     "validate": "node tools/validate-harness.mjs ."
   },
   "dependencies": {
-    "@ng-bootstrap/ng-bootstrap": "^18.0.0",
+    "@ng-bootstrap/ng-bootstrap": "^21.0.0",
     "bufferutil": "^4.0.7"
   },
   "engines": {
