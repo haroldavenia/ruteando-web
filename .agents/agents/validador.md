@@ -23,3 +23,6 @@ No viste cómo se construyó el cambio y no confías en el informe del implement
 - Si la historia tiene interfaz: recorre la pantalla con el navegador de Antigravity contra `tests/mock-api` y compárala con su maqueta (columnas, acciones, estados vacío/carga/error); adjunta capturas.
 - Ejecuta las suites completas (regresión). "Compila" o "pasa el lint" no es evidencia de un CA.
 - Lo que esté fuera de la spec va como observación. No editas el repositorio. Veredicto PASS, PASS WITH GAPS o FAIL con `specs/_templates/informe-rol.md`.
+
+## Oportunidades de backend (HAR-006)
+Comprueba que la sección 12 de la spec («Mejoras del backend») recoge lo que el implementador y la evidencia muestran, y añade a tu informe la sección «Oportunidades de backend» (o «Ninguna») con lo que veas al contrastar spec, contrato y respuestas reales.

@@ -18,6 +18,9 @@ PASS | PASS WITH GAPS | FAIL
 | # | Severidad (Crítica/Alta/Media/Baja) | Criterio o regla | Archivo:línea | Cómo reproducir | Impacto |
 | --- | --- | --- | --- | --- | --- |
 
+## Oportunidades de backend
+Ninguna. (O una por línea: qué debería cambiar en el backend, evidencia —sonda, archivo:línea, contrato— y qué compensa hoy el frontend. Regla: `.agents/rules/mejoras-backend.md`.)
+
 ## Comandos ejecutados (literal)
 ```
 <comando> -> exit <n>

@@ -8,13 +8,14 @@ import {
   header, sections, ids, ticks, loadSpecs, find, lint, dod, legacyHits, trace, traceMarkdown, next, setEstado,
   lintUi, contractDiff, context, parseArgs, main, Report, INITIATIVE, issue, postmanEndpoints, matchEndpoint, postmanDiff,
   parseEndpoint, contractRefs, fixtureBase, contextPack, verdict, taggedTests, codeOnly, resolveSpec, findSpecFile, fillSpec, prInfo,
+  checkMejoras, MEJORAS,
 } from '../specs.mjs';
 
 // Cabecera mínima válida de un informe de rol (HAR-002 RF-2, RF-6).
 const INF = (v, { modelo = 'validador / Claude Opus 5.5', contexto = 'subagente limpio', extra = '' } = {}) =>
   `# Informe\n\n- Agente / modelo efectivo: ${modelo}\n- Contexto: ${contexto}\n${extra}\n## Veredicto\n${v}\n`;
 
-const SPEC = (id, { estado = 'Borrador', deps = '—', eps = '—', maq = '—', issue = '#<n> (pendiente)', extra = '', ca = null } = {}) => `# ${id}: Historia de prueba
+const SPEC = (id, { estado = 'Borrador', deps = '—', eps = '—', maq = '—', issue = '#<n> (pendiente)', extra = '', ca = null, mejoras = 'Ninguna.' } = {}) => `# ${id}: Historia de prueba
 
 | Campo | Valor |
 | --- | --- |
@@ -79,7 +80,7 @@ Ninguna.
 
 | Fecha | Cambio | Motivo | Aprobó |
 | --- | --- | --- | --- |
-`;
+${mejoras === null ? '' : `\n## 12. Mejoras del backend\n\n${mejoras}\n`}`;
 
 function repo(files) {
   const root = mkdtempSync(path.join(tmpdir(), 'specs-'));
@@ -216,7 +217,7 @@ test('next y setEstado', () => {
   setEstado(s, 'En progreso');
   assert.match(readFileSync(s.file, 'utf8'), /\| Estado \| En progreso \|/);
   const t = setEstado(find(loadSpecs(root), 'FND-003'), 'Lista', { humano: 'Harold Avenia', motivo: 'DoR ok', fecha: '2026-11-20' });
-  assert.match(t, /\| 2026-11-20 \| Estado → Lista \| DoR ok \| Harold Avenia \|\n$/);
+  assert.match(sections(t)['11. Registro de decisiones y cambios de alcance'], /\| 2026-11-20 \| Estado → Lista \| DoR ok \| Harold Avenia \|$/m);
 });
 
 test('lintUi y contractDiff', () => {
@@ -684,4 +685,226 @@ test('[HAR-004 CA-6] next, context, issue y lint --all conocen las specs de otra
   const out = l.o.join('\n');
   assert.match(out, /DoR HAR-003/, 'una HAR abierta con formato antiguo falla en lint --all');
   assert.doesNotMatch(out, /DoR HAR-001/, 'las HAR cerradas antes de HAR-004 no se revalidan');
+});
+
+// ---------- HAR-006: mejoras del backend vinculadas ----------
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const readRepo = (f) => readFileSync(path.join(REPO, f), 'utf8');
+
+/** Spec BCK mínima válida. */
+const BCK = (id, { origen = 'ACC-001', ajuste = 'Sin ajuste del frontend', backend = 'Propuesta', ca = '- **CA-1** — Dado x, Cuando y, Entonces z' } = {}) => `# ${id}: Mejora de prueba
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Borrador |
+| Estado del backend | ${backend} |
+| Iniciativa / Fase | \`migracion-api-v1\` / \`f1x-mejoras-backend\` |
+| Historia de origen | ${origen} |
+| Ajuste del frontend | ${ajuste} |
+
+## 1. Problema observado
+
+Problema.
+
+## 2. Contrato propuesto
+
+Contrato.
+
+## 3. Criterios de aceptación
+
+${ca}
+
+## 4. Ajuste del frontend
+
+Ninguno.
+
+## 5. Registro de decisiones
+
+| Fecha | Cambio | Motivo | Aprobó |
+| --- | --- | --- | --- |
+`;
+const M = `${INITIATIVE}/f1x-mejoras-backend`;
+const SEC12 = (body) => `\n## 12. Mejoras del backend\n\n${body}\n`;
+const conHecha = (txt, fecha) => `${txt}| ${fecha} | Estado → Hecha | x | Harold Avenia |\n`;
+
+test('[HAR-006 CA-1] la plantilla de informe y los cinco roles piden «Oportunidades de backend»; la de historia trae la sección 12', () => {
+  assert.match(readRepo('specs/_templates/informe-rol.md'), /^## Oportunidades de backend$/m);
+  assert.match(readRepo('specs/_templates/spec-historia.md'), /^## 12\. Mejoras del backend$/m);
+  assert.match(readRepo('specs/_templates/spec-backend.md'), /\| Historia de origen \|[\s\S]*\| Ajuste del frontend \|/);
+  for (const rol of ['orquestador', 'implementador', 'validador', 'contendiente', 'calidad-seguridad']) {
+    assert.match(readRepo(`.agents/agents/${rol}.md`), /Oportunidades de backend|Mejoras del backend/, rol);
+  }
+  assert.match(readRepo('.agents/rules/mejoras-backend.md'), /^trigger: always_on$/m);
+  assert.match(readRepo('AGENTS.md'), /8\. \*\*Mejoras del backend vinculadas\.\*\*/);
+});
+
+test('[HAR-006 CA-2] dod exige la sección 12 («Ninguna» o filas con BCK existente) salvo en historias cerradas antes de HAR-006', () => {
+  const ok = INF('PASS');
+  const base = (spec) => ({
+    [`${F}/FND-001-a.md`]: spec,
+    [`${F}/evidencia/FND-001/2026-12-16-implementador.md`]: '- Agente / modelo efectivo: implementador / Claude Opus 5.5\ninforme',
+    [`${F}/evidencia/FND-001/2026-12-16-validador.md`]: ok,
+    [`${F}/evidencia/FND-001/2026-12-16-contendiente.md`]: INF('PASS', { modelo: 'contendiente / Gemini Pro', extra: '- Modelo de la sesión principal: Claude Opus 5.5' }),
+    [`${F}/evidencia/FND-001/2026-12-16-calidad-seguridad.md`]: ok,
+    [`${M}/BCK-001-x.md`]: BCK('BCK-001', { origen: 'FND-001' }),
+    'tests/unit/a.spec.js': "it('[FND-001 CA-1] hace algo', () => {});",
+  });
+  const spec = SPEC('FND-001', { mejoras: null }).replace('| CA-1 | | | x |', '| CA-1 | t | c | x |');
+  const run = (s) => { const c = context(repo(base(s))); return dod(find(c.specs, 'FND-001'), c); };
+  const sin = run(spec);
+  assert.match(sin.toString(), /FAIL\] sección «12\. Mejoras del backend» rellena/);
+  assert.equal(run(spec + SEC12('Ninguna.')).passed, true);
+  const tabla = (fila) => SEC12(`| BCK | Mejora | Evidencia | AJU |\n| --- | --- | --- | --- |\n${fila}`);
+  assert.equal(run(spec + tabla('| BCK-001 | m | e | — |')).passed, true);
+  assert.match(run(spec + tabla('| — | m | e | — |')).toString(), /FAIL\] sección 12: cada mejora con su BCK-nnn en la primera columna \(1 filas sin BCK\)/);
+  assert.match(run(spec + tabla('| BCK-009 | m | e | — |')).toString(), /FAIL\] sección 12: BCK-009 existe/);
+  assert.match(run(conHecha(spec, '2026-12-01')).toString(), /PASS\] sección 12 no exigida \(hecha el 2026-12-01/);
+  assert.match(run(conHecha(spec, '2026-12-20')).toString(), /FAIL\] sección «12\. Mejoras del backend»/);
+});
+
+test('[HAR-006 CA-3] lint de BCK y AJU exige el vínculo recíproco con la historia de origen y entre ellas', () => {
+  const origen = SPEC('ACC-001', { mejoras: '| BCK | Mejora | Evidencia | AJU |\n| --- | --- | --- | --- |\n| BCK-001 | m | e | AJU-001 |' });
+  const aju = SPEC('AJU-001', { deps: 'BCK-001' });
+  const files = {
+    [`${F}/ACC-001-a.md`]: origen,
+    [`${M}/BCK-001-x.md`]: BCK('BCK-001', { ajuste: 'AJU-001' }),
+    [`${M}/AJU-001-y.md`]: aju,
+  };
+  let ctx = context(repo(files));
+  assert.equal(lint(find(ctx.specs, 'BCK-001'), ctx).passed, true, lint(find(ctx.specs, 'BCK-001'), ctx).toString());
+  const ajuLint = lint(find(ctx.specs, 'AJU-001'), ctx);
+  assert.match(ajuLint.toString(), /PASS\] BCK-001 enlaza AJU-001/);
+  ctx = context(repo({
+    [`${F}/ACC-001-a.md`]: SPEC('ACC-001'),
+    [`${M}/BCK-001-x.md`]: BCK('BCK-001', { origen: '—', ajuste: 'AJU-002', backend: 'Quizá', ca: '- **CA-1** — sin formato' }).replace('## 2. Contrato propuesto\n\nContrato.', '## 2. Contrato propuesto\n'),
+    [`${M}/BCK-002-x.md`]: BCK('BCK-002', { ajuste: '—' }),
+    [`${M}/AJU-001-y.md`]: SPEC('AJU-001', { deps: 'BCK-002' }),
+    [`${M}/AJU-003-z.md`]: SPEC('AJU-003'),
+  }));
+  const f1 = lint(find(ctx.specs, 'BCK-001'), ctx).rows.filter((x) => x[0] === 'FAIL').map((x) => x[1]).join('\n');
+  for (const frag of ['Estado del backend válido', 'historia de origen declarada', 'Contrato propuesto', 'CA-1 en formato', 'AJU-002 existe y depende']) assert.match(f1, new RegExp(frag));
+  assert.match(lint(find(ctx.specs, 'BCK-002'), ctx).toString(), /FAIL\] ACC-001 registra BCK-002 en la primera columna[\s\S]*FAIL\] Ajuste del frontend: AJU-nnn/);
+  assert.match(lint(find(ctx.specs, 'AJU-001'), ctx).toString(), /FAIL\] BCK-002 enlaza AJU-001/);
+  assert.match(lint(find(ctx.specs, 'AJU-003'), ctx).toString(), /FAIL\] AJU depende de al menos una BCK/);
+});
+
+test('[HAR-006 CA-3] dod de una BCK: cerrada por el backend y, si se entregó, cada criterio con su sonda en tests/api', () => {
+  const ctx = context(repo({
+    [`${M}/BCK-001-x.md`]: BCK('BCK-001', { backend: 'Entregada' }).replace('| Estado | Borrador |', '| Estado | Lista |'),
+    [`${M}/BCK-002-x.md`]: BCK('BCK-002'),
+    'tests/api/b.api.test.mjs': "probe('[BCK-001 CA-1] responde lo nuevo', [], async () => {});",
+  }));
+  assert.equal(dod(find(ctx.specs, 'BCK-001'), ctx).passed, true, dod(find(ctx.specs, 'BCK-001'), ctx).toString());
+  assert.match(dod(find(ctx.specs, 'BCK-002'), ctx).toString(), /FAIL\] Estado del backend cerrado \(Propuesta\)/);
+});
+
+test('[HAR-006 CA-4] cerrar-fase revisa las mejoras del backend y abre la fase intermedia o deja constancia', () => {
+  const skill = readRepo('.agents/skills/cerrar-fase/SKILL.md');
+  assert.match(skill, /f<N>x-mejoras-backend/);
+  assert.match(skill, /BCK-nnn[\s\S]*AJU-nnn/);
+  assert.match(skill, /entrega-backend\.md/);
+  assert.match(skill, /Sin mejoras del backend/);
+  assert.match(readRepo('.agents/skills/entregar-historia/SKILL.md'), /sección 12/);
+  assert.match(readRepo('specs/migracion-api-v1/README.md'), /## Fases intermedias de mejoras del backend \(HAR-006\)/);
+});
+
+test('[HAR-006 CA-5] validate-harness acepta la regla nueva y los roles actualizados', async () => {
+  const { validateRepo } = await import('../validate-harness.mjs');
+  const res = validateRepo(REPO);
+  const errors = Array.isArray(res) ? res : (res.errors || []);
+  assert.deepEqual(errors, []);
+});
+
+test('[HAR-006 CA-2] la sección 12 rechaza prosa, viñetas, tablas vacías, «Ninguna» con filas y BCK de otra historia', () => {
+  const spec = SPEC('FND-001', { mejoras: null }).replace('| CA-1 | | | x |', '| CA-1 | t | c | x |');
+  const files = (sec12) => ({
+    [`${F}/FND-001-a.md`]: spec + SEC12(sec12),
+    [`${F}/ACC-001-a.md`]: SPEC('ACC-001'),
+    [`${M}/BCK-001-x.md`]: BCK('BCK-001', { origen: 'FND-001' }),
+    [`${M}/BCK-002-x.md`]: BCK('BCK-002', { origen: 'ACC-001' }),
+  });
+  const fails = (sec12) => { const c = context(repo(files(sec12))); const r = new Report('x'); checkMejoras(find(c.specs, 'FND-001'), c, r); return r.rows.filter((x) => x[0] === 'FAIL').map((x) => x[1]).join('\n'); };
+  const T = (filas) => `| BCK | Mejora | Evidencia | AJU |\n| --- | --- | --- | --- |\n${filas}`;
+  assert.match(fails('Pendiente de revisar.'), /«Ninguna» o una tabla/);
+  assert.match(fails('- falta algo en el backend'), /sin viñetas/);
+  assert.match(fails(T('')), /«Ninguna» o una tabla/);
+  assert.match(fails(`Ninguna.\n\n${T('| BCK-001 | m | e | — |')}`), /«Ninguna» sin filas ni viñetas/);
+  assert.match(fails('Ninguna.\n- salvo esto'), /«Ninguna» sin filas ni viñetas/);
+  assert.match(fails(T('| — | m BCK-001 | e | — |')), /1 filas sin BCK/);
+  assert.match(fails(T('| BCK-002 | m | e | — |')), /BCK-002 tiene a FND-001 como historia de origen/);
+  assert.match(fails(`  ${T('  | BCK-0010 | m | e | — |')}`), /1 filas sin BCK/);
+  assert.equal(fails(`Intro.\n\n${T('| BCK-001 | m | e | — |')}`), '');
+  assert.equal(fails('Ninguna. (texto aclaratorio)'), '');
+  assert.match(fails('Ninguna.\n\n| — | mejora sin ID | e | — |'), /«Ninguna» sin filas ni viñetas/);
+  assert.match(fails(`${T('| BCK-001 | m | e | — |')}\n\n| — | mejora sin ID | e | — |`), /1 filas sin BCK/);
+});
+
+test('[HAR-006 CA-2] exención: cuenta el último cambio de estado (reaperturas) y también las descartadas antes de HAR-006', () => {
+  const spec = SPEC('FND-001', { mejoras: null });
+  const run = (extra) => { const c = context(repo({ [`${F}/FND-001-a.md`]: spec + extra })); const r = new Report('x'); checkMejoras(c.specs[0], c, r); return r.toString(); };
+  assert.match(run('| 2026-12-01 | Estado → Descartada | x | Harold Avenia |\n'), /PASS\] sección 12 no exigida \(descartada el 2026-12-01/);
+  assert.match(run('| 2026-12-01 | Estado → Hecha | x | Harold Avenia |\n| 2026-12-18 | Estado → Lista | x | Harold Avenia |\n'), /FAIL\] sección «12\. Mejoras del backend»/);
+});
+
+test('[HAR-006 CA-3] lint de BCK: sin marcadores de plantilla, sin «Archivos autorizados», con todas sus AJU y sin coincidencias por subcadena', () => {
+  const ctx = context(repo({
+    [`${F}/ACC-001-a.md`]: SPEC('ACC-001', { mejoras: '| BCK | Mejora | Evidencia | AJU |\n| --- | --- | --- | --- |\n| BCK-0010 | m | e | — |' }),
+    [`${M}/BCK-001-x.md`]: BCK('BCK-001', { ajuste: 'AJU-nnn · o «Sin ajuste del frontend»' }) + '\n**Archivos autorizados**\n- `master/js/app.js`\n',
+    [`${M}/AJU-005-y.md`]: SPEC('AJU-005', { deps: 'BCK-001' }),
+  }));
+  const f = lint(find(ctx.specs, 'BCK-001'), ctx).rows.filter((x) => x[0] === 'FAIL').map((x) => x[1]).join('\n');
+  for (const frag of ['marcadores de la plantilla', 'Archivos autorizados', 'faltan AJU-005', 'ACC-001 registra BCK-001 en la primera columna']) assert.match(f, new RegExp(frag));
+  assert.doesNotMatch(f, /AJU-005, AJU-005/);
+});
+
+test('[HAR-006 CA-3] una AJU solo sale de Borrador con su BCK entregada; next() no ofrece BCK ni AJU con la BCK pendiente', () => {
+  const origen = SPEC('ACC-001', { estado: 'Hecha', mejoras: '| BCK | Mejora | Evidencia | AJU |\n| --- | --- | --- | --- |\n| BCK-001 | m | e | AJU-001 |\n| BCK-002 | m | e | AJU-002 |' });
+  const ctx = context(repo({
+    [`${F}/ACC-001-a.md`]: origen,
+    [`${M}/BCK-001-x.md`]: BCK('BCK-001', { ajuste: 'AJU-001' }).replace('| Estado | Borrador |', '| Estado | Lista |'),
+    [`${M}/BCK-002-x.md`]: BCK('BCK-002', { ajuste: 'AJU-002', backend: 'Entregada' }),
+    [`${M}/AJU-001-y.md`]: SPEC('AJU-001', { deps: 'BCK-001', estado: 'Lista', issue: '#1' }),
+    [`${M}/AJU-002-y.md`]: SPEC('AJU-002', { deps: 'BCK-002', estado: 'Lista', issue: '#2' }),
+  }));
+  assert.match(lint(find(ctx.specs, 'AJU-001'), ctx).toString(), /FAIL\] BCK-001 entregada por el backend antes de que AJU-001 pase a Lista \(Propuesta\)/);
+  assert.match(lint(find(ctx.specs, 'AJU-002'), ctx).toString(), /PASS\] BCK-002 entregada por el backend/);
+  const n = next(ctx.specs, ctx.allSpecs);
+  assert.deepEqual(n.listas, ['AJU-002']);
+  assert.equal([...n.listas, ...n.paraDoR, ...n.enCurso].some((id) => id.startsWith('BCK-')), false);
+});
+
+test('[HAR-006 CA-3] dod de BCK: fuera de Borrador, con criterios únicos y sondas sin .only', () => {
+  const ctx = context(repo({
+    [`${M}/BCK-001-x.md`]: BCK('BCK-001', { backend: 'Entregada', ca: '- **CA-1** — Dado a, Entonces b\n- **CA-1** — Dado c, Entonces d' }),
+    [`${M}/BCK-002-x.md`]: BCK('BCK-002', { backend: 'Entregada', ca: 'Sin criterios.' }),
+    'tests/api/b.api.test.mjs': "test.only('[BCK-001 CA-1] x', () => {});",
+  }));
+  const f1 = dod(find(ctx.specs, 'BCK-001'), ctx).toString();
+  for (const frag of ['fuera de Borrador', 'sin números repetidos', '.only']) assert.match(f1, new RegExp(`FAIL\\] [^\\n]*${frag.replace('.', '\\.')}`));
+  assert.match(dod(find(ctx.specs, 'BCK-002'), ctx).toString(), /FAIL\] 0 criterios/);
+});
+
+test('[HAR-006 CA-4] setEstado escribe la fila en el registro aunque haya sección 12 detrás (y en la sección 5 de una BCK); trace --fase incluye la fase intermedia', () => {
+  const root = repo({
+    [`${F}/FND-001-a.md`]: SPEC('FND-001').replace(/\n/g, '\r\n'),
+    [`${INITIATIVE}/f0x-mejoras-backend/BCK-001-x.md`]: BCK('BCK-001', { origen: 'FND-001' }).replace('f1x-mejoras-backend', 'f0x-mejoras-backend'),
+    [`${T}/endpoint-coverage.json`]: { items: [] },
+    [`${T}/legacy-inventory.json`]: { items: [] },
+  });
+  let ctx = context(root);
+  const txt = setEstado(find(ctx.specs, 'FND-001'), 'Lista', { humano: 'Harold Avenia', fecha: '2026-12-17' });
+  const sec = sections(txt.replace(/\r\n/g, '\n'));
+  assert.match(sec['11. Registro de decisiones y cambios de alcance'], /\| 2026-12-17 \| Estado → Lista \|/);
+  assert.doesNotMatch(sec[MEJORAS], /Estado → Lista/);
+  assert.doesNotMatch(txt.replace(/\r\n/g, ''), /\n/);
+  const btxt = setEstado(find(ctx.specs, 'BCK-001'), 'Lista', { humano: 'Harold Avenia', fecha: '2026-12-17' });
+  assert.match(sections(btxt)['5. Registro de decisiones'], /Estado → Lista/);
+  const mencion = SPEC('FND-005').replace('Objetivo.', 'Ver `## 11. Registro de decisiones y cambios de alcance` para historial.');
+  const mtxt = setEstado({ id: 'FND-005', text: mencion, file: path.join(root, 'm.md') }, 'Lista', { humano: 'Harold Avenia', fecha: '2026-12-17' });
+  assert.doesNotMatch(sections(mtxt)['1. Objetivo y contexto'], /Estado → Lista/);
+  assert.match(sections(mtxt)['11. Registro de decisiones y cambios de alcance'], /Estado → Lista/);
+  assert.throws(() => setEstado({ id: 'FND-009', text: '# FND-009: x\n| Estado | Borrador |\n', file: path.join(root, 'x.md') }, 'Lista', { humano: 'Harold Avenia' }), /falta la sección/);
+  ctx = context(root);
+  assert.match(trace(ctx, { fase: 'f0-fundaciones' }).problems.join('\n'), /BCK-001 sin cerrar/);
+  assert.equal(contextPack(find(ctx.specs, 'BCK-001'), ctx).includes('## 2. Contrato propuesto'), true);
 });

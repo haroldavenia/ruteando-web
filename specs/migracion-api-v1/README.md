@@ -78,6 +78,10 @@ Hallazgos Baja aceptados sin cambio en una historia porque afectan a varias pant
 | P-2 | ACC-004 D3 (calidad-seguridad #2) | Bloqueo por 429 (`Retry-After`, `isBlocked`, cancelación del `$timeout`) repetido en login, registro, verificación, recuperación, restablecimiento y perfil | Pantallas que envían formularios | Extraer un helper común (p. ej. `RateLimitGate`) en una historia de refactor; las nuevas pantallas lo usan en cuanto exista |
 | P-3 | ACC-004 D3 (calidad-seguridad #4) | `aria-describedby` apunta a un `p#…-error` que solo existe con `ng-if` cuando hay error (referencia vacía el resto del tiempo) | Registro, restablecimiento, perfil y formularios futuros | Usar `ng-show` o un contenedor de ayuda siempre presente; corregir en todas las pantallas a la vez |
 
+## Fases intermedias de mejoras del backend (HAR-006)
+
+Cada historia crea en Borrador las `BCK` de las mejoras que detecta, en `f<N>x-mejoras-backend/`. Al cerrar cada fase se revisan de nuevo sus historias y el contrato y, si hay mejoras del backend, se completa `f<N>x-mejoras-backend/` (p. ej. `f1x-mejoras-backend`) antes de la fase siguiente, con una spec `BCK-nnn` por mejora (lado backend, plantilla `specs/_templates/spec-backend.md`) y, si lo ya implementado debe cambiar, su `AJU-nnn` (lado frontend, depende de la `BCK`). Las `BCK` se entregan al equipo del backend en `entrega-backend.md`; las `AJU` pasan a `Lista` cuando su `BCK` está «Entregada». Regla: `.agents/rules/mejoras-backend.md`.
+
 ## Regla de navegación y roles (ACC-005)
 
 Toda historia que construya una pantalla:
