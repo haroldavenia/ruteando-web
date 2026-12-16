@@ -1,0 +1,11 @@
+---
+trigger: always_on
+---
+
+# Mejoras del backend (HAR-006)
+Premisa del proyecto (Harold Avenia, 2026-12-15): **toda oportunidad de mejora del backend se hace saber**, con specs separadas de backend y de frontend y vinculadas entre sí.
+- **Detectar.** Cualquier rol que vea algo que el backend debería cambiar (contrato incompleto o contradictorio, documentación que no coincide con la respuesta real, código de error fuera del catálogo, configuración del entorno, una regla que obliga al frontend a compensar) lo anota en su informe, sección «Oportunidades de backend» (o «Ninguna»), con la evidencia (sonda, archivo:línea, informe). Una mejora solo dicha en el chat no cuenta.
+- **Registrar en la historia.** El orquestador la pasa a la sección «12. Mejoras del backend» de la spec. Al cerrar la historia, esa sección dice «Ninguna» o tiene una fila por mejora con su `BCK-nnn` (`node tools/specs.mjs dod <ID>` lo exige en las historias cerradas desde el 2026-12-16).
+- **Separar y vincular.** Lado backend: spec `BCK-nnn` (plantilla `specs/_templates/spec-backend.md`): historia de origen, problema con evidencia, contrato propuesto, criterios verificables por sonda en `tests/api/`, estado del backend (Propuesta · Aceptada · Entregada · Rechazada). Lado frontend: spec de historia `AJU-nnn` que depende de su `BCK` y ajusta lo ya implementado; solo pasa a `Lista` cuando la `BCK` está «Entregada». La `BCK` enlaza su `AJU` (o dice «Sin ajuste del frontend») y la historia de origen registra la `BCK` en su sección 12: `node tools/specs.mjs lint <ID>` comprueba los vínculos.
+- **Fase intermedia.** Al cerrar cada fase (`/cerrar-fase`) se revisan de nuevo todas sus historias y el contrato. Si hay mejoras, se abre `specs/migracion-api-v1/f<N>x-mejoras-backend/` con sus `BCK` y `AJU` antes de abrir la fase siguiente, y se genera el documento de entrega al equipo del backend (formato de `docs/contracts/source/BACKEND_PENDIENTES_RESPUESTA.md`). Si no hay, `cierre-<fase>.md` deja constancia de «Sin mejoras del backend».
+- **Límites.** Una `BCK` nunca autoriza código de frontend y una `AJU` nunca describe cambios del backend. Las `BCK` se entregan como documento: los agentes no escriben en el repositorio del backend.

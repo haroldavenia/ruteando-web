@@ -85,3 +85,9 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 ## 11. Registro de decisiones y cambios de alcance
 | Fecha | Cambio | Motivo | Aprobó |
 | --- | --- | --- | --- |
+
+## 12. Mejoras del backend
+Ninguna. (Si hay: una fila por mejora; el ID `BCK-nnn` se asigna en la fase intermedia `f<N>x-mejoras-backend`.)
+
+| BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
+| --- | --- | --- | --- |

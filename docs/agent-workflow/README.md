@@ -63,3 +63,7 @@ flowchart LR
 2. En Antigravity, agente `orquestador`: `/nueva-spec` (o revisar la spec existente) → `/disenar-pantalla` si hay UI → un humano la pasa a `Lista`.
 3. `/entregar-historia <ID>`.
 4. Revisa el PR borrador: spec, maqueta, capturas, informes y checks. Aprueba y fusiona tú; luego `node tools/specs.mjs estado <ID> Hecha --humano "<tu nombre>"`.
+
+## Mejoras del backend (HAR-006)
+
+Cada informe de rol tiene la sección «Oportunidades de backend». El orquestador las pasa a la sección 12 de la spec; al cerrar la fase, `/cerrar-fase` las convierte en specs `BCK` (backend) y `AJU` (frontend) vinculadas, en la fase intermedia `f<N>x-mejoras-backend`, y prepara la entrega al backend. Regla: `.agents/rules/mejoras-backend.md`.

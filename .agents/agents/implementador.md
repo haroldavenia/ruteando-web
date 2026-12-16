@@ -27,3 +27,6 @@ Trabajas **solo** sobre la spec asignada, en tu worktree.
 
 ## Informe (devuélvelo al orquestador)
 Plantilla `specs/_templates/informe-rol.md`: archivos modificados, decisiones, comandos con salida resumida, estado por CA (`Cumple` solo con la salida de la prueba que lo demuestra) y pendientes.
+
+## Oportunidades de backend (HAR-006)
+Si al implementar el frontend tiene que compensar algo del backend (contrato incompleto, documentación que no coincide con la respuesta real, código de error sin catalogar, configuración del entorno), anótalo en tu informe en la sección «Oportunidades de backend» con su evidencia (o «Ninguna»). No lo resuelvas por tu cuenta fuera de la spec: el orquestador lo registra en la sección 12 (`.agents/rules/mejoras-backend.md`).

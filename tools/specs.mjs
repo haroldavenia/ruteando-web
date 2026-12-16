@@ -15,6 +15,14 @@ export const SECCIONES = ['1. Objetivo y contexto', '2. Historia de usuario', '3
   '5. Criterios de aceptación', '6. Diseño y restricciones técnicas', '7. Casos de prueba esperados',
   '8. Excepciones de cobertura', '9. Dependencias, riesgos y preguntas abiertas', '10. Trazabilidad (se completa al cerrar)',
   '11. Registro de decisiones y cambios de alcance'];
+// HAR-006: mejoras del backend. Specs BCK (lado backend) y AJU (ajuste del frontend), vinculadas entre sí y con la
+// historia de origen; la sección 12 de las historias las registra («Ninguna» o filas con su BCK).
+export const BCK_SECCIONES = ['1. Problema observado', '2. Contrato propuesto', '3. Criterios de aceptación', '4. Ajuste del frontend',
+  '5. Registro de decisiones'];
+export const ESTADOS_BACKEND = ['Propuesta', 'Aceptada', 'Entregada', 'Rechazada'];
+export const MEJORAS = '12. Mejoras del backend';
+// Las historias cerradas antes de HAR-006 no tienen sección 12: su revisión es la del cierre de su fase.
+export const MEJORAS_DESDE = '2026-12-16';
 export const UI_SECCIONES = ['Tokens', 'Componentes', 'Patrones de pantalla', 'Accesibilidad', 'Textos e i18n'];
 const AGENTE = /\b(agente|agent|claude|gemini|antigravity|bot|gpt|copilot|arnés|ia)\b/i;
 
@@ -135,7 +143,50 @@ export class Report {
   }
 }
 
+/** Spec por ID en cualquier iniciativa, o null. */
+function specById(ctx, id) {
+  const s = [...ctx.specs, ...(ctx.allSpecs || [])].find((x) => x.id === id);
+  if (s) return s;
+  try { return parseSpec(findSpecFile(ctx.root, id), ctx.root); } catch { return null; }
+}
+
+/** Criterios de una spec BCK: «- **CA-n** — Dado … Entonces …» (sin RF: es una petición al backend). */
+function backendCriteria(text) {
+  return [...text.matchAll(/^- \*\*CA-(\d+)\*\* — (.*)$/gm)].map((m) => ({ n: Number(m[1]), text: m[2] }));
+}
+
+/** DoR de una spec BCK (HAR-006 RF-3): origen, estado del backend, contrato, criterios y vínculo con su AJU. */
+export function lintBackend(s, ctx) {
+  const r = new Report(`DoR ${s.id} (backend)`);
+  r.check(ESTADOS.includes(s.estado), `Estado válido (${s.estado})`);
+  r.check(Boolean(s.fase), 'Iniciativa / Fase informada');
+  r.check(ESTADOS_BACKEND.includes(s.h['Estado del backend']), `Estado del backend válido (${s.h['Estado del backend'] || 'sin declarar'})`);
+  const origen = ids(s.h['Historia de origen']);
+  r.check(origen.length > 0, 'historia de origen declarada');
+  for (const id of origen) {
+    const o = specById(ctx, id);
+    r.check(Boolean(o), `historia de origen ${id} existe`);
+    if (o) r.check((o.sec[MEJORAS] || '').includes(s.id), `${id} registra ${s.id} en su sección 12`);
+  }
+  for (const k of BCK_SECCIONES) r.check(k in s.sec && s.sec[k].trim().length > 0, `sección «${k}»`);
+  const cas = backendCriteria(s.text);
+  r.check(cas.length > 0, `${cas.length} criterios de aceptación`);
+  for (const c of cas) r.check(/\b(Dado|Given)\b/.test(c.text) && /\b(Entonces|Then)\b/.test(c.text), `CA-${c.n} en formato Dado … Entonces`);
+  const ajuste = s.h['Ajuste del frontend'] || '';
+  const ajus = ids(ajuste).filter((id) => id.startsWith('AJU-'));
+  if (ajus.length) {
+    for (const id of ajus) {
+      const a = specById(ctx, id);
+      r.check(Boolean(a) && a.deps.includes(s.id), `${id} existe y depende de ${s.id}`);
+    }
+  } else {
+    r.check(/sin ajuste del frontend/i.test(ajuste), 'Ajuste del frontend: AJU-nnn o «Sin ajuste del frontend»');
+  }
+  return r;
+}
+
 export function lint(s, ctx) {
+  if (s.id && s.id.startsWith('BCK-')) return lintBackend(s, ctx);
   const r = new Report(`DoR ${s.id}`);
   const known = new Set([...ctx.specs, ...(ctx.allSpecs || [])].map((x) => x.id));
   // Dependencias de otras iniciativas (HAR-*): existen si hay spec en specs/ (HAR-004 RF-6).
@@ -169,6 +220,41 @@ export function lint(s, ctx) {
   if (s.estado !== 'Borrador' && s.estado !== 'Descartada') {
     r.check(!/Pregunta \*\*bloqueante\*\*/.test(s.sec['9. Dependencias, riesgos y preguntas abiertas'] || ''), 'sin preguntas bloqueantes abiertas (DoR)');
     r.check(/\| Issue \| #\d+/.test(s.text), 'Issue enlazado (DoR)');
+  }
+  // Un ajuste del frontend (AJU) depende de su BCK y la BCK lo enlaza (HAR-006 RF-3).
+  if (s.id && s.id.startsWith('AJU-')) {
+    const bcks = s.deps.filter((d) => d.startsWith('BCK-'));
+    r.check(bcks.length > 0, 'AJU depende de al menos una BCK');
+    for (const id of bcks) {
+      const b = specById(ctx, id);
+      r.check(Boolean(b) && ids(b.h['Ajuste del frontend']).includes(s.id), `${id} enlaza ${s.id} en «Ajuste del frontend»`);
+    }
+  }
+  return r;
+}
+
+/** Sección 12 (HAR-006 RF-2): «Ninguna», o cada fila de la tabla con una BCK que exista. */
+export function checkMejoras(s, ctx, r) {
+  const registro = s.sec['11. Registro de decisiones y cambios de alcance'] || '';
+  const hecha = (/^\| (\d{4}-\d{2}-\d{2}) \| Estado → Hecha \|/m.exec(registro) || [])[1];
+  if (hecha && hecha < MEJORAS_DESDE) {
+    r.check(true, `sección 12 no exigida (historia cerrada el ${hecha}, antes de HAR-006)`);
+    return r;
+  }
+  const texto = s.sec[MEJORAS];
+  if (!r.check(Boolean(texto && texto.trim()), 'sección «12. Mejoras del backend» rellena («Ninguna» o filas con BCK-nnn)')) return r;
+  if (/^\s*Ninguna\b/m.test(texto) && !/^\|/m.test(texto)) return r;
+  const filas = [];
+  let enTabla = 0;
+  for (const l of texto.split('\n')) {
+    if (!/^\|/.test(l)) { enTabla = 0; continue; }
+    enTabla += 1;
+    if (enTabla > 2) filas.push(l);
+  }
+  const sinId = filas.filter((l) => !ids(l).some((id) => id.startsWith('BCK-')));
+  r.check(sinId.length === 0, `sección 12: cada mejora con su BCK-nnn${sinId.length ? ` (${sinId.length} filas sin BCK)` : ''}`);
+  for (const id of [...new Set(filas.flatMap((l) => ids(l)).filter((x) => x.startsWith('BCK-')))]) {
+    r.check(Boolean(specById(ctx, id)), `sección 12: ${id} existe`);
   }
   return r;
 }
@@ -242,6 +328,7 @@ export function taggedTests(src, tag) {
 const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 export function dod(s, ctx) {
+  if (s.id && s.id.startsWith('BCK-')) return dodBackend(s, ctx);
   const r = new Report(`DoD ${s.id}`);
   const ev = path.join(path.dirname(s.file), 'evidencia', s.id);
   // Orden por fecha y secuencia del día: AAAA-MM-DD-<rol>.md < AAAA-MM-DD-2-<rol>.md < día siguiente.
@@ -285,6 +372,19 @@ export function dod(s, ctx) {
   r.check(sinFila.length === 0, `sección 10 con una fila por CA${sinFila.length ? ` (faltan ${sinFila.join(', ')})` : ''}`);
   const hits = legacyHits(ctx.root).filter((h) => h.owner === s.id);
   r.check(hits.length === 0, `legacy-scan de ${s.id}: ${hits.length} coincidencias`);
+  return checkMejoras(s, ctx, r);
+}
+
+/** DoD de una BCK: entregada por el backend y cada criterio con su sonda etiquetada en tests/api. */
+export function dodBackend(s, ctx) {
+  const r = new Report(`DoD ${s.id} (backend)`);
+  r.check(['Entregada', 'Rechazada'].includes(s.h['Estado del backend']), `Estado del backend cerrado (${s.h['Estado del backend'] || 'sin declarar'})`);
+  if (s.h['Estado del backend'] === 'Entregada') {
+    for (const c of backendCriteria(s.text)) {
+      const tag = `[${s.id} CA-${c.n}]`;
+      r.check(ctx.tests.some(([f, src]) => /tests\/api\//.test(f.split(path.sep).join('/')) && taggedTests(src, tag) > 0), `CA-${c.n} tiene sonda etiquetada ${tag} en tests/api`);
+    }
+  }
   return r;
 }
 

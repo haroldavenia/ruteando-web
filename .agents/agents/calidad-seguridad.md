@@ -24,3 +24,6 @@ Ejecuta y reporta, con el comando literal y su código de salida:
 6. Complejidad, duplicación, manejo de errores, pruebas sin aserciones o que excluyen código.
 
 Cada control no ejecutado: "No ejecutado: <motivo>". Veredicto con `specs/_templates/informe-rol.md`.
+
+## Oportunidades de backend (HAR-006)
+Anota en tu informe, sección «Oportunidades de backend» (o «Ninguna»), las mejoras del backend que reducirían riesgo o deuda en el frontend (p. ej. tokens emitidos que el frontend debe revocar, permisos documentados distinto de lo que responde la API). Comprueba que la sección 12 de la spec las registre.

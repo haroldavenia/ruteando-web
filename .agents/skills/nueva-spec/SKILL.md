@@ -13,3 +13,7 @@ description: Crea o completa una spec atómica de historia a partir de la planti
 6. Si hay interfaz, `/disenar-pantalla <ID>` y enlaza la maqueta.
 7. Registra endpoints y legacy en `specs/migracion-api-v1/trazabilidad/*.json`; `node tools/specs.mjs lint <ID>` y `trace` en PASS.
 8. Issue: `node tools/specs.mjs issue <ID> --write` y el comando `gh issue create …` que imprime (con confirmación humana); anota el número en la spec. Deja `Borrador`; un humano la pasa a `Lista`. Si la spec cambia, actualiza el Issue con `gh issue edit <n> --body-file .tmp/issues/<ID>.md`.
+
+## Mejoras del backend (HAR-006)
+- Una spec de historia incluye la sección «12. Mejoras del backend» («Ninguna» al empezar).
+- Una mejora del backend se especifica con `specs/_templates/spec-backend.md` (`BCK-nnn`) en la fase intermedia; el ajuste del frontend que provoca es una historia `AJU-nnn` que depende de ella. Regla: `.agents/rules/mejoras-backend.md`.

@@ -31,3 +31,6 @@ Declara en el informe qué modelo usas y cuál usa la sesión principal (te lo i
 - Scripts temporales solo en el directorio temporal del sistema.
 - Cada hallazgo: severidad, pasos ejecutables, observado vs. esperado, impacto. Sin reproducción = "hipótesis".
 - Veredicto PASS, PASS WITH GAPS o FAIL con `specs/_templates/informe-rol.md`.
+
+## Oportunidades de backend (HAR-006)
+Cuando un fallo nazca del backend (o el frontend tenga que compensarlo), además del hallazgo anota en tu informe, sección «Oportunidades de backend», la mejora que lo evitaría y su evidencia (o «Ninguna»). Revisa también que la sección 12 de la spec sea fiel.

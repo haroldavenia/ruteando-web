@@ -10,6 +10,7 @@ Proyecto: **ruteando-web** — panel web de planificación de rutas en **Angular
 5. **Alcance cerrado.** Solo se editan los "Archivos autorizados" de la spec. Un cambio de alcance se registra primero en la sección 11 y lo aprueba un humano.
 6. **Seguridad.** Nunca escribas, copies ni imprimas secretos, tokens, contraseñas (tampoco las de `.env`) ni datos personales en código, evidencia o logs. Nunca ejecutes acciones destructivas contra el backend compartido ni `push --force`/`reset --hard` en ramas compartidas.
 7. **Git lo ejecuta la persona.** Los agentes no ejecutan `git add`, `commit`, `push`, `rebase`, `reset` ni `merge`, ni piden salir del sandbox para ellos: entregan a la persona los comandos en dos partes por commit: preparar (`git add` con rutas concretas + `git diff --cached --stat`) y, cuando la persona confirma el stat, `git commit` (y `git push`). Sin `Read-Host`: al pegarse en PowerShell se come la línea siguiente. Formato en `.agents/rules/github-flow.md`. Ahorra créditos y evita commits con contenido o mensaje equivocados.
+8. **Mejoras del backend vinculadas.** Toda oportunidad de mejora del backend se registra con spec `BCK` (backend) y, si cambia lo implementado, `AJU` (frontend), vinculadas entre sí y con la historia de origen; al cerrar cada fase se revisa todo y, si hay mejoras, se abre la fase intermedia `f<N>x-mejoras-backend`. Regla: `.agents/rules/mejoras-backend.md` (HAR-006).
 
 ## 2. Jerarquía de fuentes de verdad
 1. ADR aceptados (`docs/architecture/adr/`)
@@ -64,7 +65,7 @@ gh issue view <n> · gh pr create --draft    # requiere gh autenticado
 ```
 
 ## 6. Skills del flujo (`.agents/skills/`, invocables con `/<nombre>`)
-`/entregar-historia` (de punta a punta) · `/nueva-spec` · `/iniciar-historia` · `/implementar-spec` · `/validar-spec` · `/revision-contendiente` · `/revision-calidad-seguridad` · `/abrir-pr` · `/disenar-pantalla` · `/sincronizar-contrato` · `/cerrar-fase` · `/estado-migracion`
+`/entregar-historia` (de punta a punta) · `/nueva-spec` · `/iniciar-historia` · `/implementar-spec` · `/validar-spec` · `/revision-contendiente` · `/revision-calidad-seguridad` · `/abrir-pr` · `/disenar-pantalla` · `/sincronizar-contrato` · `/cerrar-fase` (incluye la revisión de mejoras del backend y la fase intermedia) · `/estado-migracion`
 
 ## 7. Memoria
 Ahorro de contexto (ADR-0007): empieza por `node tools/specs.mjs context <ID>`; en el código, el MCP `codebase-memory` (`search_graph`, `trace_call_path`, `get_code_snippet`, `detect_changes`) antes de leer archivos completos; en la documentación grande, `graphify-out/GRAPH_REPORT.md` si existe y solo las líneas citadas; si no hay índice, `grep_search`. Índice, grafo y paquetes son derivados: orientan, **no deciden**; ante conflicto mandan spec, contrato y ADR. Lecciones durables van a `docs/agent-workflow/lecciones.md` o a un ADR mediante PR.
