@@ -146,6 +146,19 @@ describe('Roles y navegación (ACC-005)', function () {
     $httpBackend.flush();
     expect($state.go).toHaveBeenCalledWith('access.login');
     expect(AuthSession.peekNotice()).toBe('access.session.UNAVAILABLE');
+    expect(AuthSession.consumeReturnTo()).toEqual({ name: 'app.places.list', params: {} });
+  });
+
+  it('[ACC-005 CA-2] con el login ya abierto, el aviso de servidor no disponible se muestra y se consume', function () {
+    var login = $rootScope.$new();
+    $controller('LoginController', { $scope: login });
+    login.alert = { type: 'danger', key: 'access.login.errors.INVALID_CREDENTIALS', params: {} };
+    AuthSession.adopt({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600, user: null });
+    $httpBackend.expectGET('/api/v1/auth/me').respond(500, { error: 'INTERNAL_ERROR' });
+    navigate('app.users.list');
+    $httpBackend.flush();
+    expect(login.alert).toEqual({ type: 'warning', key: 'access.session.UNAVAILABLE', params: {} });
+    expect(AuthSession.peekNotice()).toBeNull();
   });
 
   it('[ACC-005 CA-2] si el usuario navega a otro sitio mientras se pide /auth/me, no se le devuelve a la pantalla anterior', function () {

@@ -59,3 +59,15 @@ Pruebas nuevas (las cuatro de guarda y menú fallan con el código anterior y pa
 Verificación: Karma unitarias 279/279, integración 32/32; Playwright 35/35; ESLint 0 errores.
 
 Veredicto: PASS
+
+## Adenda 2 — entradas nuevas de la verificación focalizada (2026-12-15)
+
+| Entrada | Cambio |
+| --- | --- |
+| Contendiente focalizado #1 (Baja) | Si `/auth/me` falla: `setReturnTo` del destino, aviso `unavailable` y `session:notice`; `LoginController` muestra y consume el aviso también con el login ya abierto |
+| Contendiente focalizado #2 (Baja) | Comentario obsoleto de `login_controller.js` sustituido |
+| Oportunidades de backend | Dos filas nuevas en la sección 12 (ámbito de `GET /users` para `super_admin`; login de `driver` por canal) |
+
+Prueba nueva: aviso de servidor no disponible con el login abierto. Verificación: Karma unitarias 280/280; Playwright 35/35; ESLint 0 errores.
+
+Veredicto: PASS

@@ -109,13 +109,14 @@ App.controller('LoginController', [
       });
     };
 
-    // La sesión expira estando ya en login (p. ej. recarga con un refresh caducado): el aviso se muestra al recibir
-    // el evento sin consumirlo, por si la vista se recrea; se consume al entrar.
-    $scope.$on('session:ended', function () {
-      // Se consume al mostrarlo: al volver a login desde otra pantalla de acceso no se repite (ACC-005 D3).
+    // Avisos que llegan estando ya en login (sesión cerrada, o /auth/me no disponible al recargar): se muestran y se
+    // consumen, para que no reaparezcan al volver a login desde otra pantalla de acceso (ACC-005 D3).
+    function showPending() {
       var pending = AuthSession.consumeNotice();
       if (pending) { show(noticeType(pending), pending); }
-    });
+    }
+    $scope.$on('session:ended', showPending);
+    $scope.$on('session:notice', showPending);
 
     $scope.$on('$destroy', stopTicker);
   }

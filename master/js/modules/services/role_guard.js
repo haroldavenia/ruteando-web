@@ -120,7 +120,10 @@
           }
         }, function (error) {
           if (mine !== navigation || (error && error.stale)) { return; }
+          // Se recuerda a dónde iba y se avisa también si el login ya está abierto (no se recarga su controlador).
+          AuthSession.setReturnTo(toState.name, toParams);
           AuthSession.setNotice('unavailable');
+          $rootScope.$broadcast('session:notice');
           $state.go('access.login');
         });
         return;
