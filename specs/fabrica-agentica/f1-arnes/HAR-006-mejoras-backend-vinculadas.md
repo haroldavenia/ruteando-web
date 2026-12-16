@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Lista |
+| Estado | Hecha |
 | Iniciativa / Fase | `fabrica-agentica` / `f1-arnes` |
 | Depende de | HAR-005 |
 | Issue | #134 |
@@ -105,11 +105,11 @@ Ninguna.
 
 | CA | Prueba(s) | Commit(s) | Evidencia |
 | --- | --- | --- | --- |
-| CA-1 | | | `evidencia/HAR-006/...` |
-| CA-2 | | | `evidencia/HAR-006/...` |
-| CA-3 | | | `evidencia/HAR-006/...` |
-| CA-4 | | | `evidencia/HAR-006/...` |
-| CA-5 | | | `evidencia/HAR-006/...` |
+| CA-1 | `tools/test/specs.test.mjs` | PR de HAR-006 (`chore(HAR-006)`, `fix(HAR-006)` D2) | `evidencia/HAR-006/2026-12-16-implementador.md` (adendas 1 y 2), `2026-12-16-1-validador.md` (PASS), `2026-12-16-2-contendiente.md` (FAIL; focalizada `-4-contendiente.md`, PASS WITH GAPS), `2026-12-16-3-calidad-seguridad.md` (FAIL; focalizada `-5-calidad-seguridad.md`, PASS WITH GAPS); `npm test` 141/141 |
+| CA-2 | `tools/test/specs.test.mjs` | PR de HAR-006 (`chore(HAR-006)`, `fix(HAR-006)` D2) | `evidencia/HAR-006/2026-12-16-implementador.md` (adendas 1 y 2), `2026-12-16-1-validador.md` (PASS), `2026-12-16-2-contendiente.md` (FAIL; focalizada `-4-contendiente.md`, PASS WITH GAPS), `2026-12-16-3-calidad-seguridad.md` (FAIL; focalizada `-5-calidad-seguridad.md`, PASS WITH GAPS); `npm test` 141/141 |
+| CA-3 | `tools/test/specs.test.mjs` | PR de HAR-006 (`chore(HAR-006)`, `fix(HAR-006)` D2) | `evidencia/HAR-006/2026-12-16-implementador.md` (adendas 1 y 2), `2026-12-16-1-validador.md` (PASS), `2026-12-16-2-contendiente.md` (FAIL; focalizada `-4-contendiente.md`, PASS WITH GAPS), `2026-12-16-3-calidad-seguridad.md` (FAIL; focalizada `-5-calidad-seguridad.md`, PASS WITH GAPS); `npm test` 141/141 |
+| CA-4 | `tools/test/specs.test.mjs` | PR de HAR-006 (`chore(HAR-006)`, `fix(HAR-006)` D2) | `evidencia/HAR-006/2026-12-16-implementador.md` (adendas 1 y 2), `2026-12-16-1-validador.md` (PASS), `2026-12-16-2-contendiente.md` (FAIL; focalizada `-4-contendiente.md`, PASS WITH GAPS), `2026-12-16-3-calidad-seguridad.md` (FAIL; focalizada `-5-calidad-seguridad.md`, PASS WITH GAPS); `npm test` 141/141 |
+| CA-5 | `tools/test/specs.test.mjs` | PR de HAR-006 (`chore(HAR-006)`, `fix(HAR-006)` D2) | `evidencia/HAR-006/2026-12-16-implementador.md` (adendas 1 y 2), `2026-12-16-1-validador.md` (PASS), `2026-12-16-2-contendiente.md` (FAIL; focalizada `-4-contendiente.md`, PASS WITH GAPS), `2026-12-16-3-calidad-seguridad.md` (FAIL; focalizada `-5-calidad-seguridad.md`, PASS WITH GAPS); `npm test` 141/141 |
 
 ## 11. Registro de decisiones y cambios de alcance
 
@@ -118,7 +118,8 @@ Ninguna.
 | 2026-12-15 | Spec creada a partir de la premisa de Harold: mejoras del backend con specs separadas de backend (`BCK`) y frontend (`AJU`), vinculadas; specs `BCK` en este repositorio, en una fase intermedia `f<N>x-mejoras-backend`; revisión completa al cerrar cada fase | Premisa del proyecto (chat 2026-12-15) | Harold Avenia (premisa y respuestas del 2026-12-15) |
 | 2026-12-15 | **[D1]** Diseño: prefijos `BCK`/`AJU`, sección 12 obligatoria en el DoD de las historias que se cierren desde ahora, plantilla `spec-backend.md`, chequeos en `specs.mjs`, pasos nuevos en `entregar-historia` y `cerrar-fase`; ACC-005 (en curso) ya aplica la premisa a mano | Revisión previa a `Lista` | Harold Avenia (aprobación explícita, 2026-12-15) |
 | 2026-12-16 | Estado → Lista | Premisa del 2026-12-15; D1 aprobada | Harold Avenia |
-| 2026-12-16 | **[D2]** Ciclo 1 de revisión: (Harold, 2026-12-16) **cada historia crea en Borrador las `BCK` de sus mejoras al cerrarse**, en `f<N>x-mejoras-backend/`; el cierre de fase revisa todo, completa las `BCK`, crea las `AJU` y prepara la entrega (resuelve la contradicción entre el paso 6 de `entregar-historia` y el DoD). Correcciones: `setEstado` escribe la fila de estado en el registro (11 en historias, 5 en `BCK`) aunque haya sección 12 detrás, y se reubica la fila «Estado → Hecha» que había caído en la sección 12 de ACC-005; `trace --fase` incluye la fase intermedia; la sección 12 exige «Ninguna» sin filas ni viñetas o una tabla con la `BCK` en la primera columna y con esta historia como origen; una `AJU` solo sale de Borrador con su `BCK` «Entregada» y `next()` no ofrece `BCK`; `lint` de `BCK` sin marcadores de plantilla, sin «Archivos autorizados» y con todas sus `AJU`; vínculos por ID exacto (sin subcadenas); `dod` de `BCK` con criterios únicos, fuera de Borrador y sin `.only`; la exención usa el último cambio de estado e incluye las descartadas; `context` de una `BCK` usa sus secciones. Archivo añadido al alcance: `specs/migracion-api-v1/f1-acceso/ACC-005-rbac-nav.md` (solo reubicar la fila). Verificación focalizada (contendiente y calidad-seguridad, PASS WITH GAPS; entradas nuevas Baja): filas «|» sin separador también cuentan como mejoras; `setEstado` solo reconoce el encabezado real del registro; mensaje de AJU sin duplicados; `AGENTS.md` y `docs/agent-workflow/README.md` alineados con D2 | Revisión ciclo 1 | pendiente de aprobar |
+| 2026-12-16 | **[D2]** Ciclo 1 de revisión: (Harold, 2026-12-16) **cada historia crea en Borrador las `BCK` de sus mejoras al cerrarse**, en `f<N>x-mejoras-backend/`; el cierre de fase revisa todo, completa las `BCK`, crea las `AJU` y prepara la entrega (resuelve la contradicción entre el paso 6 de `entregar-historia` y el DoD). Correcciones: `setEstado` escribe la fila de estado en el registro (11 en historias, 5 en `BCK`) aunque haya sección 12 detrás, y se reubica la fila «Estado → Hecha» que había caído en la sección 12 de ACC-005; `trace --fase` incluye la fase intermedia; la sección 12 exige «Ninguna» sin filas ni viñetas o una tabla con la `BCK` en la primera columna y con esta historia como origen; una `AJU` solo sale de Borrador con su `BCK` «Entregada» y `next()` no ofrece `BCK`; `lint` de `BCK` sin marcadores de plantilla, sin «Archivos autorizados» y con todas sus `AJU`; vínculos por ID exacto (sin subcadenas); `dod` de `BCK` con criterios únicos, fuera de Borrador y sin `.only`; la exención usa el último cambio de estado e incluye las descartadas; `context` de una `BCK` usa sus secciones. Archivo añadido al alcance: `specs/migracion-api-v1/f1-acceso/ACC-005-rbac-nav.md` (solo reubicar la fila). Verificación focalizada (contendiente y calidad-seguridad, PASS WITH GAPS; entradas nuevas Baja): filas «|» sin separador también cuentan como mejoras; `setEstado` solo reconoce el encabezado real del registro; mensaje de AJU sin duplicados; `AGENTS.md` y `docs/agent-workflow/README.md` alineados con D2 | Revisión ciclo 1 | Harold Avenia (aprobación explícita, 2026-12-16) |
+| 2026-12-16 | Estado → Hecha | Revisión ciclo 1 y focalizada; D1–D2 aprobadas | Harold Avenia |
 
 ## 12. Mejoras del backend
 
