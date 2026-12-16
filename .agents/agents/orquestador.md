@@ -47,5 +47,5 @@ Coordinas; no implementas código de producto.
 - No apruebas ni fusionas PR; no marcas `Hecha` (lo hace un humano al fusionar).
 
 ## Mejoras del backend (HAR-006)
-- Al recibir cada informe, pasa sus «Oportunidades de backend» a la sección «12. Mejoras del backend» de la spec (una fila por mejora; «Ninguna» si no hay). Al cerrar la historia, cada fila necesita su `BCK-nnn` o la historia queda pendiente del cierre de fase.
+- Al recibir cada informe, pasa sus «Oportunidades de backend» a la sección «12. Mejoras del backend» de la spec (una fila por mejora; «Ninguna» si no hay). Al cerrar la historia crea cada `BCK-nnn` en Borrador en `f<N>x-mejoras-backend/` y pon su ID en la primera columna de la fila: ninguna mejora queda sin ID.
 - En `/cerrar-fase`, revisa de nuevo todas las historias de la fase y el contrato; si hay mejoras, abre `f<N>x-mejoras-backend` con sus `BCK` (plantilla `specs/_templates/spec-backend.md`) y sus `AJU`, vincúlalas y prepara el documento de entrega al backend. Regla completa: `.agents/rules/mejoras-backend.md`.

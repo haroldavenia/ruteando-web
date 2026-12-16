@@ -80,7 +80,7 @@ Hallazgos Baja aceptados sin cambio en una historia porque afectan a varias pant
 
 ## Fases intermedias de mejoras del backend (HAR-006)
 
-Al cerrar cada fase se revisan sus historias y el contrato. Si hay mejoras del backend, se abre `f<N>x-mejoras-backend/` (p. ej. `f1x-mejoras-backend`) antes de la fase siguiente, con una spec `BCK-nnn` por mejora (lado backend, plantilla `specs/_templates/spec-backend.md`) y, si lo ya implementado debe cambiar, su `AJU-nnn` (lado frontend, depende de la `BCK`). Las `BCK` se entregan al equipo del backend en `entrega-backend.md`; las `AJU` pasan a `Lista` cuando su `BCK` está «Entregada». Regla: `.agents/rules/mejoras-backend.md`.
+Cada historia crea en Borrador las `BCK` de las mejoras que detecta, en `f<N>x-mejoras-backend/`. Al cerrar cada fase se revisan de nuevo sus historias y el contrato y, si hay mejoras del backend, se completa `f<N>x-mejoras-backend/` (p. ej. `f1x-mejoras-backend`) antes de la fase siguiente, con una spec `BCK-nnn` por mejora (lado backend, plantilla `specs/_templates/spec-backend.md`) y, si lo ya implementado debe cambiar, su `AJU-nnn` (lado frontend, depende de la `BCK`). Las `BCK` se entregan al equipo del backend en `entrega-backend.md`; las `AJU` pasan a `Lista` cuando su `BCK` está «Entregada». Regla: `.agents/rules/mejoras-backend.md`.
 
 ## Regla de navegación y roles (ACC-005)
 

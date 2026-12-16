@@ -40,3 +40,22 @@ npx eslint tools/specs.mjs tools/test/specs.test.mjs -> 0 errores
 - `npm test` en Windows: lo ejecuta la persona.
 - `specs/fabrica-agentica/README.md` (autorizado) no necesitó cambios.
 - ACC-005 queda con el DoD en rojo hasta el cierre de F1, que crea sus `BCK` y completa su sección 12: es el comportamiento buscado (RF-4).
+
+## Adenda — ciclo 1 de revisión (2026-12-16)
+
+Cambios por hallazgo (D2 en §11, pendiente de aprobar):
+
+| Hallazgo | Cambio |
+| --- | --- |
+| Alta — contendiente #2, calidad-seguridad #1 | `setEstado` inserta la fila al final de la tabla del registro (sección 11; sección 5 en `BCK`), respetando CRLF; fila de ACC-005 reubicada |
+| Alta — contendiente #1; Baja — validador #3 | `trace --fase f<N>-…` incluye `f<N>x-mejoras-backend`; `cerrar-fase` usa `f<N>x` de forma coherente |
+| Alta — contendiente #3; Media — calidad-seguridad #3; Baja — validador #1 | `checkMejoras` estricto: «Ninguna» sin filas ni viñetas, o tabla (con o sin sangría) con `BCK-nnn` en la primera columna, existente y con la historia como origen |
+| Alta — contendiente #4; Media — calidad-seguridad #2; Baja — validador #2 | `lint` de `AJU`: fuera de Borrador exige su `BCK` «Entregada»; `next()` no ofrece `BCK` y espera la entrega para las `AJU`; `lintBackend` rechaza «Archivos autorizados» y marcadores de plantilla |
+| Media — calidad-seguridad #3, contendiente #9 | Decisión de Harold: la `BCK` se crea en Borrador al cerrar la historia (regla, `entregar-historia`, `cerrar-fase`, orquestador, plantilla, README) |
+| Media — contendiente #5 | Vínculos por ID exacto (`mejorasRows`), no por subcadena |
+| Media — contendiente #6; Baja — calidad-seguridad #4 | `dodBackend`: spec fuera de Borrador, ≥ 1 criterio, números únicos, sondas sin `.only`/`.skip`; `specById` reutiliza `resolveSpec` |
+| Media — contendiente #7/#8 | Exención por el último cambio de estado (reaperturas) e incluye descartadas; `lintBackend` exige todas las `AJU` que dependen de la `BCK`; `context` de `BCK` con sus secciones |
+
+Pruebas nuevas: 6 `[HAR-006 …]` más (sección 12 estricta, exención, `lint` de `BCK`, `AJU`/`next`, `dod` de `BCK`, `setEstado`/`trace`/`context`). Verificación: `npm test` 141/141; `coverage:tools` `specs.mjs` 99,89 % líneas; `lint --all` 43/43; `validate-harness` válido; ESLint 0 errores.
+
+Veredicto: PASS

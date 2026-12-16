@@ -87,7 +87,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | --- | --- | --- | --- |
 
 ## 12. Mejoras del backend
-Ninguna. (Si hay: una fila por mejora; el ID `BCK-nnn` se asigna en la fase intermedia `f<N>x-mejoras-backend`.)
+Ninguna. (Si hay: borra «Ninguna» y pon una fila por mejora con su `BCK-nnn` en la primera columna; la `BCK` se crea en Borrador al cerrar la historia en `f<N>x-mejoras-backend/`.)
 
 | BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
 | --- | --- | --- | --- |

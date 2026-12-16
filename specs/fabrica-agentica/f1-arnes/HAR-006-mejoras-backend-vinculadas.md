@@ -49,13 +49,14 @@ Como responsable de la migración, quiero que el arnés detecte, registre y vinc
 - `tools/specs.mjs`, `tools/test/specs.test.mjs`
 - `tests/tools/**` (solo si `validate-harness` lo exige)
 - `specs/fabrica-agentica/f1-arnes/evidencia/HAR-006/**`
+- `specs/migracion-api-v1/f1-acceso/ACC-005-rbac-nav.md` (solo reubicar en §11 la fila «Estado → Hecha»; D2)
 
 ## 4. Requisitos
 
 **Funcionales**
 
 - **RF-1** — Toda oportunidad de mejora del backend detectada por cualquier rol queda en su informe (sección «Oportunidades de backend») y no solo en el chat
-- **RF-2** — Cada historia cierra con la sección 12 «Mejoras del backend» rellena: «Ninguna» o una fila por mejora con su `BCK-nnn`
+- **RF-2** — Cada historia cierra con la sección 12 «Mejoras del backend» rellena: «Ninguna» o una fila por mejora con su `BCK-nnn` (creada en Borrador al cerrar la historia, D2)
 - **RF-3** — Una mejora del backend tiene su spec `BCK-nnn` (lado backend: problema, contrato propuesto, criterios verificables por sonda) y, si el frontend ya implementado debe cambiar, su spec `AJU-nnn` (lado frontend); ambas se enlazan entre sí y con la historia de origen
 - **RF-4** — Al cerrar una fase se revisan de nuevo todas sus historias y el contrato; si hay mejoras, se crea la fase intermedia `f<N>x-mejoras-backend` con sus `BCK` y `AJU` antes de abrir la fase siguiente; si no, el cierre deja constancia de «Sin mejoras del backend»
 - **RF-5** — Las herramientas del arnés verifican estos vínculos (DoD de la historia y lint de `BCK`/`AJU`)
@@ -117,6 +118,7 @@ Ninguna.
 | 2026-12-15 | Spec creada a partir de la premisa de Harold: mejoras del backend con specs separadas de backend (`BCK`) y frontend (`AJU`), vinculadas; specs `BCK` en este repositorio, en una fase intermedia `f<N>x-mejoras-backend`; revisión completa al cerrar cada fase | Premisa del proyecto (chat 2026-12-15) | Harold Avenia (premisa y respuestas del 2026-12-15) |
 | 2026-12-15 | **[D1]** Diseño: prefijos `BCK`/`AJU`, sección 12 obligatoria en el DoD de las historias que se cierren desde ahora, plantilla `spec-backend.md`, chequeos en `specs.mjs`, pasos nuevos en `entregar-historia` y `cerrar-fase`; ACC-005 (en curso) ya aplica la premisa a mano | Revisión previa a `Lista` | Harold Avenia (aprobación explícita, 2026-12-15) |
 | 2026-12-16 | Estado → Lista | Premisa del 2026-12-15; D1 aprobada | Harold Avenia |
+| 2026-12-16 | **[D2]** Ciclo 1 de revisión: (Harold, 2026-12-16) **cada historia crea en Borrador las `BCK` de sus mejoras al cerrarse**, en `f<N>x-mejoras-backend/`; el cierre de fase revisa todo, completa las `BCK`, crea las `AJU` y prepara la entrega (resuelve la contradicción entre el paso 6 de `entregar-historia` y el DoD). Correcciones: `setEstado` escribe la fila de estado en el registro (11 en historias, 5 en `BCK`) aunque haya sección 12 detrás, y se reubica la fila «Estado → Hecha» que había caído en la sección 12 de ACC-005; `trace --fase` incluye la fase intermedia; la sección 12 exige «Ninguna» sin filas ni viñetas o una tabla con la `BCK` en la primera columna y con esta historia como origen; una `AJU` solo sale de Borrador con su `BCK` «Entregada» y `next()` no ofrece `BCK`; `lint` de `BCK` sin marcadores de plantilla, sin «Archivos autorizados» y con todas sus `AJU`; vínculos por ID exacto (sin subcadenas); `dod` de `BCK` con criterios únicos, fuera de Borrador y sin `.only`; la exención usa el último cambio de estado e incluye las descartadas; `context` de una `BCK` usa sus secciones. Archivo añadido al alcance: `specs/migracion-api-v1/f1-acceso/ACC-005-rbac-nav.md` (solo reubicar la fila) | Revisión ciclo 1 | pendiente de aprobar |
 
 ## 12. Mejoras del backend
 

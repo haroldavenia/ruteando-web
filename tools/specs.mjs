@@ -145,9 +145,25 @@ export class Report {
 
 /** Spec por ID en cualquier iniciativa, o null. */
 function specById(ctx, id) {
-  const s = [...ctx.specs, ...(ctx.allSpecs || [])].find((x) => x.id === id);
-  if (s) return s;
-  try { return parseSpec(findSpecFile(ctx.root, id), ctx.root); } catch { return null; }
+  try { return resolveSpec(ctx, id); } catch { return null; }
+}
+
+/** Filas de datos de la tabla de la sección 12 (con o sin sangría), como listas de celdas. */
+export function mejorasRows(texto) {
+  const rows = [];
+  let n = 0;
+  for (const raw of String(texto || '').split('\n')) {
+    const l = raw.trim();
+    if (!l.startsWith('|')) { n = 0; continue; }
+    n += 1;
+    if (n > 2) rows.push(l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
+  }
+  return rows;
+}
+
+/** Specs AJU que dependen de la BCK `id`. */
+function ajustesDe(ctx, id) {
+  return [...ctx.specs, ...(ctx.allSpecs || [])].filter((x) => x.id && x.id.startsWith('AJU-') && x.deps.includes(id));
 }
 
 /** Criterios de una spec BCK: «- **CA-n** — Dado … Entonces …» (sin RF: es una petición al backend). */
@@ -161,12 +177,16 @@ export function lintBackend(s, ctx) {
   r.check(ESTADOS.includes(s.estado), `Estado válido (${s.estado})`);
   r.check(Boolean(s.fase), 'Iniciativa / Fase informada');
   r.check(ESTADOS_BACKEND.includes(s.h['Estado del backend']), `Estado del backend válido (${s.h['Estado del backend'] || 'sin declarar'})`);
+  const marcadores = Object.entries(s.h).filter(([, v]) => /<[^>]+>|\bnnn\b/.test(v)).map(([k]) => k);
+  r.check(marcadores.length === 0, `cabecera sin marcadores de la plantilla${marcadores.length ? ` (${marcadores.join(', ')})` : ''}`);
+  // Una BCK es una petición al backend: nunca autoriza archivos del frontend (RNF-2).
+  r.check(!/Archivos autorizados/i.test(s.text), 'sin «Archivos autorizados» (una BCK no autoriza código del frontend)');
   const origen = ids(s.h['Historia de origen']);
   r.check(origen.length > 0, 'historia de origen declarada');
   for (const id of origen) {
     const o = specById(ctx, id);
     r.check(Boolean(o), `historia de origen ${id} existe`);
-    if (o) r.check((o.sec[MEJORAS] || '').includes(s.id), `${id} registra ${s.id} en su sección 12`);
+    if (o) r.check(mejorasRows(o.sec[MEJORAS]).some((c) => c[0] === s.id), `${id} registra ${s.id} en la primera columna de su sección 12`);
   }
   for (const k of BCK_SECCIONES) r.check(k in s.sec && s.sec[k].trim().length > 0, `sección «${k}»`);
   const cas = backendCriteria(s.text);
@@ -182,6 +202,8 @@ export function lintBackend(s, ctx) {
   } else {
     r.check(/sin ajuste del frontend/i.test(ajuste), 'Ajuste del frontend: AJU-nnn o «Sin ajuste del frontend»');
   }
+  const huerfanas = ajustesDe(ctx, s.id).map((a) => a.id).filter((id) => !ajus.includes(id));
+  r.check(huerfanas.length === 0, `toda AJU que depende de ${s.id} está en «Ajuste del frontend»${huerfanas.length ? ` (faltan ${huerfanas.join(', ')})` : ''}`);
   return r;
 }
 
@@ -228,6 +250,10 @@ export function lint(s, ctx) {
     for (const id of bcks) {
       const b = specById(ctx, id);
       r.check(Boolean(b) && ids(b.h['Ajuste del frontend']).includes(s.id), `${id} enlaza ${s.id} en «Ajuste del frontend»`);
+      // Una AJU solo deja el borrador cuando el backend entregó su BCK.
+      if (b && !['Borrador', 'Descartada'].includes(s.estado)) {
+        r.check(b.h['Estado del backend'] === 'Entregada', `${id} entregada por el backend antes de que ${s.id} pase a ${s.estado} (${b.h['Estado del backend'] || 'sin declarar'})`);
+      }
     }
   }
   return r;
@@ -235,26 +261,28 @@ export function lint(s, ctx) {
 
 /** Sección 12 (HAR-006 RF-2): «Ninguna», o cada fila de la tabla con una BCK que exista. */
 export function checkMejoras(s, ctx, r) {
+  // Exentas: historias cuyo último cambio de estado (Hecha o Descartada) es anterior a HAR-006.
   const registro = s.sec['11. Registro de decisiones y cambios de alcance'] || '';
-  const hecha = (/^\| (\d{4}-\d{2}-\d{2}) \| Estado → Hecha \|/m.exec(registro) || [])[1];
-  if (hecha && hecha < MEJORAS_DESDE) {
-    r.check(true, `sección 12 no exigida (historia cerrada el ${hecha}, antes de HAR-006)`);
+  const ultimo = [...registro.matchAll(/^\| (\d{4}-\d{2}-\d{2}) \| Estado → (\S+) \|/gm)].pop();
+  if (ultimo && CERRADOS.includes(ultimo[2]) && ultimo[1] < MEJORAS_DESDE) {
+    r.check(true, `sección 12 no exigida (${ultimo[2].toLowerCase()} el ${ultimo[1]}, antes de HAR-006)`);
     return r;
   }
   const texto = s.sec[MEJORAS];
   if (!r.check(Boolean(texto && texto.trim()), 'sección «12. Mejoras del backend» rellena («Ninguna» o filas con BCK-nnn)')) return r;
-  if (/^\s*Ninguna\b/m.test(texto) && !/^\|/m.test(texto)) return r;
-  const filas = [];
-  let enTabla = 0;
-  for (const l of texto.split('\n')) {
-    if (!/^\|/.test(l)) { enTabla = 0; continue; }
-    enTabla += 1;
-    if (enTabla > 2) filas.push(l);
+  const rows = mejorasRows(texto);
+  const vinetas = /^\s*[-*+]\s+\S/m.test(texto) || /^\s*\d+\.\s+\S/m.test(texto);
+  if (/^Ninguna\b/.test(texto.trim())) {
+    r.check(rows.length === 0 && !vinetas, 'sección 12: «Ninguna» sin filas ni viñetas');
+    return r;
   }
-  const sinId = filas.filter((l) => !ids(l).some((id) => id.startsWith('BCK-')));
-  r.check(sinId.length === 0, `sección 12: cada mejora con su BCK-nnn${sinId.length ? ` (${sinId.length} filas sin BCK)` : ''}`);
-  for (const id of [...new Set(filas.flatMap((l) => ids(l)).filter((x) => x.startsWith('BCK-')))]) {
-    r.check(Boolean(specById(ctx, id)), `sección 12: ${id} existe`);
+  r.check(rows.length > 0, 'sección 12: «Ninguna» o una tabla con una fila por mejora');
+  r.check(!vinetas, 'sección 12: sin viñetas (cada mejora es una fila de la tabla)');
+  const sinId = rows.filter((c) => !/^BCK-\d{3}$/.test(c[0]));
+  r.check(sinId.length === 0, `sección 12: cada mejora con su BCK-nnn en la primera columna${sinId.length ? ` (${sinId.length} filas sin BCK)` : ''}`);
+  for (const id of [...new Set(rows.map((c) => c[0]).filter((x) => /^BCK-\d{3}$/.test(x)))]) {
+    const b = specById(ctx, id);
+    if (r.check(Boolean(b), `sección 12: ${id} existe`)) r.check(ids(b.h['Historia de origen']).includes(s.id), `sección 12: ${id} tiene a ${s.id} como historia de origen`);
   }
   return r;
 }
@@ -378,12 +406,21 @@ export function dod(s, ctx) {
 /** DoD de una BCK: entregada por el backend y cada criterio con su sonda etiquetada en tests/api. */
 export function dodBackend(s, ctx) {
   const r = new Report(`DoD ${s.id} (backend)`);
-  r.check(['Entregada', 'Rechazada'].includes(s.h['Estado del backend']), `Estado del backend cerrado (${s.h['Estado del backend'] || 'sin declarar'})`);
-  if (s.h['Estado del backend'] === 'Entregada') {
-    for (const c of backendCriteria(s.text)) {
+  const estado = s.h['Estado del backend'];
+  r.check(s.estado !== 'Borrador', `spec fuera de Borrador (${s.estado})`);
+  r.check(['Entregada', 'Rechazada'].includes(estado), `Estado del backend cerrado (${estado || 'sin declarar'})`);
+  const cas = backendCriteria(s.text);
+  r.check(cas.length > 0, `${cas.length} criterios de aceptación`);
+  const nums = cas.map((c) => c.n);
+  r.check(new Set(nums).size === nums.length, 'criterios sin números repetidos');
+  if (estado === 'Entregada') {
+    const sondas = ctx.tests.filter(([f]) => /tests\/api\//.test(f.split(path.sep).join('/')));
+    for (const c of cas) {
       const tag = `[${s.id} CA-${c.n}]`;
-      r.check(ctx.tests.some(([f, src]) => /tests\/api\//.test(f.split(path.sep).join('/')) && taggedTests(src, tag) > 0), `CA-${c.n} tiene sonda etiquetada ${tag} en tests/api`);
+      r.check(sondas.some(([, src]) => taggedTests(src, tag) > 0), `CA-${c.n} tiene sonda etiquetada ${tag} en tests/api`);
     }
+    const focus = sondas.filter(([, t]) => /\.(only|skip)\s*\(|\b(fit|xit)\s*\(/.test(codeOnly(t))).map(([f]) => f);
+    r.check(focus.length === 0, `sondas sin .only ni .skip ${focus.join(', ')}`);
   }
   return r;
 }
@@ -413,7 +450,9 @@ export function trace(ctx, { fase } = {}) {
   }
   for (const s of ctx.specs) for (const e of s.endpoints) if (!ctx.coverage.some((x) => x.endpoint === e)) problems.push(`${s.id} declara ${e}, ausente de endpoint-coverage.json`);
   if (fase) {
-    for (const s of ctx.specs.filter((x) => x.fase === fase)) if (!CERRADOS.includes(s.estado)) problems.push(`${s.id} sin cerrar (${s.estado})`);
+    // La fase incluye su fase intermedia de mejoras del backend (HAR-006): f1-acceso → f1x-mejoras-backend.
+    const fases = [fase, fase.replace(/^(f\d+)-.*$/, '$1x-mejoras-backend')];
+    for (const s of ctx.specs.filter((x) => fases.includes(x.fase))) if (!CERRADOS.includes(s.estado)) problems.push(`${s.id} sin cerrar (${s.estado})`);
   }
   const cerrada = (id) => CERRADOS.includes(byId[id]?.estado);
   const inScope = ctx.coverage.filter((e) => e.status === 'in_scope');
@@ -442,11 +481,14 @@ export function traceMarkdown(ctx) {
 export function next(specs, all = specs) {
   // El estado de una dependencia se busca en todas las iniciativas (HAR-004): FND-010 puede depender de HAR-002.
   const st = Object.fromEntries([...all, ...specs].map((s) => [s.id, s.estado]));
-  const lista = (s) => s.deps.every((d) => CERRADOS.includes(st[d]));
+  // Una BCK no se implementa aquí (la entrega el backend); su AJU está lista cuando la BCK está «Entregada» (HAR-006).
+  const backend = Object.fromEntries([...all, ...specs].filter((s) => s.id && s.id.startsWith('BCK-')).map((s) => [s.id, (s.h || {})['Estado del backend']]));
+  const lista = (s) => s.deps.every((d) => (d.startsWith('BCK-') ? backend[d] === 'Entregada' : CERRADOS.includes(st[d])));
+  const impl = specs.filter((s) => !(s.id && s.id.startsWith('BCK-')));
   return {
-    enCurso: specs.filter((s) => ['En progreso', 'En revisión'].includes(s.estado)).map((s) => s.id),
-    listas: specs.filter((s) => s.estado === 'Lista' && lista(s)).map((s) => s.id),
-    paraDoR: specs.filter((s) => s.estado === 'Borrador' && lista(s)).map((s) => s.id),
+    enCurso: impl.filter((s) => ['En progreso', 'En revisión'].includes(s.estado)).map((s) => s.id),
+    listas: impl.filter((s) => s.estado === 'Lista' && lista(s)).map((s) => s.id),
+    paraDoR: impl.filter((s) => s.estado === 'Borrador' && lista(s)).map((s) => s.id),
   };
 }
 
@@ -457,7 +499,15 @@ export function setEstado(s, estado, { humano, motivo = '', fecha = new Date().t
   let text = s.text.replace(/^\| Estado \| .* \|$/m, `| Estado | ${estado} |`);
   if (HUMANOS.includes(estado)) {
     const row = `| ${fecha} | Estado → ${estado} | ${motivo || '—'} | ${humano} |`;
-    text = text.replace(/(## 11\. Registro de decisiones y cambios de alcance[\s\S]*?)(\n*)$/, `$1\n${row}\n`);
+    // La fila va al final de la tabla del registro, aunque detrás haya otras secciones (p. ej. la 12, HAR-006).
+    const titulo = s.id && s.id.startsWith('BCK-') ? '## 5. Registro de decisiones' : '## 11. Registro de decisiones y cambios de alcance';
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const i = text.indexOf(titulo);
+    if (i < 0) throw new Error(`${s.id}: falta la sección «${titulo.slice(3)}»`);
+    const sig = text.indexOf('\n## ', i + titulo.length);
+    const fin = sig < 0 ? text.length : sig;
+    const cuerpo = text.slice(i, fin).replace(/\s+$/, '');
+    text = text.slice(0, i) + cuerpo + eol + row + eol + (sig < 0 ? '' : eol + text.slice(sig + 1));
   }
   writeFileSync(s.file, text);
   return text;
@@ -596,7 +646,8 @@ export function contextPack(s, ctx, { full = false } = {}) {
     `- Issue: ${s.h.Issue || '—'} · Rama: ${s.h.Rama || '—'}`,
     `- Depende de: ${s.deps.length ? s.deps.map((d) => `${d} (${st[d] || '?'})`).join(', ') : '—'}`,
     `- Maqueta: ${s.maqueta ? `\`${s.maqueta}\`` : 'sin interfaz'}`, ''];
-  const secs = full ? Object.keys(s.sec) : CONTEXT_SECTIONS.filter((k) => s.sec[k] !== undefined);
+  const base = s.id && s.id.startsWith('BCK-') ? BCK_SECCIONES : CONTEXT_SECTIONS;
+  const secs = full ? Object.keys(s.sec) : base.filter((k) => s.sec[k] !== undefined);
   for (const k of secs) out.push(`## ${k}`, s.sec[k].trim(), '');
   const eps = s.endpoints.map(parseEndpoint).filter(Boolean);
   out.push('## Contrato citado (leer solo estas líneas)');
