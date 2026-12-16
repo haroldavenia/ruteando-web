@@ -3,8 +3,8 @@
  * Handle sidebar collapsible elements
  =========================================================*/
 
-App.controller('SidebarController', ['$rootScope', '$scope', '$state', '$http', '$timeout', 'Utils', 'tempStorageData',
-  function($rootScope, $scope, $state, $http, $timeout, Utils, tempStorageData){
+App.controller('SidebarController', ['$rootScope', '$scope', '$state', 'Utils', 'tempStorageData', 'CurrentUser', 'NavItems',
+  function($rootScope, $scope, $state, Utils, tempStorageData, CurrentUser, NavItems){
 
     var collapseList = [];
 
@@ -46,20 +46,15 @@ App.controller('SidebarController', ['$rootScope', '$scope', '$state', '$http', 
       $state.go('app.routes.list');
     };
 
-    $scope.loadSidebarMenu = function() {
-
-      var menuJson = 'server/sidebar-menu.json',    //cambiar esto aqui para colocar la ruta del menu dinamico
-          menuURL  = menuJson + '?v=' + (new Date().getTime()); // jumps cache
-      $http.get(menuURL)
-        .success(function(items) {
-           $scope.menuItems = items;
-        })
-        .error(function(data, status, headers, config) {
-          alert('Failure loading menu');
-        });
-     };
-
-     $scope.loadSidebarMenu();
+    // ACC-005: menú por áreas desde NavItems, filtrado por el rol del usuario de la sesión (antes se pedía
+    // server/sidebar-menu.json, que el servidor no publica).
+    function loadSidebarMenu(user) {
+      $scope.menuItems = user ? NavItems.menu(user.role) : [];
+    }
+    $scope.loadSidebarMenu = function () { loadSidebarMenu(CurrentUser.get()); };
+    $scope.loadSidebarMenu();
+    $scope.$on('session:user', function (event, user) { loadSidebarMenu(user); });
+    $scope.$on('session:ended', function () { loadSidebarMenu(null); });
 
     // Handle sidebar collapse items
     // -----------------------------------

@@ -68,7 +68,25 @@
       "DRIVERS": "Conductores",
       "ITINERARY": "Itineario",
       "VISITS_UNATTENDED": "Dir. sin atender",
-      "CATALOG": "Catalogo"
+      "CATALOG": "Catalogo",
+      "ZONES": "Zonas",
+      "PACKAGES": "Paquetes",
+      "TRACKING": "Flota en vivo",
+      "STATUS_REASONS": "Motivos de estado",
+      "USERS": "Usuarios",
+      "INVITATIONS": "Invitaciones",
+      "COMPANY": "Mi empresa",
+      "BILLING": "Suscripción",
+      "AUDIT": "Auditoría",
+      "TENANTS": "Empresas",
+      "AUDIT_GLOBAL": "Auditoría global",
+      "GEOCODING_CONFIG": "Geocodificación"
+    },
+    "area": {
+      "OPERATION": "Operación",
+      "MANAGEMENT": "Gestión",
+      "COMPANY": "Empresa",
+      "PLATFORM": "Plataforma"
     }
   },
   "access": {
@@ -200,7 +218,9 @@
       "REPLACED": "Tu sesión se cerró porque se inició en otro dispositivo o expiró",
       "UNAVAILABLE": "No pudimos conectar con el servidor para recuperar tu sesión. Vuelve a intentarlo.",
       "PASSWORD_RESET": "Contraseña actualizada. Inicia sesión con la nueva.",
-      "PASSWORD_CHANGED": "Contraseña cambiada. Vuelve a iniciar sesión."
+      "PASSWORD_CHANGED": "Contraseña cambiada. Vuelve a iniciar sesión.",
+      "DRIVER_APP": "Tu cuenta es de conductor: usa la app móvil de Ruteando.",
+      "NO_WEB_ACCESS": "Tu cuenta no tiene acceso al panel web."
     },
     "signup": {
       "HEADING": "Crea tu cuenta",
@@ -998,6 +1018,23 @@
         "INCORRECT": "La contraseña actual no es correcta.",
         "SAME": "La nueva contraseña debe ser distinta de la actual."
       }
+    }
+  },
+  "rbac": {
+    "MENU": "Menú principal",
+    "home": {
+      "HEADING": "Inicio",
+      "INTRO": "Accesos según tu rol",
+      "EMPTY": "Tu rol no tiene pantallas disponibles en el panel web."
+    },
+    "forbidden": {
+      "MESSAGE": "No tienes permiso para ver esta pantalla.",
+      "GO_HOME": "Volver al inicio"
+    },
+    "soon": {
+      "BADGE": "Próximamente",
+      "MESSAGE": "Esta pantalla está en construcción (historia {{story}}).",
+      "GO_HOME": "Volver al inicio"
     }
   }
 }

@@ -1,4 +1,5 @@
-h3 
+//- ACC-005: inicio con los accesos del rol, por área (mismo catálogo que el menú). El controlador lo pone el estado.
+h3
   // START Language list
   .pull-right
     .btn-group(dropdown='', is-open='language.listIsOpen')
@@ -8,10 +9,22 @@ h3
       ul.dropdown-menu.dropdown-menu-right.animated.fadeInUpShort(role='menu')
         li(ng-repeat='(localeId, langName) in language.available')
           a(ng-click='language.set(localeId, $event)') {{langName}}
-  // END Language list    
-  small {{ 'dashboard.WELCOME' | translate:{ appName: app.name } }}  !
+  // END Language list
+  | {{ "rbac.home.HEADING" | translate }}
+  small(ng-if="fullName")
+    span(ng-bind="fullName")
+    span.mh-sm(aria-hidden="true") ·
+    | {{ "rbac.home.INTRO" | translate }}
 
-.row
-  .col-xs-12.text-center
-    h2.text-thin Moderno, Flexible, Escalable!
-  p.col-sm-8.col-sm-offset-2.lead.text-center Servicio de planificación de rutas profesional de disposición en la nube, ofrece agilidad y confiabilidad a la hora de estimar y planificar las rutas, a la vez que incrementa la eficiencia en la planificación logística de sus recursos, útil en los sectores de abastecimiento, entrega y/o recolección de mercancía, visitas de clientes, etc. 
+section.mb-lg(ng-repeat="area in areas", aria-labelledby="home-area-{{area.key}}")
+  h4(id="home-area-{{area.key}}") {{ area.translate | translate }}
+  .row
+    .col-sm-6.col-md-4.col-lg-3(ng-repeat="item in area.items")
+      a.panel.panel-default.home-access.mb-lg(ui-sref="{{item.sref}}", style="display:block")
+        .panel-body(style="min-height:88px")
+          em.fa-2x.mr-sm(class="{{item.icon}}", aria-hidden="true")
+          span.h4 {{ item.translate | translate }}
+          div
+            span.label.label-default(ng-if="item.soon") {{ "rbac.soon.BADGE" | translate }}
+
+p.text-muted(ng-if="!areas.length") {{ "rbac.home.EMPTY" | translate }}

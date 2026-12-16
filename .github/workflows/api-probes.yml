@@ -9,7 +9,8 @@ name: api-probes
 # Environment «test» (Settings → Environments; solo la rama main):
 #   secrets: TS_OAUTH_CLIENT_ID y TS_AUDIENCE (credencial federada de Tailscale, sujeto
 #            repo:haroldavenia/ruteando-web:environment:test, alcance auth_keys y tag:ci), BACKEND_URL
-#            (https://hanoit:8000), SDD_TEST_EMAIL y SDD_TEST_PASSWORD (solo en el paso de las sondas)
+#            (https://hanoit:8000), SDD_TEST_EMAIL y SDD_TEST_PASSWORD, y las cuentas por rol de ACC-005
+#            SDD_TEST_{AGENT,DRIVER,SUPERADMIN}_{EMAIL,PASSWORD} (solo en el paso de las sondas)
 #   variables: BACKEND_HOST_IP (IP Tailscale del backend)
 # Nunca se imprimen. Se ejecuta a diario (10:17 UTC = 5:17 en Colombia, D2) y a mano; nunca en pull requests.
 on:
@@ -75,6 +76,12 @@ jobs:
         env:
           SDD_TEST_EMAIL: ${{ secrets.SDD_TEST_EMAIL }}
           SDD_TEST_PASSWORD: ${{ secrets.SDD_TEST_PASSWORD }}
+          SDD_TEST_AGENT_EMAIL: ${{ secrets.SDD_TEST_AGENT_EMAIL }}
+          SDD_TEST_AGENT_PASSWORD: ${{ secrets.SDD_TEST_AGENT_PASSWORD }}
+          SDD_TEST_DRIVER_EMAIL: ${{ secrets.SDD_TEST_DRIVER_EMAIL }}
+          SDD_TEST_DRIVER_PASSWORD: ${{ secrets.SDD_TEST_DRIVER_PASSWORD }}
+          SDD_TEST_SUPERADMIN_EMAIL: ${{ secrets.SDD_TEST_SUPERADMIN_EMAIL }}
+          SDD_TEST_SUPERADMIN_PASSWORD: ${{ secrets.SDD_TEST_SUPERADMIN_PASSWORD }}
         run: npm run test:api
       - uses: actions/upload-artifact@v7
         if: always()

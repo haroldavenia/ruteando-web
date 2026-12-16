@@ -1,0 +1,7 @@
+//- ACC-005: el rol no puede ver la pantalla pedida (guarda de rol).
+.text-center.pv-xl
+  p.text-danger
+    em.fa.fa-ban.fa-3x(aria-hidden="true")
+  .alert.alert-warning.d-inline-block(role="alert") {{ "rbac.forbidden.MESSAGE" | translate }}
+  p
+    a.btn.btn-primary(ui-sref="app.home") {{ "rbac.forbidden.GO_HOME" | translate }}

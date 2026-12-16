@@ -1,0 +1,9 @@
+//- ACC-005: pantalla del diseño aún no construida; la sustituye su historia (data.soon del estado).
+h3 {{ soon.title | translate }}
+  small.ml-sm {{ "rbac.soon.BADGE" | translate }}
+.panel.panel-default
+  .panel-body.text-center.pv-xl
+    p
+      em.icon-wrench.fa-3x.text-muted(aria-hidden="true")
+    p.lead(role="status") {{ "rbac.soon.MESSAGE" | translate:{ story: soon.story } }}
+    a.btn.btn-primary(ui-sref="app.home") {{ "rbac.soon.GO_HOME" | translate }}

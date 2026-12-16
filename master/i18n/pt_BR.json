@@ -151,7 +151,9 @@
       "REPLACED": "Sua sessão foi encerrada porque foi iniciada em outro dispositivo ou expirou",
       "UNAVAILABLE": "Não foi possível conectar ao servidor para recuperar sua sessão. Tente novamente.",
       "PASSWORD_RESET": "Senha atualizada. Entre com a nova.",
-      "PASSWORD_CHANGED": "Senha alterada. Entre novamente."
+      "PASSWORD_CHANGED": "Senha alterada. Entre novamente.",
+      "DRIVER_APP": "Sua conta é de motorista: use o app móvel da Ruteando.",
+      "NO_WEB_ACCESS": "Sua conta não tem acesso ao painel web."
     },
     "signup": {
       "HEADING": "Crie sua conta",
@@ -248,6 +250,54 @@
         "INCORRECT": "A senha atual não está correta.",
         "SAME": "A nova senha deve ser diferente da atual."
       }
+    }
+  },
+  "sidebar": {
+    "nav": {
+      "MAPS": "Mapa",
+      "SETTINGS": "Configurações",
+      "JOURNEYS": "Jornadas",
+      "ROUTES": "Rotas",
+      "PLACES": "Lugares",
+      "VEHICLE_TYPE": "Tipos de veículo",
+      "VEHICLES": "Veículos",
+      "DRIVERS": "Motoristas",
+      "CATALOG": "Catálogos",
+      "ZONES": "Zonas",
+      "PACKAGES": "Pacotes",
+      "TRACKING": "Frota ao vivo",
+      "STATUS_REASONS": "Motivos de status",
+      "USERS": "Usuários",
+      "INVITATIONS": "Convites",
+      "COMPANY": "Minha empresa",
+      "BILLING": "Assinatura",
+      "AUDIT": "Auditoria",
+      "TENANTS": "Empresas",
+      "AUDIT_GLOBAL": "Auditoria global",
+      "GEOCODING_CONFIG": "Geocodificação"
+    },
+    "area": {
+      "OPERATION": "Operação",
+      "MANAGEMENT": "Gestão",
+      "COMPANY": "Empresa",
+      "PLATFORM": "Plataforma"
+    }
+  },
+  "rbac": {
+    "MENU": "Menu principal",
+    "home": {
+      "HEADING": "Início",
+      "INTRO": "Acessos do seu perfil",
+      "EMPTY": "Seu perfil não tem telas disponíveis no painel web."
+    },
+    "forbidden": {
+      "MESSAGE": "Você não tem permissão para ver esta tela.",
+      "GO_HOME": "Voltar ao início"
+    },
+    "soon": {
+      "BADGE": "Em breve",
+      "MESSAGE": "Esta tela está em construção (história {{story}}).",
+      "GO_HOME": "Voltar ao início"
     }
   }
 }
