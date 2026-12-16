@@ -59,3 +59,16 @@ Cambios por hallazgo (D2 en §11, pendiente de aprobar):
 Pruebas nuevas: 6 `[HAR-006 …]` más (sección 12 estricta, exención, `lint` de `BCK`, `AJU`/`next`, `dod` de `BCK`, `setEstado`/`trace`/`context`). Verificación: `npm test` 141/141; `coverage:tools` `specs.mjs` 99,89 % líneas; `lint --all` 43/43; `validate-harness` válido; ESLint 0 errores.
 
 Veredicto: PASS
+
+## Adenda 2 — entradas nuevas de la verificación focalizada (2026-12-16)
+
+| Entrada | Cambio |
+| --- | --- |
+| Contendiente focalizado #1 (Baja) | `mejorasRows` por bloques: la cabecera solo se descarta si la sigue el separador; filas sueltas bajo «Ninguna» o tras la tabla cuentan como mejoras |
+| Contendiente focalizado #2 (Baja) | `setEstado` localiza el encabezado del registro al inicio de línea (una mención del título en otra sección no cuenta) |
+| Calidad-seguridad focalizado #1 (Baja) | `ajustesDe` sin duplicados |
+| Calidad-seguridad focalizado #2 (Baja) | `AGENTS.md` y `docs/agent-workflow/README.md` describen el flujo de D2 |
+
+Verificación: `npm test` 141/141 (casos añadidos dentro de las pruebas existentes); `lint --all` 43/43; `validate-harness` válido.
+
+Veredicto: PASS

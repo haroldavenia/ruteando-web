@@ -150,20 +150,28 @@ function specById(ctx, id) {
 
 /** Filas de datos de la tabla de la sección 12 (con o sin sangría), como listas de celdas. */
 export function mejorasRows(texto) {
-  const rows = [];
-  let n = 0;
+  // Bloques de líneas «|» seguidas; la cabecera solo cuenta como tal si la sigue un separador «| --- |».
+  const bloques = [];
+  let actual = null;
   for (const raw of String(texto || '').split('\n')) {
     const l = raw.trim();
-    if (!l.startsWith('|')) { n = 0; continue; }
-    n += 1;
-    if (n > 2) rows.push(l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
+    if (!l.startsWith('|')) { actual = null; continue; }
+    if (!actual) { actual = []; bloques.push(actual); }
+    actual.push(l);
+  }
+  const separador = (l) => /^\|[\s:|-]+\|?$/.test(l) && l.includes('-');
+  const rows = [];
+  for (const b of bloques) {
+    const datos = b.length >= 2 && separador(b[1]) ? b.slice(2) : b.filter((l) => !separador(l));
+    for (const l of datos) rows.push(l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
   }
   return rows;
 }
 
 /** Specs AJU que dependen de la BCK `id`. */
 function ajustesDe(ctx, id) {
-  return [...ctx.specs, ...(ctx.allSpecs || [])].filter((x) => x.id && x.id.startsWith('AJU-') && x.deps.includes(id));
+  const vistas = new Map([...ctx.specs, ...(ctx.allSpecs || [])].map((x) => [x.id, x]));
+  return [...vistas.values()].filter((x) => x.id && x.id.startsWith('AJU-') && x.deps.includes(id));
 }
 
 /** Criterios de una spec BCK: «- **CA-n** — Dado … Entonces …» (sin RF: es una petición al backend). */
@@ -502,8 +510,10 @@ export function setEstado(s, estado, { humano, motivo = '', fecha = new Date().t
     // La fila va al final de la tabla del registro, aunque detrás haya otras secciones (p. ej. la 12, HAR-006).
     const titulo = s.id && s.id.startsWith('BCK-') ? '## 5. Registro de decisiones' : '## 11. Registro de decisiones y cambios de alcance';
     const eol = text.includes('\r\n') ? '\r\n' : '\n';
-    const i = text.indexOf(titulo);
-    if (i < 0) throw new Error(`${s.id}: falta la sección «${titulo.slice(3)}»`);
+    // Solo el encabezado real (al inicio de línea), no una mención del título en otra sección.
+    const m = new RegExp(`^${titulo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*\\r?$`, 'm').exec(text);
+    if (!m) throw new Error(`${s.id}: falta la sección «${titulo.slice(3)}»`);
+    const i = m.index;
     const sig = text.indexOf('\n## ', i + titulo.length);
     const fin = sig < 0 ? text.length : sig;
     const cuerpo = text.slice(i, fin).replace(/\s+$/, '');

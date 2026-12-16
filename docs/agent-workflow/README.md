@@ -66,4 +66,4 @@ flowchart LR
 
 ## Mejoras del backend (HAR-006)
 
-Cada informe de rol tiene la sección «Oportunidades de backend». El orquestador las pasa a la sección 12 de la spec; al cerrar la fase, `/cerrar-fase` las convierte en specs `BCK` (backend) y `AJU` (frontend) vinculadas, en la fase intermedia `f<N>x-mejoras-backend`, y prepara la entrega al backend. Regla: `.agents/rules/mejoras-backend.md`.
+Cada informe de rol tiene la sección «Oportunidades de backend». El orquestador las pasa a la sección 12 de la spec y, al cerrar la historia, crea cada `BCK` (backend) en Borrador en la fase intermedia `f<N>x-mejoras-backend`; al cerrar la fase, `/cerrar-fase` revisa todo, completa las `BCK`, crea las `AJU` (frontend) vinculadas y prepara la entrega al backend. Regla: `.agents/rules/mejoras-backend.md`.

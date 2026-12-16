@@ -835,6 +835,8 @@ test('[HAR-006 CA-2] la sección 12 rechaza prosa, viñetas, tablas vacías, «N
   assert.match(fails(`  ${T('  | BCK-0010 | m | e | — |')}`), /1 filas sin BCK/);
   assert.equal(fails(`Intro.\n\n${T('| BCK-001 | m | e | — |')}`), '');
   assert.equal(fails('Ninguna. (texto aclaratorio)'), '');
+  assert.match(fails('Ninguna.\n\n| — | mejora sin ID | e | — |'), /«Ninguna» sin filas ni viñetas/);
+  assert.match(fails(`${T('| BCK-001 | m | e | — |')}\n\n| — | mejora sin ID | e | — |`), /1 filas sin BCK/);
 });
 
 test('[HAR-006 CA-2] exención: cuenta el último cambio de estado (reaperturas) y también las descartadas antes de HAR-006', () => {
@@ -852,6 +854,7 @@ test('[HAR-006 CA-3] lint de BCK: sin marcadores de plantilla, sin «Archivos au
   }));
   const f = lint(find(ctx.specs, 'BCK-001'), ctx).rows.filter((x) => x[0] === 'FAIL').map((x) => x[1]).join('\n');
   for (const frag of ['marcadores de la plantilla', 'Archivos autorizados', 'faltan AJU-005', 'ACC-001 registra BCK-001 en la primera columna']) assert.match(f, new RegExp(frag));
+  assert.doesNotMatch(f, /AJU-005, AJU-005/);
 });
 
 test('[HAR-006 CA-3] una AJU solo sale de Borrador con su BCK entregada; next() no ofrece BCK ni AJU con la BCK pendiente', () => {
@@ -896,6 +899,10 @@ test('[HAR-006 CA-4] setEstado escribe la fila en el registro aunque haya secci�
   assert.doesNotMatch(txt.replace(/\r\n/g, ''), /\n/);
   const btxt = setEstado(find(ctx.specs, 'BCK-001'), 'Lista', { humano: 'Harold Avenia', fecha: '2026-12-17' });
   assert.match(sections(btxt)['5. Registro de decisiones'], /Estado → Lista/);
+  const mencion = SPEC('FND-005').replace('Objetivo.', 'Ver `## 11. Registro de decisiones y cambios de alcance` para historial.');
+  const mtxt = setEstado({ id: 'FND-005', text: mencion, file: path.join(root, 'm.md') }, 'Lista', { humano: 'Harold Avenia', fecha: '2026-12-17' });
+  assert.doesNotMatch(sections(mtxt)['1. Objetivo y contexto'], /Estado → Lista/);
+  assert.match(sections(mtxt)['11. Registro de decisiones y cambios de alcance'], /Estado → Lista/);
   assert.throws(() => setEstado({ id: 'FND-009', text: '# FND-009: x\n| Estado | Borrador |\n', file: path.join(root, 'x.md') }, 'Lista', { humano: 'Harold Avenia' }), /falta la sección/);
   ctx = context(root);
   assert.match(trace(ctx, { fase: 'f0-fundaciones' }).problems.join('\n'), /BCK-001 sin cerrar/);
