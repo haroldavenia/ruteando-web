@@ -160,11 +160,12 @@ describe('LoginController y LogoutController (ACC-001)', function () {
   it('[ACC-001 CA-8] con el login ya abierto, al expirar la sesión muestra el aviso pendiente', function () {
     var scope = $rootScope.$new();
     $controller('LoginController', { $scope: scope });
-    AuthSession.peekNotice.and.returnValue('access.session.EXPIRED');
+    // ACC-005 D3: el aviso se consume al mostrarlo (no reaparece al volver a login desde otra pantalla de acceso).
+    AuthSession.consumeNotice.and.returnValue('access.session.EXPIRED');
     $rootScope.$broadcast('session:ended', { reason: 'expired' });
     expect(scope.alert).toEqual({ type: 'warning', key: 'access.session.EXPIRED', params: {} });
-    expect(AuthSession.consumeNotice).toHaveBeenCalledTimes(1);
-    AuthSession.peekNotice.and.returnValue(null);
+    expect(AuthSession.consumeNotice).toHaveBeenCalledTimes(2);
+    AuthSession.consumeNotice.and.returnValue(null);
     scope.alert = null;
     $rootScope.$broadcast('session:ended', { reason: 'logout' });
     expect(scope.alert).toBeNull();

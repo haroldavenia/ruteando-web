@@ -139,6 +139,38 @@ describe('Roles y navegación (ACC-005)', function () {
     expect($state.go).toHaveBeenCalledWith('app.places.list', {});
   });
 
+  it('[ACC-005 CA-2] si /auth/me falla al recargar, va a login con aviso (sin pantalla en blanco)', function () {
+    AuthSession.adopt({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600, user: null });
+    $httpBackend.expectGET('/api/v1/auth/me').respond(500, { error: 'INTERNAL_ERROR' });
+    expect(navigate('app.places.list').defaultPrevented).toBe(true);
+    $httpBackend.flush();
+    expect($state.go).toHaveBeenCalledWith('access.login');
+    expect(AuthSession.peekNotice()).toBe('access.session.UNAVAILABLE');
+  });
+
+  it('[ACC-005 CA-2] si el usuario navega a otro sitio mientras se pide /auth/me, no se le devuelve a la pantalla anterior', function () {
+    AuthSession.adopt({ accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600, user: null });
+    $httpBackend.expectGET('/api/v1/auth/me').respond(200, angular.extend({}, USER, { role: 'tenant_admin' }));
+    navigate('app.places.list');
+    $rootScope.$broadcast('$stateChangeStart', { name: 'access.recovery' }, {}, $state.current, {});
+    $httpBackend.flush();
+    expect($state.go).not.toHaveBeenCalled();
+  });
+
+  it('[ACC-005 CA-2] un rol vacío o desconocido no entra en bucle hacia «Sin permiso»: se cierra la sesión con aviso', function () {
+    [null, '', 'viewer', 'DRIVER'].forEach(function (role) {
+      signedIn(role);
+      $httpBackend.expectPOST('/api/v1/auth/logout').respond(200, {});
+      expect(navigate('app.home').defaultPrevented).toBe(true);
+      $httpBackend.flush();
+      expect(AuthSession.consumeNotice()).toBe('access.session.NO_WEB_ACCESS');
+      expect(AuthSession.isAuthenticated()).toBe(false);
+    });
+    expect($state.go).not.toHaveBeenCalledWith('app.forbidden');
+    signedIn('agent');
+    expect(navigate('app.forbidden').defaultPrevented).toBe(false);
+  });
+
   // ---- CA-3 / CA-4 --------------------------------------------------------------------------------------------
 
   it('[ACC-005 CA-3] tenant_admin ve Operación, Gestión y Empresa; agent solo Operación', function () {
@@ -165,7 +197,8 @@ describe('Roles y navegación (ACC-005)', function () {
     expect(Roles.PLATFORM).toEqual(['super_admin']);
     expect(Roles.OPERATION).toEqual(['super_admin', 'tenant_admin', 'agent']);
     expect(areas('super_admin')).toEqual(['operation', 'management', 'platform']);
-    expect(labels('super_admin')).toEqual(jasmine.arrayContaining(['TENANTS', 'AUDIT_GLOBAL', 'GEOCODING_CONFIG', 'DATA_MIGRATION', 'USERS', 'DRIVERS', 'CATALOG']));
+    expect(labels('super_admin')).toEqual(jasmine.arrayContaining(['TENANTS', 'AUDIT_GLOBAL', 'GEOCODING_CONFIG', 'USERS', 'DRIVERS', 'CATALOG']));
+    expect(labels('super_admin')).not.toContain('DATA_MIGRATION');
     ['INVITATIONS', 'COMPANY', 'BILLING', 'AUDIT'].forEach(function (key) { expect(labels('super_admin')).not.toContain(key); });
   });
 
@@ -178,6 +211,24 @@ describe('Roles y navegación (ACC-005)', function () {
     expect(scope.menuItems).toEqual(NavItems.menu('agent'));
     AuthSession.expire('expired');
     expect(scope.menuItems).toEqual([]);
+  });
+
+  it('[ACC-005 CA-4] si una renovación trae otro rol, menú, inicio y cabecera se actualizan; al cerrar, el inicio se vacía', function () {
+    signedIn('tenant_admin');
+    var sidebar = $rootScope.$new();
+    $controller('SidebarController', { $scope: sidebar });
+    var home = $rootScope.$new();
+    $controller('HomeController', { $scope: home });
+    var navbar = $rootScope.$new();
+    $controller('TopNavbarController', { $scope: navbar });
+    $httpBackend.expectPOST('/api/v1/auth/refresh').respond(200, { accessToken: 'A2', refreshToken: 'R2', expiresIn: 3600, user: angular.extend({}, USER, { role: 'agent' }) });
+    AuthSession.refresh();
+    $httpBackend.flush();
+    expect(sidebar.menuItems).toEqual(NavItems.menu('agent'));
+    expect(home.areas).toEqual(NavItems.forRole('agent'));
+    expect(navbar.currentUser.role).toBe('agent');
+    AuthSession.expire('expired');
+    expect(home.areas).toEqual([]);
   });
 
   // ---- CA-5 ---------------------------------------------------------------------------------------------------
@@ -196,6 +247,20 @@ describe('Roles y navegación (ACC-005)', function () {
     var login = $rootScope.$new();
     $controller('LoginController', { $scope: login });
     expect(login.alert).toEqual({ type: 'warning', key: 'access.session.DRIVER_APP', params: {} });
+  });
+
+  it('[ACC-005 CA-5] con el login ya abierto, el aviso del driver se muestra una vez y no reaparece al volver a login', function () {
+    var login = $rootScope.$new();
+    $controller('LoginController', { $scope: login });
+    signedIn('driver');
+    $httpBackend.expectPOST('/api/v1/auth/logout').respond(200, {});
+    navigate('app.home');
+    $httpBackend.flush();
+    expect(login.alert).toEqual({ type: 'warning', key: 'access.session.DRIVER_APP', params: {} });
+    expect(AuthSession.peekNotice()).toBeNull();
+    var again = $rootScope.$new();
+    $controller('LoginController', { $scope: again });
+    expect(again.alert).toBeNull();
   });
 
   // ---- CA-6 ---------------------------------------------------------------------------------------------------

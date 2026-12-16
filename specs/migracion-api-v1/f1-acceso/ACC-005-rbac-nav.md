@@ -40,7 +40,7 @@ Matriz de referencia: **manda la guía del backend** (migration-guide §2) cuand
 | Operación: lugares, zonas, flota, configuraciones, paquetes, jornadas, rutas, geocodificación, seguimiento, motivos de estado | sí | sí | sí | |
 | Gestión: usuarios, conductores, catálogos (dominios maestros) | sí | sí | | |
 | Empresa: invitaciones, mi empresa, suscripción (billing), auditoría del tenant | | sí | | |
-| Plataforma: empresas, auditoría global, configuración de geocodificación, migración de datos | sí | | | |
+| Plataforma: empresas, auditoría global, configuración de geocodificación | sí | | | |
 | Cuenta: inicio, perfil, sin permiso | sí | sí | sí | |
 | Panel web | sí | sí | sí | no (app móvil) |
 
@@ -89,6 +89,7 @@ Como administrador de la empresa, quiero que cada rol vea solo lo que puede usar
 - `tests/unit/rbac-nav/**`
 - `specs/migracion-api-v1/README.md` (regla para historias futuras)
 - `tests/unit/auth-session/auth_session.spec.js` (solo ACC-001 CA-6: sesión con usuario y estado con roles; D2)
+- `tests/unit/auth-session/login_controller.spec.js` (solo ACC-001 CA-8: el aviso se consume al mostrarlo; D3)
 - `.github/workflows/api-probes.yml` (variables de las cuentas por rol en el paso de las sondas; D2)
 - `tests/tools/arnes.test.mjs` (solo HAR-005 CA-2: lista exacta de secrets; D2)
 - `specs/migracion-api-v1/f1-acceso/evidencia/ACC-005/**`
@@ -116,7 +117,7 @@ Como administrador de la empresa, quiero que cada rol vea solo lo que puede usar
 - **CA-1** (RF-1) — Dado `$state.get()`, Cuando recorro los estados `app.*`, Entonces todos tienen `data.roles` no vacío, ninguno incluye `driver` y `app.submenu` / `app.test` ya no existen
 - **CA-2** (RF-2) — Dado un `agent`, Cuando navego a `#/app/users/list` o `#/app/drivers/list`, Entonces termino en `app.forbidden` con «No tienes permiso para ver esta pantalla» y «Volver al inicio»; Dado un `tenant_admin`, Entonces entra
 - **CA-3** (RF-3) — Dado un `tenant_admin`, Entonces el menú muestra Operación + Gestión (Usuarios, Conductores, Catálogos) + Empresa (Invitaciones, Mi empresa, Suscripción, Auditoría) y no Plataforma; Dado `agent`, Entonces muestra Operación (incluidas Lugares, Zonas, Vehículos, Configuraciones, Paquetes, Jornadas) y no Gestión, Empresa ni Plataforma
-- **CA-4** (RF-3) — Dado `super_admin`, Entonces el menú incluye Plataforma, Operación y Gestión (con Usuarios), y no Empresa (Invitaciones, Mi empresa, Suscripción, Auditoría)
+- **CA-4** (RF-3) — Dado `super_admin`, Entonces el menú incluye Plataforma (Empresas, Auditoría global, Geocodificación), Operación y Gestión (con Usuarios), y no Empresa (Invitaciones, Mi empresa, Suscripción, Auditoría)
 - **CA-5** (RF-4) — Dado un login de `driver`, Entonces se revoca la sesión (`POST /auth/logout`), vuelve a login y ve «Tu cuenta es de conductor: usa la app móvil de Ruteando.»
 - **CA-6** (RF-5) — Dado un 403 `FORBIDDEN` en una acción, Entonces la pantalla muestra «No tienes permiso para esta acción.», la sesión sigue abierta (sin renovar ni cerrar) y la pantalla sigue operativa
 - **CA-7** (RF-6) — Dado cada rol web, Cuando abro home, Entonces solo veo los accesos permitidos, iguales a los del menú
@@ -156,7 +157,6 @@ Los estados «Próximamente» se registran con el nombre y la URL que fija la sp
 | Plataforma | Empresas ★ | `app.platform.tenants` | SA | PLA-001 |
 | Plataforma | Auditoría global ★ | `app.platform.audit` | SA | PLA-002 |
 | Plataforma | Geocodificación ★ | `app.platform.geocoding` | SA | PLA-003 |
-| Plataforma | Migración de datos ★ | `app.platform.migration` | SA | PLA-004 |
 
 Fuera del menú (se llega desde otras pantallas o desde el menú de usuario): perfil (`app.profile`; notificaciones de EMP-005 serán una pestaña suya), detalle de jornada, métricas, visitas, itinerario, asignaciones y geocodificación de direcciones; heredan los roles de Operación.
 
@@ -164,7 +164,7 @@ Fuera del menú (se llega desde otras pantallas o desde el menú de usuario): pe
 | --- | --- | --- | --- |
 | `app.forbidden` (nuevo) | `pages/forbidden.jade` | SA, TA, AG | Nueva |
 | `app.home`, `app.profile` | `home.jade`, `pages/profile.jade` | SA, TA, AG | Home con accesos por rol |
-| 13 estados ★ (tabla anterior) | `pages/coming_soon.jade` | según el área | Nuevos («Próximamente») |
+| 12 estados ★ (tabla anterior) | `pages/coming_soon.jade` | según el área | Nuevos («Próximamente») |
 | Estados legacy de operación y sus hijos | — | SA, TA, AG | `data.roles` |
 | `app.users`, `app.drivers`, `app.catalogs` (y sus hijos) | — | SA, TA | `data.roles` |
 | `app.submenu`, `app.test` | — | — | Se retira el registro |
@@ -222,6 +222,17 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-17 | v2: contrato real (migration-guide §2); huecos y preguntas resueltas | Documentación del backend | — |
 | 2026-11-20 | Formato y claves de la plantilla harness-engineering | Adopción del arnés (HAR-001) | — |
 | 2026-11-23 | E2 resuelto: tenant `sdd-test` con `tenant_admin`, `agent`, `driver` y `super_admin`; sonda por rol | BACKEND_PENDIENTES E2 | pendiente |
-| 2026-12-14 | **[D1]** Revisión de DoR: rutas reales (el menú vive en `master/js/modules/controllers/sidebar-menu.js`; `server/sidebar-menu.json` no se publica y se elimina); catálogo único `NavItems` por áreas cuya visibilidad sale del `data.roles` del estado; **navegación completa del diseño**: las 13 pantallas aún no construidas se registran con el nombre y la URL de su spec y una vista común «Próximamente» (RF-7, CA-9), que cada historia sustituye por la pantalla real con su maqueta (decisión de Harold); **manda la guía del backend** sobre la maqueta en roles (Empresa solo `tenant_admin`; decisión de Harold); CA-2/CA-3/CA-4 sobre el catálogo; 403 resuelto por pantalla con `ErrorMessages`, sin aviso global; `driver` → aviso y `/auth/logout`; se retiran los registros de `app.submenu` y `app.test`; idiomas `es`, `en`, `pt_BR` (+`es_AR`) | Revisión previa a `Lista` | Harold Avenia (aprobación explícita, 2026-12-14) |
+| 2026-12-14 | **[D1]** Revisión de DoR: rutas reales (el menú vive en `master/js/modules/controllers/sidebar-menu.js`; `server/sidebar-menu.json` no se publica y se elimina); catálogo único `NavItems` por áreas cuya visibilidad sale del `data.roles` del estado; **navegación completa del diseño**: las 12 pantallas aún no construidas se registran con el nombre y la URL de su spec y una vista común «Próximamente» (RF-7, CA-9), que cada historia sustituye por la pantalla real con su maqueta (decisión de Harold); **manda la guía del backend** sobre la maqueta en roles (Empresa solo `tenant_admin`; decisión de Harold); CA-2/CA-3/CA-4 sobre el catálogo; 403 resuelto por pantalla con `ErrorMessages`, sin aviso global; `driver` → aviso y `/auth/logout`; se retiran los registros de `app.submenu` y `app.test`; idiomas `es`, `en`, `pt_BR` (+`es_AR`) | Revisión previa a `Lista` | Harold Avenia (aprobación explícita, 2026-12-14) |
 | 2026-12-14 | Estado → Lista | DoR revisado; D1 aprobada | Harold Avenia |
 | 2026-12-14 | **[D2]** Implementación: (a) `data.roles` no se escribe estado por estado en `config.js` sino con un decorador de `data` (`RoleRules.decorateData`) y el mapa `RoleRules.BY_STATE` de `role_guard.js`; los estados «Sin permiso» y «Próximamente» se definen en `RoleRules.states()`. Motivo: `config.js` no se carga en Karma y la puerta de cobertura del diff (≥ 90 %) contaría sus líneas como no cubiertas; así el mapa y el registro se prueban en unitarias y `config.js` solo añade 3 líneas. CA-1 se verifica además en E2E con el `$state.get()` real. (b) `tests/unit/auth-session/auth_session.spec.js` (ACC-001 CA-6) abre la sesión con usuario y da `data.roles` al estado, porque ahora la guarda de rol también decide (archivo fuera de la lista inicial). (c) Sonda en vivo: en la 1.ª corrida la cuenta `SDD_TEST_SUPERADMIN_*` aún no existía y entraba como `tenant_admin`; ya creada, CA-8 pasa: `agent` y `driver` → 403 en `GET /users`, `tenant_admin` → 200 y **`super_admin` → 200**; por eso Usuarios pasa de Empresa a Gestión (`super_admin`, `tenant_admin`), decisión de Harold del 2026-12-14 (coincide con la maqueta y con EMP-001). (d) El job programado `api-probes` corre con `API_REQUIRED=1`: recibe las seis variables de las cuentas por rol (secrets del environment `test`) en el paso de las sondas (`.github/workflows/api-probes.yml`), y la prueba del arnés HAR-005 CA-2 (`tests/tools/arnes.test.mjs`) admite exactamente esas seis además de las que ya permitía; ambos fuera de la lista inicial | Implementación | Harold Avenia (aprobación explícita, 2026-12-14) |
+| 2026-12-15 | **[D3]** Ciclo 1 de revisión: (Alta, contendiente #1; calidad-seguridad #1) un rol vacío o desconocido (o `DRIVER` en mayúsculas) ya no entra en bucle hacia `app.forbidden`: solo los roles de `Roles.WEB` tienen panel web y el resto cierra la sesión con aviso (`driver` → app móvil; otro → «Tu cuenta no tiene acceso al panel web.»); (Alta, contendiente #2) si `/auth/me` falla al recargar, a login con el aviso de servidor no disponible, sin pantalla en blanco; (Media #3) la guarda no devuelve al usuario a la pantalla anterior si navegó a otro sitio mientras se pedía `/auth/me`; (Media #4) una renovación que trae otro usuario o rol emite `session:user` (menú, inicio y cabecera se actualizan) y el inicio se vacía con `session:ended`; (Baja #5) el login consume el aviso al mostrarlo en `session:ended` (se ajusta la prueba de ACC-001 CA-8 en `tests/unit/auth-session/login_controller.spec.js`); (Baja #6, validador #1, calidad-seguridad #2) se retira «Migración de datos» (PLA-004 está Descartada) y se añade `sidebar.nav.CATALOG` a `es_AR` | Revisión ciclo 1 | pendiente de aprobar |
+
+## 12. Mejoras del backend
+
+Premisa del 2026-12-15 (HAR-006 en preparación): se aplica a mano. Los IDs `BCK` se asignan al cerrar F1 en la fase intermedia `f1x-mejoras-backend`.
+
+| Mejora | Lado | Evidencia | Ajuste del frontend |
+| --- | --- | --- | --- |
+| La guía (migration-guide §2) dice que solo `tenant_admin` lista usuarios, pero `GET /users` responde 200 a `super_admin`: actualizar la matriz de la guía (y su OpenAPI) | Backend (documentación) | Sonda CA-8 del 2026-12-14 | Ninguno (Usuarios ya está en Gestión, D2) |
+| La matriz §2 y la maqueta difieren en Invitaciones, Mi empresa y Auditoría para `super_admin`: el backend debe fijar la respuesta real y publicarla | Backend (documentación y decisión) | Spec §1, D1 | Si cambia, `AJU` sobre `RoleRules.BY_STATE` y `NavItems` |
+

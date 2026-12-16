@@ -35,8 +35,7 @@
     { key: 'platform', translate: 'sidebar.area.PLATFORM', items: [
       { sref: 'app.platform.tenants', translate: 'sidebar.nav.TENANTS', icon: 'icon-globe', soon: 'PLA-001' },
       { sref: 'app.platform.audit', translate: 'sidebar.nav.AUDIT_GLOBAL', icon: 'icon-book-open', soon: 'PLA-002' },
-      { sref: 'app.platform.geocoding', translate: 'sidebar.nav.GEOCODING_CONFIG', icon: 'icon-settings', soon: 'PLA-003' },
-      { sref: 'app.platform.migration', translate: 'sidebar.nav.DATA_MIGRATION', icon: 'icon-cloud-upload', soon: 'PLA-004' }
+      { sref: 'app.platform.geocoding', translate: 'sidebar.nav.GEOCODING_CONFIG', icon: 'icon-settings', soon: 'PLA-003' }
     ] }
   ];
 

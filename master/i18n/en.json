@@ -80,8 +80,7 @@
       "AUDIT": "Audit",
       "TENANTS": "Companies",
       "AUDIT_GLOBAL": "Global audit",
-      "GEOCODING_CONFIG": "Geocoding",
-      "DATA_MIGRATION": "Data migration"
+      "GEOCODING_CONFIG": "Geocoding"
     },
     "area": {
       "OPERATION": "Operations",
@@ -220,7 +219,8 @@
       "UNAVAILABLE": "We could not reach the server to restore your session. Please try again.",
       "PASSWORD_RESET": "Password updated. Sign in with the new one.",
       "PASSWORD_CHANGED": "Password changed. Please sign in again.",
-      "DRIVER_APP": "Your account is a driver account: please use the Ruteando mobile app."
+      "DRIVER_APP": "Your account is a driver account: please use the Ruteando mobile app.",
+      "NO_WEB_ACCESS": "Your account does not have access to the web panel."
     },
     "signup": {
       "HEADING": "Create your account",

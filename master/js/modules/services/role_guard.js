@@ -19,7 +19,7 @@
     OPERATION: frozen([SUPER, ADMIN, AGENT]),    // lugares, zonas, flota, configuraciones, paquetes, jornadas…
     MANAGEMENT: frozen([SUPER, ADMIN]),          // usuarios, conductores y catálogos (GET /users: 200 para super_admin, D2)
     COMPANY: frozen([ADMIN]),                    // invitaciones, mi empresa, suscripción, auditoría del tenant
-    PLATFORM: frozen([SUPER])                    // empresas, auditoría global, geocodificación, migración
+    PLATFORM: frozen([SUPER])                    // empresas, auditoría global, geocodificación (PLA-004 descartada)
   });
 
   // data.roles de cada estado app.* de primer nivel; sus hijos lo heredan (ui-router). Un estado nuevo se añade aquí
@@ -55,8 +55,7 @@
     { name: 'app.platform', url: '/platform', section: true },
     { name: 'app.platform.tenants', url: '/tenants', story: 'PLA-001', title: 'sidebar.nav.TENANTS' },
     { name: 'app.platform.audit', url: '/audit', story: 'PLA-002', title: 'sidebar.nav.AUDIT_GLOBAL' },
-    { name: 'app.platform.geocoding', url: '/geocoding', story: 'PLA-003', title: 'sidebar.nav.GEOCODING_CONFIG' },
-    { name: 'app.platform.migration', url: '/migration', story: 'PLA-004', title: 'sidebar.nav.DATA_MIGRATION' }
+    { name: 'app.platform.geocoding', url: '/geocoding', story: 'PLA-003', title: 'sidebar.nav.GEOCODING_CONFIG' }
   ]);
 
   /** Decorador de `data` para $stateProvider: añade los roles del área del estado; los hijos los heredan. */
@@ -94,27 +93,42 @@
     function canEnter(role, state) {
       return !!state && allows(role, state.data && state.data.roles);
     }
-    return { allows: allows, canEnter: canEnter, isWebRole: function (role) { return role !== 'driver'; } };
+    /** Rol con panel web (super_admin, tenant_admin, agent). driver, vacío o desconocido no lo tienen. */
+    function isWebRole(role) { return allows(role, ROLES.WEB); }
+    return { allows: allows, canEnter: canEnter, isWebRole: isWebRole };
   }]);
 
   App.run(['$rootScope', '$injector', 'AuthSession', 'CurrentUser', 'RoleGuard', function ($rootScope, $injector, AuthSession, CurrentUser, RoleGuard) {
+    var navigation = 0;
     $rootScope.$on('$stateChangeStart', function (event, toState, toParams) {
+      var mine = ++navigation;
       // Sin sesión decide la guarda de ACC-001 (que ya canceló el evento y restaura o lleva a login).
       if (event.defaultPrevented || !toState || typeof toState.name !== 'string' || toState.name.indexOf('app.') !== 0) { return; }
       if (!AuthSession.isAuthenticated()) { return; }
       var $state = $injector.get('$state');
       var user = AuthSession.getUser();
       if (!user) {
-        // Sesión sin usuario (refresh sin `user`): se pide /auth/me y se vuelve a intentar la navegación.
+        // Sesión sin usuario (refresh sin `user`): se pide /auth/me y se repite la navegación, salvo que el usuario
+        // haya ido a otro sitio entretanto. Si /auth/me falla, a login con aviso (como la guarda de ACC-001).
         event.preventDefault();
         CurrentUser.ensure().then(function (loaded) {
-          if (loaded) { $state.go(toState.name, toParams); }
+          if (mine !== navigation) { return; }
+          if (loaded) {
+            $state.go(toState.name, toParams);
+          } else {
+            AuthSession.expire('unavailable');
+          }
+        }, function (error) {
+          if (mine !== navigation || (error && error.stale)) { return; }
+          AuthSession.setNotice('unavailable');
+          $state.go('access.login');
         });
         return;
       }
-      if (user.role === 'driver') {
+      // driver, rol vacío o desconocido: sin panel web; se cierra la sesión (nunca un bucle hacia «Sin permiso»).
+      if (!RoleGuard.isWebRole(user.role)) {
         event.preventDefault();
-        AuthSession.driverBlocked();
+        AuthSession.driverBlocked(user.role === 'driver' ? 'driver' : 'noWebAccess');
         return;
       }
       if (!RoleGuard.canEnter(user.role, toState)) {

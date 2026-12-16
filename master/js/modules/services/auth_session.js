@@ -14,7 +14,7 @@
     var EARLY_REFRESH_MS = 60000;
     var LOGOUT_TIMEOUT_MS = 5000;
     var PUBLIC = /^\/api\/v1\/auth\/(login|register|refresh|logout|verify-email|resend-verification|forgot-password|reset-password)\/?$/;
-    var NOTICES = { expired: 'access.session.EXPIRED', replaced: 'access.session.REPLACED', unavailable: 'access.session.UNAVAILABLE', passwordReset: 'access.session.PASSWORD_RESET', passwordChanged: 'access.session.PASSWORD_CHANGED', driverApp: 'access.session.DRIVER_APP' };
+    var NOTICES = { expired: 'access.session.EXPIRED', replaced: 'access.session.REPLACED', unavailable: 'access.session.UNAVAILABLE', passwordReset: 'access.session.PASSWORD_RESET', passwordChanged: 'access.session.PASSWORD_CHANGED', driverApp: 'access.session.DRIVER_APP', noWebAccess: 'access.session.NO_WEB_ACCESS' };
 
     var inflight = null;
     var user = null;
@@ -41,7 +41,11 @@
     function store(body, isLogin) {
       tokenStorage.set(body);
       // Un refresh sin `user` conserva el que ya había (CurrentUser lo pide a /auth/me si falta, ACC-004).
-      if (isLogin || (body && body.user)) { user = body && body.user ? body.user : null; }
+      if (isLogin || (body && body.user)) {
+        user = body && body.user ? body.user : null;
+        // Menú, inicio y cabecera se actualizan si la renovación trae otro usuario o rol (ACC-005 D3).
+        if (user) { $rootScope.$broadcast('session:user', user); }
+      }
       activeInTab = true;
       var tenantId = user && user.tenantId ? user.tenantId : null;
       if (isLogin && lastTenantId && tenantId && tenantId !== lastTenantId) {
@@ -187,12 +191,12 @@
     }
 
     /**
-     * Cuenta de conductor en el panel web (ACC-005): no tiene acceso; se revoca la sesión en el backend sin esperarlo,
-     * se cierra la local y el login avisa de que use la app móvil.
+     * Cuenta sin panel web (ACC-005): conductor (`driver`, aviso de la app móvil) o rol vacío o desconocido
+     * (`noWebAccess`). Se revoca la sesión en el backend sin esperarlo, se cierra la local y el login avisa.
      */
-    function driverBlocked() {
+    function driverBlocked(reason) {
       var refreshToken = tokenStorage.getRefreshToken();
-      notice = NOTICES.driverApp;
+      notice = reason === 'noWebAccess' ? NOTICES.noWebAccess : NOTICES.driverApp;
       returnTo = null;
       end('driver');
       goToLogin();

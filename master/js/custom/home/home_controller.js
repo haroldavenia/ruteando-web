@@ -17,5 +17,6 @@ App.controller('HomeController', [
 
     refresh(CurrentUser.get());
     $scope.$on('session:user', function (event, user) { refresh(user); });
+    $scope.$on('session:ended', function () { refresh(null); });
   }
 ]);

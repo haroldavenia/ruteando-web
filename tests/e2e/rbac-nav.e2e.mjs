@@ -65,8 +65,8 @@ test('[ACC-005 CA-4] super_admin ve Plataforma, Operación y Gestión (con Usuar
   await expect(page).toHaveURL(/#\/app\/home$/);
   await expect(menu(page).first()).toHaveText('Mapa');
   const labels = await menu(page).allInnerTexts();
-  for (const label of ['Empresas', 'Auditoría global', 'Migración de datos', 'Usuarios', 'Conductores', 'Lugares']) expect(labels).toContain(label);
-  for (const label of ['Invitaciones', 'Mi empresa', 'Suscripción', 'Auditoría']) expect(labels).not.toContain(label);
+  for (const label of ['Empresas', 'Auditoría global', 'Geocodificación', 'Usuarios', 'Conductores', 'Lugares']) expect(labels).toContain(label);
+  for (const label of ['Invitaciones', 'Mi empresa', 'Suscripción', 'Auditoría', 'Migración de datos']) expect(labels).not.toContain(label);
   await expect(page.locator('nav.sidebar li.nav-heading')).toHaveText(['Operación', 'Gestión', 'Plataforma']);
 });
 

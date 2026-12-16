@@ -152,7 +152,8 @@
       "UNAVAILABLE": "Não foi possível conectar ao servidor para recuperar sua sessão. Tente novamente.",
       "PASSWORD_RESET": "Senha atualizada. Entre com a nova.",
       "PASSWORD_CHANGED": "Senha alterada. Entre novamente.",
-      "DRIVER_APP": "Sua conta é de motorista: use o app móvel da Ruteando."
+      "DRIVER_APP": "Sua conta é de motorista: use o app móvel da Ruteando.",
+      "NO_WEB_ACCESS": "Sua conta não tem acesso ao painel web."
     },
     "signup": {
       "HEADING": "Crie sua conta",
@@ -273,8 +274,7 @@
       "AUDIT": "Auditoria",
       "TENANTS": "Empresas",
       "AUDIT_GLOBAL": "Auditoria global",
-      "GEOCODING_CONFIG": "Geocodificação",
-      "DATA_MIGRATION": "Migração de dados"
+      "GEOCODING_CONFIG": "Geocodificação"
     },
     "area": {
       "OPERATION": "Operação",

@@ -40,3 +40,22 @@ npx eslint (archivos nuevos y cambiados) -> 0 errores en las líneas cambiadas (
 - `npm test`, `npm run test:e2e` y `npm run test:api` en Windows: los ejecuta la persona.
 - `server/sidebar-menu.json` se elimina con `git rm` (lo ejecuta la persona).
 - Los contadores de la home de la maqueta quedan para fases posteriores (fuera de alcance).
+
+## Adenda — ciclo 1 de revisión (2026-12-15)
+
+Cambios por hallazgo (D3 en §11, pendiente de aprobar):
+
+| Hallazgo | Cambio |
+| --- | --- |
+| Alta — contendiente #1, calidad-seguridad #1 | `RoleGuard.isWebRole` = rol en `Roles.WEB`; rol vacío, desconocido o `DRIVER` → `AuthSession.driverBlocked('noWebAccess')` (aviso `access.session.NO_WEB_ACCESS`); sin bucle hacia `app.forbidden` |
+| Alta — contendiente #2 | Sesión sin usuario: si `/auth/me` falla, aviso `unavailable` y `access.login`; si no hay sesión, `expire('unavailable')` |
+| Media — contendiente #3 | Contador de navegación en la guarda de rol: una respuesta de `/auth/me` tardía no saca al usuario de donde fue |
+| Media — contendiente #4 | `store()` emite `session:user` cuando la renovación trae usuario; `HomeController` escucha `session:ended` |
+| Baja — contendiente #5 | `LoginController` consume el aviso en `session:ended` (ajuste de la prueba ACC-001 CA-8) |
+| Baja — contendiente #6, validador #1, calidad-seguridad #2 | Sin «Migración de datos» (PLA-004 Descartada); `sidebar.nav.CATALOG` en `es_AR` |
+
+Pruebas nuevas (las cuatro de guarda y menú fallan con el código anterior y pasan con el nuevo): `/auth/me` falla al recargar; navegación durante `/auth/me`; rol vacío o desconocido; renovación con otro rol; aviso del driver con el login abierto.
+
+Verificación: Karma unitarias 279/279, integración 32/32; Playwright 35/35; ESLint 0 errores.
+
+Veredicto: PASS
