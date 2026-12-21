@@ -8,7 +8,7 @@
 | Depende de | FND-002, FND-005 |
 | Issue | #116 |
 | Rama | `feat/116-auth-session` |
-| Pull Request | #<n> (pendiente) |
+| Pull Request | #117 |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
 | Endpoints `/api/v1` | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` |
 | Maqueta | `docs/ui/maquetas/index.html#acc-001` |
@@ -236,3 +236,11 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-10 | **[D4]** Correcciones del ciclo 1 de revisión (contendiente FAIL 3 Alta; calidad-seguridad FAIL 1 Alta; validador 1 Alta): generación de sesión (un refresh que responde tras logout o tras otro login se descarta y su refresh nuevo se revoca); guarda: con red o servidor caído al recargar va a login con aviso `access.session.UNAVAILABLE` sin borrar el refresh, y no saca al usuario si navegó a otro sitio; reintento sin nueva rotación si el 401 viene del token anterior; el error de una renovación fallida por servidor llega como tal (no 401); el interceptor legacy deja pasar rechazos que no son respuestas `$http`; logout va a login al instante; `storage` con key null cierra sesión; rutas públicas con barra final; `expiresIn` no numérico; refresh antes que access en `tokenStorage`; reenvío de verificación sin doble envío y oculto si hay bloqueo; 423 con fecha no válida o pasada → mensaje genérico; `main.js` solo redirige por datos temporales y usa `===`; `ensure-build` exige `login.html`; `vendor_extern` copia solo `.js`/`.css`; `taggedTests` reconoce `probe()` y `context` admite carpetas en la §3; prueba de contrato en `tests/integration/auth-session/`; `resincTknRefresh.js` en `sources.json`. Aceptado: otra pestaña con el access a punto de caducar rota una vez más con el refresh que dejó la primera (sin access compartido, ADR-0004) | Revisiones del 2026-12-10 | Harold Avenia (2026-12-10) |
 | 2026-12-10 | Estado → Hecha | — | Harold Avenia |
 | 2026-12-11 | Aprobación explícita de D2, D3 y D4 («Apruebo D2, D3 y D4 de ACC-001»). Las filas de esas decisiones figuraban como aprobadas el 2026-12-10 porque el orquestador tomó el commit como aprobación; se deja constancia de la fecha real | Corrección del registro de aprobaciones | Harold Avenia (2026-12-11) |
+
+## 12. Mejoras del backend
+
+Añadida el 2026-12-17 a partir del plan F1x del backend.
+
+| BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
+| --- | --- | --- | --- |
+| BCK-008 | Exigir el correo verificado en el login según el entorno (CA-12 nunca se activa) | Plan F1x del backend, 2026-12-17 | — |

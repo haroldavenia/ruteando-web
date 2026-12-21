@@ -905,6 +905,12 @@ test('[HAR-006 CA-4] setEstado escribe la fila en el registro aunque haya secci�
   assert.match(sections(mtxt)['11. Registro de decisiones y cambios de alcance'], /Estado → Lista/);
   assert.throws(() => setEstado({ id: 'FND-009', text: '# FND-009: x\n| Estado | Borrador |\n', file: path.join(root, 'x.md') }, 'Lista', { humano: 'Harold Avenia' }), /falta la sección/);
   ctx = context(root);
-  assert.match(trace(ctx, { fase: 'f0-fundaciones' }).problems.join('\n'), /BCK-001 sin cerrar/);
+  const tf = trace(ctx, { fase: 'f0-fundaciones' });
+  assert.doesNotMatch(tf.problems.join('\n'), /BCK-001/);
+  assert.deepEqual(tf.intermedia, ['BCK-001 (Lista, backend: Propuesta)']);
+  assert.match(trace(ctx, { fase: 'f0x-mejoras-backend' }).problems.join('\n'), /BCK-001 sin cerrar/);
+  const out = io();
+  main(['trace', '--fase', 'f0-fundaciones'], out, root);
+  assert.match(out.o.join('\n'), /Fase intermedia abierta \(no bloquea\): BCK-001/);
   assert.equal(contextPack(find(ctx.specs, 'BCK-001'), ctx).includes('## 2. Contrato propuesto'), true);
 });

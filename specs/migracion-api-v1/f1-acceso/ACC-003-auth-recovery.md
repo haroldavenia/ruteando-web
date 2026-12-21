@@ -8,7 +8,7 @@
 | Depende de | ACC-001 |
 | Issue | #126 |
 | Rama | `feat/126-auth-recovery` |
-| Pull Request | #<n> (pendiente) |
+| Pull Request | #127 |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
 | Endpoints `/api/v1` | `POST /auth/forgot-password`, `POST /auth/reset-password` |
 | Maqueta | `docs/ui/maquetas/index.html#acc-003` |
@@ -163,3 +163,11 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-11 | **[D3]** Ciclo 1 de revisión: el error del correo en recuperación se retira al editarlo y el aviso anterior se limpia antes de validar; un `VALIDATION_ERROR` del restablecimiento marca la contraseña solo si el servidor nombra `newPassword`/`password` y, si nombra `token`, se trata como enlace no válido; corregir la contraseña retira el error de repetición; el temporizador del bloqueo por 429 se cancela al salir de la pantalla o ante un segundo 429 (también en registro y verificación, ACC-002); `passwordChanged` fija el aviso antes de emitir `session:ended`; `aria-describedby` en `#rc-email` y `#rs-password2`; pruebas nuevas y correos de prueba a `@example.invalid`. Aceptados como Baja sin cambio: `%2F` en el token del enlace antiguo, claves i18n antiguas (historia de idiomas) y la contraseña del fixture de contrato | Revisión ciclo 1 (contendiente #1–#6, validador, calidad-seguridad) | Harold Avenia (aprobación explícita, 2026-12-11) |
 | 2026-12-11 | **[D4]** Verificación focalizada (contendiente, entradas nuevas 1 y 2, Baja): en el restablecimiento, editar solo la repetición retira únicamente su error (editar la contraseña sigue retirando ambos); un 429 que llega con la pantalla ya cerrada no agenda el temporizador del bloqueo (recuperación, restablecimiento, registro y verificación). Dos pruebas nuevas | `2026-12-11-4-contendiente.md` | Harold Avenia (aprobación explícita, 2026-12-11) |
 | 2026-12-12 | Estado → Hecha | Revisión ciclo 1, focalizada y D1–D4 aprobadas | Harold Avenia |
+
+## 12. Mejoras del backend
+
+Revisión retroactiva en el cierre de F1 (HAR-006).
+
+| BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
+| --- | --- | --- | --- |
+| BCK-001 | URL del frontend por entorno en el correo de restablecimiento | Correo de prueba del 2026-12-14 | — |

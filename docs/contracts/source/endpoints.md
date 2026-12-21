@@ -100,7 +100,7 @@ restos del modelo legacy se borran con el runbook
 ## Authentication (`/api/v1/auth`)
 | Method | Path | Description | Auth |
 |--------|------|-------------|------|
-| POST | `/api/v1/auth/login` | Login with email/password | Public |
+| POST | `/api/v1/auth/login` | Login with email/password. Cabecera opcional `X-Client-Channel: web\|mobile` | Public |
 | POST | `/api/v1/auth/refresh` | Rota el refresh: devuelve un par nuevo y revoca el usado | Public |
 | POST | `/api/v1/auth/logout` | Invalidate refresh token | Public |
 | GET | `/api/v1/auth/verify-email?token=` | Verificar email desde el enlace del correo | Public |
@@ -110,7 +110,25 @@ al pulsar el enlace del correo y responde `text/html`; `POST` es la que consume 
 `LoginResponse` en JSON, dejando la sesión iniciada. El resto del alta está en
 **Fase 4 — Auth** más abajo.
 
-`POST /auth/refresh` revoca el refresh usado y devuelve uno nuevo. Hay una sesión de refresh por
+**Login.** Comprueba, en este orden, contraseña, cuenta activa, email verificado y canal, y solo
+después emite tokens. `X-Client-Channel` es opcional: `web` rechaza a los `driver` con **403**
+`ROLE_NOT_ALLOWED_ON_CLIENT`, `mobile` admite todos los roles y otro valor responde **400**
+`BAD_REQUEST`. Con `app.auth.require-verified-email=true` (por defecto y en `prod`; `false` en `dev`),
+un usuario sin verificar recibe **400** `EMAIL_NOT_VERIFIED`. Ni el 403 de canal ni el 400 de
+verificación emiten tokens ni suman intentos al bloqueo; ambos quedan en auditoría como
+`auth.login.failed` con `reason` `channel_not_allowed` o `email_not_verified`.
+
+| Perfil | `app.frontend-url` | `app.auth.require-verified-email` |
+|--------|--------------------|-----------------------------------|
+| `dev` | `${APP_FRONTEND_URL:http://localhost:3000}` | `false` |
+| base / `prod` | `${APP_FRONTEND_URL:https://app.hanoit.com}` | `true` |
+
+`app.frontend-url` arma los enlaces de verificación (`/verify-email?token=`) y de reset
+(`/reset-password?token=`). Ningún perfil define `app.email-verification-link-base`, así que la
+verificación siempre abre la SPA.
+
+`POST /auth/refresh` revoca el refresh usado y devuelve uno nuevo. Su `user` es el mismo
+`UserProfileResponse` del login y de `GET /auth/me`. Hay una sesión de refresh por
 usuario, así que un login en otro dispositivo invalida el refresh anterior. Errores, siempre 401
 JSON: `INVALID_TOKEN` si el token no existe, ya se rotó o se cerró sesión, y `TOKEN_EXPIRED` si
 caducó (7 días). Con dos refresh en paralelo con el mismo token, uno recibe 401 `INVALID_TOKEN`:
@@ -119,13 +137,18 @@ el cliente debe hacer *single-flight*.
 ## Users (`/api/v1/users`)
 | Method | Path | Description | Auth |
 |--------|------|-------------|------|
-| GET | `/api/v1/users?role=&page=&size=&sort=` | List users (filterable by role) | TENANT_ADMIN+ |
-| GET | `/api/v1/users/{id}` | Get user by ID | TENANT_ADMIN+ |
-| POST | `/api/v1/users` | Create user | TENANT_ADMIN+ |
+| GET | `/api/v1/users?tenantId=&role=&page=&size=&sort=` | List users (filterable by role) | TENANT_ADMIN+ |
+| GET | `/api/v1/users/{id}?tenantId=` | Get user by ID | TENANT_ADMIN+ |
+| POST | `/api/v1/users` | Create user. Envía el correo de verificación si `app.auth.require-verified-email=true` | TENANT_ADMIN+ |
 | PUT | `/api/v1/users/{id}` | Update user | TENANT_ADMIN+ |
 | DELETE | `/api/v1/users/{id}` | Soft delete user | TENANT_ADMIN+ |
 | POST | `/api/v1/users/batch-delete` | Borrado por lote. 200 con un resultado por id | TENANT_ADMIN+ |
-| GET | `/api/v1/users/drivers` | List active drivers | TENANT_ADMIN+ |
+| GET | `/api/v1/users/drivers?tenantId=` | List active drivers | TENANT_ADMIN+ |
+
+`tenantId` (opcional, solo lecturas) permite a `super_admin` leer otro tenant. Sin él se usa el tenant
+del JWT; un `super_admin` sin tenant en el JWT debe enviarlo (**400** si falta). **400** si no es un
+ObjectId, **404** si el tenant no existe, **403** si un `tenant_admin` pide un tenant que no es el suyo.
+Las escrituras usan siempre el tenant del JWT.
 
 La licencia de un conductor va en `identifierValue` con `identifierType = "license"`; no hay campo
 `licenseNumber`. `identifierType` es opcional y debe ser una clave de `IdentifierType`
@@ -515,16 +538,19 @@ lista hasta 20 ids:
 | 400 | `INVALID_OTP` | Código OTP incorrecto. `details.attemptsRemaining` con intentos disponibles (F4-10) |
 | 400 | `INVALID_TOKEN` | Token de verificación o de restablecer inexistente o ya usado |
 | 400 | `TOKEN_EXPIRED` | Token de verificación (24 h) o de restablecer (1 h) caducado |
-| 400 | `EMAIL_NOT_VERIFIED` | Login antes de confirmar email |
+| 400 | `EMAIL_NOT_VERIFIED` | Login antes de confirmar email, solo con `app.auth.require-verified-email=true` |
+| 400 | `INCORRECT_PASSWORD` | `PUT /auth/change-password` con la contraseña actual incorrecta. No suma intentos al bloqueo |
+| 400 | `PASSWORD_POLICY_VIOLATION` | La contraseña no cumple la política (o en change-password es igual a la actual) |
 | 401 | `UNAUTHORIZED` | Missing or invalid JWT (cuerpo JSON `ErrorResponse`) |
 | 401 | `INVALID_TOKEN` | `POST /auth/refresh` con refresh inexistente, revocado o ya rotado |
 | 401 | `TOKEN_EXPIRED` | `POST /auth/refresh` con refresh caducado |
 | 401 | `INVALID_CREDENTIALS` | Login con email/password incorrectos (F4-08, mensaje genérico para no revelar enumeración) |
 | 401 | `ACCOUNT_DISABLED` | Login a cuenta desactivada (`active=false`) o tenant inactivo (F4-08) |
 | 403 | `FORBIDDEN` | Insufficient permissions o cross-tenant access denied |
+| 403 | `ROLE_NOT_ALLOWED_ON_CLIENT` | Login de un `driver` con `X-Client-Channel: web` |
 | 404 | `NOT_FOUND` | Resource not found by ID |
 | 409 | `CONFLICT` | Clave única duplicada, o borrado de un registro en uso (`details {referencedBy, ids}`) |
-| 409 | `EMAIL_ALREADY_EXISTS` | Registro o invitación con email ya usado en el tenant |
+| 409 | `EMAIL_ALREADY_EXISTS` | Registro o invitación con email ya usado por un usuario activo (cualquier tenant) |
 | 409 | `SEAT_LIMIT_EXCEEDED` | Crear/activar/invitar usuario excede `seatLimit` del tenant (F4-06/09) |
 | 410 | `OTP_EXPIRED` | OTP expirado por TTL (5 min). Usuario debe pedir nuevo (F4-10) |
 | 410 | `INVITATION_TOKEN_GONE` | Token de invitación expirado, revocado o ya consumido (F4-06) |
@@ -560,7 +586,7 @@ Used in: `PlaceSummary.location`, `PackageRequest.location`, `PlaceRequest.locat
 |--------|------|-------------|------|
 | POST | `/api/v1/auth/register` | Self-service signup (crea tenant + user) | Public |
 | POST | `/api/v1/auth/verify-email` | Verificar email con token | Public |
-| POST | `/api/v1/auth/resend-verification` | Reenviar email de verificación | Public |
+| POST | `/api/v1/auth/resend-verification` | Reenviar email de verificación. Siempre 200 neutro (también si el email no existe o ya está verificado) | Public |
 | POST | `/api/v1/auth/forgot-password` | Solicitar reset de contraseña | Public |
 | POST | `/api/v1/auth/reset-password` | Resetear con token | Public |
 | PUT | `/api/v1/auth/change-password` | Cambiar contraseña (requiere password actual) | Authenticated |
@@ -664,6 +690,10 @@ Reglas registradas en `RateLimitRule`:
 | POST `/api/v1/notifications/otp/send` | 3 | 1 h | `recipient` (body) |
 | POST `/api/v1/notifications/otp/resend` | 2 | 1 h | `otpId` (body) |
 | POST `/api/v1/notifications/otp/verify` | 5 | 15 min | `otpId` (body) |
+
+En login, una respuesta **200** devuelve al bucket el token consumido: solo los intentos que no
+entran (401, 400, 403, 423…) gastan los 5 del cupo. El bucket se rellena de forma continua, un token
+cada 3 minutos.
 
 `X-Forwarded-For` se respeta para la IP cuando viene de un reverse proxy. Toggle global: `app.security.rate-limit.enabled` (default `true`).
 

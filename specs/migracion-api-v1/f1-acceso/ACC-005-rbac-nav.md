@@ -8,7 +8,7 @@
 | Depende de | ACC-004, FND-005 |
 | Issue | #130 |
 | Rama | `feat/130-rbac-nav` |
-| Pull Request | #<n> (pendiente) |
+| Pull Request | #131 |
 | Repo / componente | `master/js`, `master/jade` |
 | Endpoints `/api/v1` | — |
 | Maqueta | `docs/ui/maquetas/index.html#acc-005` |
@@ -230,12 +230,10 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 ## 12. Mejoras del backend
 
-Premisa del 2026-12-15 (HAR-006 en preparación): se aplica a mano. Los IDs `BCK` se asignan al cerrar F1 en la fase intermedia `f1x-mejoras-backend`.
+Registradas durante la historia y convertidas en `BCK` en el cierre de F1 (HAR-006).
 
-| Mejora | Lado | Evidencia | Ajuste del frontend |
+| BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
 | --- | --- | --- | --- |
-| La guía (migration-guide §2) dice que solo `tenant_admin` lista usuarios, pero `GET /users` responde 200 a `super_admin`: actualizar la matriz de la guía (y su OpenAPI) | Backend (documentación) | Sonda CA-8 del 2026-12-14 | Ninguno (Usuarios ya está en Gestión, D2) |
-| La matriz §2 y la maqueta difieren en Invitaciones, Mi empresa y Auditoría para `super_admin`: el backend debe fijar la respuesta real y publicarla | Backend (documentación y decisión) | Spec §1, D1 | Si cambia, `AJU` sobre `RoleRules.BY_STATE` y `NavItems` |
-| Aclarar el ámbito de `GET /users` para `super_admin` (¿solo su tenant o todos?) y alinear `migration-guide.md` («Usuarios — tenant_admin») y `endpoints.md` (`POST /users/{id}/reset-password` dice `TENANT_ADMIN`) con la respuesta real | Backend (documentación y decisión) | Verificación focalizada del contendiente, 2026-12-15 | EMP-001 lo usará al construir Usuarios |
-| `POST /auth/login` emite tokens a un `driver` en el panel web y el frontend tiene que revocarlos con `/auth/logout`: distinguir el canal (web o móvil) y responder 403 antes de emitir tokens | Backend (contrato) | Verificación focalizada del contendiente, 2026-12-15 (CA-5) | Si se entrega, `AJU` para tratar el 403 en el login y retirar la revocación |
-
+| BCK-005 | Ámbito y permisos de `GET /users` para `super_admin`; alinear la guía y `endpoints.md` | Sonda CA-8 (2026-12-14) | — |
+| BCK-006 | Permisos de `super_admin` en Invitaciones, Mi empresa y Auditoría (guía frente a maqueta) | Spec §1, D1 | — |
+| BCK-007 | Rechazar el login de `driver` en el panel web antes de emitir tokens | Verificación focalizada del contendiente (2026-12-15) | AJU-001 |

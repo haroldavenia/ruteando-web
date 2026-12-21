@@ -22,7 +22,7 @@
 
 Los docs históricos describen OAuth2 (`/auth/*`, `/oauth/*`, `/hanoit/api/v1/user/*`), retirado el 2026-07-18: esas rutas responden 403. Su consejo útil vigente (access token en memoria, renovación híbrida proactiva + ante 401, una sola renovación concurrente) ya está en ADR-F002 y ACC-001.
 
-Última actualización de fuentes: 2026-11-19 (ramas backend `f4-12`, `f4-13`, `f4-18`).
+Última actualización de fuentes: 2026-12-21 (`migration-guide.md`, `endpoints.md` y `RESPUESTA_F1X_MEJORAS_BACKEND.md` de la rama backend `feature/f1x-mejoras-backend`, respuesta a BCK-001…009). Anterior: 2026-11-19 (ramas `f4-12`, `f4-13`, `f4-18`).
 
 Contraste con el contrato vivo: `GET https://hanoit:8000/v3/api-docs` (sin token) → `docs/contracts/openapi.snapshot.json` y `node tools/specs.mjs contract-diff --openapi docs/contracts/openapi.snapshot.json` (`/sincronizar-contrato`). No sustituye a la guía.
 

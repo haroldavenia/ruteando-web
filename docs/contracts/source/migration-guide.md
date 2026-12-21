@@ -19,6 +19,15 @@ Respuesta del backend a los 31 pendientes del frontend (estado, contrato final y
 
 > **Cambio de contrato del 2026-11-18.** Unidades de medida fijas de la plataforma: `GET /api/v1/units` (§1, Unidades). `config.defaultWeightUnit` y `config.defaultVolumeUnit` ya no existen en tenants: enviarlos responde 400 y ya no vienen en `GET /tenants/me`.
 
+> **Cambios F1x del 2026-12-17 (BCK-001 a BCK-009).** Respuesta completa en [`RESPUESTA_F1X_MEJORAS_BACKEND.md`](./RESPUESTA_F1X_MEJORAS_BACKEND.md).
+> - Login: cabecera opcional `X-Client-Channel: web|mobile`; con `web`, un `driver` recibe **403** `ROLE_NOT_ALLOWED_ON_CLIENT` (§4).
+> - Login: **400** `EMAIL_NOT_VERIFIED` solo donde `app.auth.require-verified-email=true` (producción). En dev se entra sin verificar (§4).
+> - Un login correcto (200) ya no gasta cupo del rate limit; solo cuentan los intentos fallidos.
+> - `POST /auth/resend-verification` responde siempre 200 neutro (ya no 404).
+> - `POST /users` envía el correo de verificación donde se exige email verificado (§5).
+> - `super_admin` lee usuarios de otro tenant con `?tenantId=` en `GET /users`, `/users/{id}` y `/users/drivers` (§5).
+> - Dev: `app.frontend-url` = `http://localhost:3000` (variable `APP_FRONTEND_URL`) y el correo de verificación abre la SPA (§4).
+
 > **Contrato cerrado el 2026-11-24 (G19–G23).**
 > - **G19.** El estado de una jornada recién planificada es `planning`. El filtro `GET /api/v1/journeys?status=` acepta solo `planning`, `in_progress`, `completed`, `failed` y `cancelled`. `planned` y `dispatched` responden **400**. Las jornadas ya guardadas como `completed` no se reescriben.
 > - **G20.** `POST /api/v1/invitations/accept/{token}` responde **201** con `LoginResponse`: `message`, `accessToken`, `refreshToken`, `expiresIn` y `user`. Con esos tokens la sesión queda iniciada.
@@ -38,6 +47,9 @@ Authorization: Bearer <accessToken>
 Content-Type: application/json
 ```
 
+En el login, cada cliente se identifica con `X-Client-Channel`: el panel web envía `web` y la app del
+conductor `mobile` (§4). La cabecera está en la lista CORS permitida.
+
 | Token | Dónde vive | Duración |
 |-------|------------|----------|
 | `accessToken` | Memoria. No en `localStorage` | `expiresIn` segundos (1 h) |
@@ -47,6 +59,7 @@ Claims que el cliente puede leer del JWT (RS256): `sub` (user id), `tenantId`, `
 El aislamiento es del servidor: **no enviar `tenantId` en el body**.
 
 Renovación: `POST /api/v1/auth/refresh` `{ "refreshToken" }` → `LoginResponse` con un **par nuevo**.
+Su `user` es el mismo `UserProfileResponse` que devuelven el login y `GET /auth/me`.
 El refresh **rota**: el usado deja de valer y hay que guardar el nuevo. Hay un refresh por usuario,
 así que un login en otro dispositivo invalida el anterior.
 
@@ -171,7 +184,7 @@ Aplica a registro, reset, change-password y aceptación de invitación.
 | Alta self-service, forgot/reset, OTP | público | público | público | público |
 | Tenants (CRUD y activar) | sí | | | |
 | Mi tenant, billing, invitaciones, audit del tenant | | sí | | |
-| Usuarios del tenant | | sí | | |
+| Usuarios del tenant | lectura (`?tenantId=`) | sí | | |
 | Places, zones, resources, settings, packages, journeys, geocoding | sí | sí | sí | |
 | Posiciones de flota | sí | sí | sí | |
 | Rutas del día, reportar entrega, enviar GPS | | | | sí |
@@ -180,6 +193,10 @@ Aplica a registro, reset, change-password y aceptación de invitación.
 | Audit global, geocoding-config | sí | | | |
 
 Una pantalla de `agent` no debe ofrecer checkout, invitaciones ni alta de usuarios: el API responde **403**.
+
+`super_admin` no entra en `GET /tenants/me`, invitaciones ni `GET /audit-logs` del tenant (**403**): usa
+`/tenants/**`, `GET /audit-logs/admin?tenantId=` y la lectura de usuarios con `?tenantId=`. El alta,
+la edición y el borrado de usuarios siempre van contra el tenant de su JWT.
 
 ---
 
@@ -204,11 +221,16 @@ Una pantalla de `agent` no debe ofrecer checkout, invitaciones ni alta de usuari
 
 ### Login — `POST /api/v1/auth/login` (público)
 
+```
+X-Client-Channel: web        # panel web; la app del conductor envía "mobile"
+```
+
 ```json
 { "email": "owner@acme.com", "password": "MySecurePassw0rd!X" }
 ```
 
-`email` se normaliza (trim + minúsculas). **200:**
+`email` se normaliza (trim + minúsculas). `X-Client-Channel` es opcional: sin ella no se restringe el
+rol; un valor distinto de `web` o `mobile` responde **400** `BAD_REQUEST`. **200:**
 
 ```json
 {
@@ -234,11 +256,18 @@ Guardar `user` para el shell (nombre, rol, tenant). No hace falta un `GET /me` e
 
 | HTTP | `error` | UI |
 |------|---------|----|
-| 400 | `EMAIL_NOT_VERIFIED` | “Revisa tu correo” + acción de reenviar |
+| 400 | `EMAIL_NOT_VERIFIED` | “Revisa tu correo” + acción de reenviar. Solo con `app.auth.require-verified-email=true` (producción); en dev no aparece |
+| 400 | `BAD_REQUEST` | `X-Client-Channel` con un valor no válido (error del cliente, no del usuario) |
 | 401 | `INVALID_CREDENTIALS` | Mensaje genérico. No decir si el email existe |
 | 401 | `ACCOUNT_DISABLED` | Cuenta o tenant inactivo |
+| 403 | `ROLE_NOT_ALLOWED_ON_CLIENT` | Un `driver` en el panel web: “Usa la app móvil” |
 | 423 | `ACCOUNT_LOCKED` | Leer `details.lockedUntil` y mostrar la hora. No reintentar antes |
 | 429 | `RATE_LIMIT_EXCEEDED` | 5 intentos / 15 min por IP + email |
+
+Orden de comprobación: contraseña → cuenta activa → email verificado → canal. `EMAIL_NOT_VERIFIED` y
+`ROLE_NOT_ALLOWED_ON_CLIENT` llegan solo con la contraseña correcta, no emiten tokens y no suman
+intentos al bloqueo. Un login correcto (200) devuelve su cupo al rate limit: solo los fallos agotan
+los 5 intentos.
 
 Lockout: 5 fallos → 15 min; 10 → 1 h; 20+ → 24 h y correo al admin del tenant.
 
@@ -270,12 +299,12 @@ Obligatorios: `email`, `password`, `firstName`, `lastName`, `tenantName`, `count
 
 ```json
 {
-  "message": "Revisa tu correo para verificar la cuenta.",
+  "message": "Cuenta creada exitosamente. Revisa tu email para verificar tu cuenta.",
   "tenant": {
     "id": "6651…",
     "name": "Acme Logistics",
     "slug": "acme-logistics",
-    "plan": "trial_standard",
+    "plan": "free",
     "trial": {
       "plan": "standard",
       "startsAt": "2026-11-17T15:00:00Z",
@@ -294,14 +323,28 @@ Obligatorios: `email`, `password`, `firstName`, `lastName`, `tenantName`, `count
 }
 ```
 
+`tenant.plan` es siempre `free` al registrarse. Con `trialPlan`, el plan que se prueba va en
+`tenant.trial.plan` y el tenant tiene sus límites durante 14 días; sin `trialPlan` (o con un valor
+fuera de la lista), `tenant.trial` es `null`. No existen valores como `trial_standard`.
+
 Pantalla siguiente: “revisa el correo”, no el dashboard.
 **409** `EMAIL_ALREADY_EXISTS`. **400** si la clave no cumple la política. **429**: 3 registros / hora / IP.
 
-Reenviar correo: `POST /api/v1/auth/resend-verification` `{ "email" }` → `{ "message" }` aunque el email no exista.
+Reenviar correo: `POST /api/v1/auth/resend-verification` `{ "email" }` → siempre **200** `{ "message" }`,
+también si el email no existe o ya está verificado (en esos casos no se envía nada).
 
 ### Verificar email
 
-- Enlace del correo: si el entorno define `app.email-verification-link-base` (perfil `dev`), abre `GET /api/v1/auth/verify-email?token=` y recibe **HTML**, no JSON. Si no (producción), apunta al SPA: `{app.frontend-url}/verify-email?token=`.
+- Enlace del correo: apunta a la SPA, `{app.frontend-url}/verify-email?token=`, en todos los perfiles.
+  Solo si un entorno define `app.email-verification-link-base` abre `GET /api/v1/auth/verify-email?token=`
+  y recibe **HTML**; ningún perfil versionado lo define.
+
+  | Perfil | `app.frontend-url` |
+  |--------|--------------------|
+  | `dev` | `${APP_FRONTEND_URL:http://localhost:3000}` |
+  | base / `prod` | `${APP_FRONTEND_URL:https://app.hanoit.com}` |
+
+  La misma URL arma los enlaces de reset de clave. CORS permite `http://localhost:3000` y `http://localhost:3010`.
 - La SPA, cuando recibe el token en esa ruta, llama `POST /api/v1/auth/verify-email` `{ "token" }` y obtiene un `LoginResponse`: dejar la sesión iniciada y entrar al home.
 - **400** `INVALID_TOKEN` si el token no existe o ya se usó (volver al inicio). **400** `TOKEN_EXPIRED` si venció a las 24 h (ofrecer reenviar).
 - Las rutas `/verify-email` y `/reset-password` del correo no llevan `#`: un SPA con rutas hash debe redirigirlas. La invitación solo envía `invitation_token` a la plantilla de Brevo, que arma la URL.
@@ -316,6 +359,11 @@ Reenviar correo: `POST /api/v1/auth/resend-verification` `{ "email" }` → `{ "m
 
 `PUT /api/v1/auth/change-password` `{ "currentPassword", "newPassword" }` → `{ "message" }`.
 Tras el cambio, el refresh actual deja de valer: volver a login o pedir un par nuevo según el flujo que elija el SDD (el servidor invalida los refresh).
+
+| HTTP | `error` | UI |
+|------|---------|----|
+| 400 | `INCORRECT_PASSWORD` | Error en el campo “contraseña actual”. No suma intentos al bloqueo de cuenta ni cierra la sesión |
+| 400 | `PASSWORD_POLICY_VIOLATION` | La nueva no cumple la política o es igual a la actual |
 
 `PUT /api/v1/auth/me` actualiza solo lo enviado:
 
@@ -390,10 +438,10 @@ se leen en `GET /api/v1/units` (§1, Unidades).
 
 | Método | Ruta | Notas |
 |--------|------|-------|
-| GET | `/api/v1/users?role=&page=&size=&sort=` | `role` en minúsculas |
-| GET | `/api/v1/users/drivers` | Conductores activos, para los selectores |
-| GET | `/api/v1/users/{id}` | |
-| POST | `/api/v1/users` | Alta directa. Consume un asiento |
+| GET | `/api/v1/users?tenantId=&role=&page=&size=&sort=` | `role` en minúsculas. `tenantId` solo para `super_admin` |
+| GET | `/api/v1/users/drivers?tenantId=` | Conductores activos, para los selectores |
+| GET | `/api/v1/users/{id}?tenantId=` | |
+| POST | `/api/v1/users` | Alta directa. Consume un asiento. Envía el correo de verificación donde se exige email verificado |
 | PUT | `/api/v1/users/{id}` | Incluye activar (`active`) y cambiar `role` |
 | DELETE | `/api/v1/users/{id}` | Soft delete. Libera el asiento |
 | POST | `/api/v1/users/{id}/reset-password` | Envía el correo. No devuelve la clave |
@@ -413,6 +461,17 @@ Alta y edición:
   "avatar": "https://cdn.example/a.png"
 }
 ```
+
+**`tenantId` en las lecturas.** Sin él se usa el tenant del JWT. `super_admin` puede pasar cualquier
+tenant; si su JWT no tiene tenant, el parámetro es obligatorio. Errores: **400** `BAD_REQUEST` si no es
+un ObjectId o si un `super_admin` sin tenant lo omite; **404** `NOT_FOUND` si el tenant no existe;
+**403** `FORBIDDEN` si un `tenant_admin` pide otro tenant (el suyo propio se acepta). `POST`, `PUT` y
+`DELETE` ignoran el parámetro y usan el tenant del JWT.
+
+**Alta y verificación.** Con `app.auth.require-verified-email=true` (producción), `POST /users` crea al
+usuario con `emailVerified: false` y le envía el correo de verificación (24 h). No podrá iniciar sesión
+hasta verificar; si el correo se pierde, reenviar con `POST /auth/resend-verification`. En dev no se
+envía y el usuario entra directamente.
 
 En `PUT`, omitir `password` si no se cambia. `role` es obligatorio en el alta.
 `identifierType`: `citizen_id` | `itin` | `plate` | `code` | `license` (catálogo `IdentifierType`). Es opcional; un valor fuera del catálogo responde 400 `BAD_REQUEST`.
@@ -967,17 +1026,20 @@ Solo `audit_actions` es editable. Los doce catálogos de enum y `MeasurementUnit
 | HTTP | `error` | Pantalla |
 |------|---------|----------|
 | 400 | `VALIDATION_ERROR` | Formulario. `details` por campo. Incluye unidades enviadas en `config` de tenants |
-| 400 | `BAD_REQUEST` | Argumento mal formado (id, coordenadas, CSV) |
+| 400 | `BAD_REQUEST` | Argumento mal formado (id, `tenantId`, coordenadas, CSV, `X-Client-Channel`) |
 | 400 | `INVALID_OTP` | Input del código. Mostrar `details.attemptsRemaining` |
 | 400 | `INVALID_TOKEN` | Enlace de verificación o reset inexistente o ya usado → volver al inicio |
 | 400 | `TOKEN_EXPIRED` | Enlace de verificación o reset vencido → ofrecer reenviar |
-| 400 | `EMAIL_NOT_VERIFIED` | Login |
+| 400 | `EMAIL_NOT_VERIFIED` | Login, solo donde se exige email verificado (producción). Ofrecer reenviar |
+| 400 | `INCORRECT_PASSWORD` | Cambiar clave: la actual no coincide |
+| 400 | `PASSWORD_POLICY_VIOLATION` | Registro, reset, cambio de clave o invitación |
 | 401 | `UNAUTHORIZED` | Sesión ausente o JWT inválido → intentar refresh una vez; si falla, login |
 | 401 | `INVALID_TOKEN` | Refresh inexistente, revocado o ya rotado → login |
 | 401 | `TOKEN_EXPIRED` | Refresh caducado → login |
 | 401 | `INVALID_CREDENTIALS` | Login |
 | 401 | `ACCOUNT_DISABLED` | Login |
 | 403 | `FORBIDDEN` | Rol insuficiente o dato de otro tenant |
+| 403 | `ROLE_NOT_ALLOWED_ON_CLIENT` | Login de un `driver` con `X-Client-Channel: web` → indicar la app móvil |
 | 404 | `NOT_FOUND` | El id no existe en el tenant. Incluye suscripción ausente |
 | 409 | `CONFLICT` | Único violado (slug, código de zona, `guideNumber`; para la guía `details { field, value }`), o borrado de un registro en uso: `details { referencedBy, ids }` |
 | 409 | `EMAIL_ALREADY_EXISTS` | Registro o invitación |
