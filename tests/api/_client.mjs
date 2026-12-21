@@ -54,8 +54,13 @@ export function probe(name, vars, fn) {
 }
 
 /** Petición JSON a /api/v1 con verificación TLS completa (sin desactivar nombres ni CA). */
-export function api(method, route, { token, body, headers = {} } = {}) {
-  const url = new URL(`${BACKEND_URL}/api/v1${route}`);
+export function api(method, route, options = {}) {
+  return request(method, `/api/v1${route}`, options);
+}
+
+/** Petición a una ruta del backend fuera de /api/v1 (p. ej. /v3/api-docs), con la misma verificación TLS. */
+export function request(method, route, { token, body, headers = {} } = {}) {
+  const url = new URL(`${BACKEND_URL}${route}`);
   const payload = body ? JSON.stringify(body) : undefined;
   const client = url.protocol === 'https:' ? https : http;
   return new Promise((resolve, reject) => {
@@ -91,10 +96,16 @@ let session = null;
  * backend limita POST /auth/login a 5 por 15 min por IP + email (RateLimitRule.LOGIN; un login correcto también
  * gasta cupo; se repone 1 cada 180 s) y uno por archivo recibía 429 (ACC-004 D2). Cada corrida gasta 2.
  */
+let loginError = null;
 export async function login() {
+  // Un login fallido gasta cupo (solo el 200 lo devuelve, BCK-004): tras el primer fallo no se reintenta en esta corrida.
+  if (loginError) throw loginError;
   if (!session) {
     const r = await api('POST', '/auth/login', { body: { email: process.env.SDD_TEST_EMAIL, password: process.env.SDD_TEST_PASSWORD } });
-    if (r.status !== 200) throw new Error(`login de la cuenta de pruebas: HTTP ${r.status} ${r.body && r.body.error}`);
+    if (r.status !== 200) {
+      loginError = new Error(`login de la cuenta de pruebas: HTTP ${r.status} ${r.body && r.body.error}`);
+      throw loginError;
+    }
     session = r.body;
   }
   return session;

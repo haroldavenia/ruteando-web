@@ -11,7 +11,8 @@
 | Fase | Objetivo | Historias | Criterio de salida | Estado |
 | --- | --- | --- | --- | --- |
 | f0-fundaciones | Fundaciones: pruebas, capa API, catálogos, geo y sistema UI | `FND-001`, `FND-002`, `FND-003`, `FND-004`, `FND-005` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f0-fundaciones` sin pendientes | Implementada (propuesta), pendiente de revisión humana |
-| f1-acceso | Acceso, sesión, perfil y roles | `ACC-001`, `ACC-002`, `ACC-003`, `ACC-004`, `ACC-005` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f1-acceso` sin pendientes | Backlog |
+| f1-acceso | Acceso, sesión, perfil y roles | `ACC-001`, `ACC-002`, `ACC-003`, `ACC-004`, `ACC-005` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f1-acceso` sin pendientes | Cerrada; acta firmada 2026-12-21 (`f1-acceso/evidencia/cierre-f1-acceso.md`); fase intermedia f1x abierta (AJU-001) |
+| f1x-mejoras-backend | Mejoras del backend detectadas en F1 (HAR-006) | `BCK-001` … `BCK-009`, `AJU-001` | `BCK` «Entregada» o «Rechazada» con sonda, `AJU` Hecha; no bloquea F2 | BCK cerradas 2026-12-21 (sondas 18/18; BCK-006 descartada); pendiente AJU-001 |
 | f2-maestros | Flota, lugares, zonas, geocodificación y catálogos | `MAE-001`, `MAE-002`, `MAE-003`, `MAE-004`, `MAE-005`, `MAE-006`, `MAE-007`, `MAE-008`, `MAE-009` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f2-maestros` sin pendientes | Backlog |
 | f3-paquetes | Configuraciones de planificación y paquetes | `PAQ-001`, `PAQ-002`, `PAQ-003` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f3-paquetes` sin pendientes | Backlog |
 | f4-jornadas | Planificación, jornadas, rutas, visitas y herramientas de ruteo | `JOR-001`, `JOR-002`, `JOR-003`, `JOR-004`, `JOR-005`, `JOR-006`, `JOR-007` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f4-jornadas` sin pendientes | Backlog |
@@ -80,7 +81,7 @@ Hallazgos Baja aceptados sin cambio en una historia porque afectan a varias pant
 
 ## Fases intermedias de mejoras del backend (HAR-006)
 
-Cada historia crea en Borrador las `BCK` de las mejoras que detecta, en `f<N>x-mejoras-backend/`. Al cerrar cada fase se revisan de nuevo sus historias y el contrato y, si hay mejoras del backend, se completa `f<N>x-mejoras-backend/` (p. ej. `f1x-mejoras-backend`) antes de la fase siguiente, con una spec `BCK-nnn` por mejora (lado backend, plantilla `specs/_templates/spec-backend.md`) y, si lo ya implementado debe cambiar, su `AJU-nnn` (lado frontend, depende de la `BCK`). Las `BCK` se entregan al equipo del backend en `entrega-backend.md`; las `AJU` pasan a `Lista` cuando su `BCK` está «Entregada». Regla: `.agents/rules/mejoras-backend.md`.
+Cada historia crea en Borrador las `BCK` de las mejoras que detecta, en `f<N>x-mejoras-backend/`. Al cerrar cada fase se revisan de nuevo sus historias y el contrato y, si hay mejoras del backend, se completa `f<N>x-mejoras-backend/` (p. ej. `f1x-mejoras-backend`) con una spec `BCK-nnn` por mejora (lado backend, plantilla `specs/_templates/spec-backend.md`) y, si lo ya implementado debe cambiar, su `AJU-nnn` (lado frontend, depende de la `BCK`). Las `BCK` se entregan al equipo del backend en `entrega-backend.md`; las `AJU` pasan a `Lista` cuando su `BCK` está «Entregada». La fase cierra con su intermedia creada y entregada; la intermedia se cierra aparte (`/cerrar-fase f<N>x-mejoras-backend`) y no detiene la fase siguiente. Regla: `.agents/rules/mejoras-backend.md`.
 
 ## Regla de navegación y roles (ACC-005)
 

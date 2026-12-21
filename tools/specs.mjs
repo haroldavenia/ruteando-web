@@ -448,6 +448,7 @@ export function legacyHits(root) {
 export function trace(ctx, { fase } = {}) {
   const byId = Object.fromEntries(ctx.specs.map((s) => [s.id, s]));
   const problems = [];
+  const intermedia = [];
   for (const i of ctx.legacy) {
     if (!byId[i.spec]) problems.push(`legacy ${i.id} «${i.legacy}» → spec inexistente ${i.spec}`);
     else if (byId[i.spec].estado === 'Descartada') problems.push(`legacy ${i.id} «${i.legacy}» → spec descartada ${i.spec}: reasignar`);
@@ -458,14 +459,17 @@ export function trace(ctx, { fase } = {}) {
   }
   for (const s of ctx.specs) for (const e of s.endpoints) if (!ctx.coverage.some((x) => x.endpoint === e)) problems.push(`${s.id} declara ${e}, ausente de endpoint-coverage.json`);
   if (fase) {
-    // La fase incluye su fase intermedia de mejoras del backend (HAR-006): f1-acceso → f1x-mejoras-backend.
-    const fases = [fase, fase.replace(/^(f\d+)-.*$/, '$1x-mejoras-backend')];
-    for (const s of ctx.specs.filter((x) => fases.includes(x.fase))) if (!CERRADOS.includes(s.estado)) problems.push(`${s.id} sin cerrar (${s.estado})`);
+    for (const s of ctx.specs.filter((x) => x.fase === fase)) if (!CERRADOS.includes(s.estado)) problems.push(`${s.id} sin cerrar (${s.estado})`);
+    // Su fase intermedia de mejoras del backend (HAR-006, f1-acceso → f1x-mejoras-backend) se informa sin bloquear:
+    // la fase cierra con la intermedia creada y esta se cierra por su cuenta cuando el backend entrega (D3).
+    const x = fase.replace(/^(f\d+)-.*$/, '$1x-mejoras-backend');
+    if (x !== fase) for (const s of ctx.specs.filter((y) => y.fase === x)) if (!CERRADOS.includes(s.estado)) intermedia.push(`${s.id} (${s.estado}${s.h && s.h['Estado del backend'] ? `, backend: ${s.h['Estado del backend']}` : ''})`);
   }
   const cerrada = (id) => CERRADOS.includes(byId[id]?.estado);
   const inScope = ctx.coverage.filter((e) => e.status === 'in_scope');
   return {
     problems,
+    intermedia,
     resumen: `Legacy: ${ctx.legacy.length} elementos (${ctx.legacy.filter((i) => cerrada(i.spec)).length} cerrados). `
       + `Endpoints: ${inScope.length} en alcance (${inScope.filter((e) => e.specs.length && e.specs.every(cerrada)).length} cerrados), `
       + `${ctx.coverage.filter((e) => e.status === 'out_of_scope').length} fuera de alcance, ${ctx.coverage.filter((e) => e.status === 'retired').length} retirados por el backend.`,
@@ -844,6 +848,7 @@ export function main(argv, io = { out: (t) => process.stdout.write(`${t}\n`), er
         const t = trace(ctx, { fase: a.fase });
         io.out(t.resumen);
         t.problems.forEach((p) => io.out(`  ✘ ${p}`));
+        if (t.intermedia.length) io.out(`Fase intermedia abierta (no bloquea): ${t.intermedia.join(', ')}`);
         io.out(t.problems.length ? `Trazabilidad: ${t.problems.length} problemas` : 'Trazabilidad: OK');
         if (a.write) writeFileSync(path.join(root, INITIATIVE, 'trazabilidad', 'TRAZABILIDAD.md'), traceMarkdown(ctx));
         return t.problems.length ? 1 : 0;

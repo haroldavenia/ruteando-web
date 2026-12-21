@@ -8,7 +8,7 @@
 | Depende de | ACC-001 |
 | Issue | #124 |
 | Rama | `feat/124-auth-register` |
-| Pull Request | #<n> (pendiente) |
+| Pull Request | #125 |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
 | Endpoints `/api/v1` | `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/resend-verification` |
 | Maqueta | `docs/ui/maquetas/index.html#acc-002` |
@@ -189,3 +189,12 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-12-10 | **[D2]** Implementación: se retira `path.signup` de `constant.js` (CA de legacy-scan de ACC-002); el mock-api no necesita cambios (los fixtures de `/auth/*` ya cubren los casos y los errores se simulan en las E2E con `page.route`), así que sale de la §3; el formulario de registro no lleva `ng-controller` (lo pone el estado `access.register`; antes se instanciaba dos veces) | Implementación | Harold Avenia (2026-12-11) |
 | 2026-12-11 | **[D3]** Correcciones del ciclo 1 de revisión (contendiente FAIL, 2 Alta): validación mientras se escribe (contraseña, repetición, correo, teléfono) y retirada del error al corregir el campo; correo mal formado → «Escribe un correo válido» (no «obligatorio»); `400 VALIDATION_ERROR` marca los campos que nombra el servidor con un texto propio (sin pintar `details`, sistema-ui §5); `429` bloquea enviar, reenviar y verificar durante `Retry-After`; reenvío desde enlace vencido valida el correo y avisa; tras `TOKEN_EXPIRED`/`INVALID_TOKEN` el token sale de la URL sin recargar la vista; `?token` sin valor o en blanco no llama al backend; `adopt()` descarta aviso y `returnTo` de una sesión anterior; en el login, un fallo de red del reenvío conserva el botón; texto neutro de `access.login.RESEND_OK`. Aceptado: un enlace legacy `#/access/activate/` con `%2F` en el token cae en login (los tokens del backend no llevan `/`) | Revisiones del 2026-12-11 | Harold Avenia (2026-12-11) |
 | 2026-12-11 | Estado → Hecha | — | Harold Avenia |
+
+## 12. Mejoras del backend
+
+Revisión retroactiva en el cierre de F1 (HAR-006).
+
+| BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
+| --- | --- | --- | --- |
+| BCK-001 | URL del frontend por entorno en los correos (verificación) | `BACKEND_PENDIENTES_RESPUESTA.md:90` | — |
+| BCK-009 | Documentar `tenant.plan = "free"` y `tenant.trial` en el registro | Plan F1x del backend, 2026-12-17 | — |
