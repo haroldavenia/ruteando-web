@@ -90,7 +90,14 @@
       var body = { email: String(email || '').trim().toLowerCase(), password: password };
       epoch += 1;
       inflight = null;
-      return api().post('/auth/login', body).then(function (response) {
+      // Iniciar un login abandona la sesión local anterior, sin aviso (AJU-001 H-1): si el login falla no queda en
+      // localStorage un refresh que una renovación en vuelo ya rotó; esa renovación responde fuera de generación y se
+      // revoca en post(). Un refresh viejo que falla tampoco expira la sesión nueva (ACC-001 D4).
+      tokenStorage.resetToken();
+      user = null;
+      activeInTab = false;
+      // AJU-001 (BCK-007): solo el login declara el canal web; refresh y logout no llevan la cabecera.
+      return api().post('/auth/login', body, { headers: { 'X-Client-Channel': 'web' } }).then(function (response) {
         return store(response, true);
       });
     }

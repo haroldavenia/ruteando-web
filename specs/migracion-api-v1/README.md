@@ -11,9 +11,9 @@
 | Fase | Objetivo | Historias | Criterio de salida | Estado |
 | --- | --- | --- | --- | --- |
 | f0-fundaciones | Fundaciones: pruebas, capa API, catálogos, geo y sistema UI | `FND-001`, `FND-002`, `FND-003`, `FND-004`, `FND-005` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f0-fundaciones` sin pendientes | Implementada (propuesta), pendiente de revisión humana |
-| f1-acceso | Acceso, sesión, perfil y roles | `ACC-001`, `ACC-002`, `ACC-003`, `ACC-004`, `ACC-005` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f1-acceso` sin pendientes | Cerrada; acta firmada 2026-12-21 (`f1-acceso/evidencia/cierre-f1-acceso.md`); fase intermedia f1x abierta (AJU-001) |
-| f1x-mejoras-backend | Mejoras del backend detectadas en F1 (HAR-006) | `BCK-001` … `BCK-009`, `AJU-001` | `BCK` «Entregada» o «Rechazada» con sonda, `AJU` Hecha; no bloquea F2 | BCK cerradas 2026-12-21 (sondas 18/18; BCK-006 descartada); pendiente AJU-001 |
-| f2-maestros | Flota, lugares, zonas, geocodificación y catálogos | `MAE-001`, `MAE-002`, `MAE-003`, `MAE-004`, `MAE-005`, `MAE-006`, `MAE-007`, `MAE-008`, `MAE-009` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f2-maestros` sin pendientes | Backlog |
+| f1-acceso | Acceso, sesión, perfil y roles | `ACC-001`, `ACC-002`, `ACC-003`, `ACC-004`, `ACC-005` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f1-acceso` sin pendientes | Cerrada; acta firmada 2026-12-21 (`f1-acceso/evidencia/cierre-f1-acceso.md`); fase intermedia f1x cerrada 2026-12-22 |
+| f1x-mejoras-backend | Mejoras del backend detectadas en F1 (HAR-006) | `BCK-001` … `BCK-009`, `AJU-001` | `BCK` «Entregada» o «Rechazada» con sonda, `AJU` Hecha; no bloquea F2 | Cerrada 2026-12-22: BCK cerradas 2026-12-21 (sondas 18/18; BCK-006 descartada) y AJU-001 Hecha |
+| f2-maestros | Flota, lugares, zonas, geocodificación y catálogos | `ACC-006`, `MAE-001`, `MAE-002`, `MAE-003`, `MAE-004`, `MAE-005`, `MAE-006`, `MAE-007`, `MAE-008`, `MAE-009` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f2-maestros` sin pendientes | Backlog |
 | f3-paquetes | Configuraciones de planificación y paquetes | `PAQ-001`, `PAQ-002`, `PAQ-003` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f3-paquetes` sin pendientes | Backlog |
 | f4-jornadas | Planificación, jornadas, rutas, visitas y herramientas de ruteo | `JOR-001`, `JOR-002`, `JOR-003`, `JOR-004`, `JOR-005`, `JOR-006`, `JOR-007` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f4-jornadas` sin pendientes | Backlog |
 | f5-seguimiento | Seguimiento de flota | `SEG-001` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f5-seguimiento` sin pendientes | Backlog |
@@ -35,6 +35,7 @@
 | [ACC-003](f1-acceso/ACC-003-auth-recovery.md) | Recuperación y restablecimiento de contraseña | Borrador | ACC-001 | 4 |
 | [ACC-004](f1-acceso/ACC-004-auth-profile.md) | Mi perfil y cambio de contraseña (nuevo) | Borrador | ACC-001 | 4 |
 | [ACC-005](f1-acceso/ACC-005-rbac-nav.md) | Roles, guardas de navegación, menú e inicio | Borrador | ACC-004, FND-005 | 5 |
+| [ACC-006](f2-maestros/ACC-006-endurecer-sesion.md) | Endurecer la sesión ante varios logins y pestañas (P-4) | Borrador | ACC-001, AJU-001 | 6 |
 | [MAE-001](f2-maestros/MAE-001-fleet-types.md) | Tipos de vehículo → resource-types | Borrador | ACC-005, FND-003 | 6 |
 | [MAE-002](f2-maestros/MAE-002-fleet-vehicles.md) | Vehículos → resources y asignación de conductor | Borrador | MAE-001, MAE-003, MAE-005 | 8 |
 | [MAE-003](f2-maestros/MAE-003-fleet-drivers.md) | Conductores → users con rol driver | Borrador | ACC-005, FND-003 | 6 |
@@ -78,6 +79,7 @@ Hallazgos Baja aceptados sin cambio en una historia porque afectan a varias pant
 | P-1 | ACC-004 D3 (validador #3, contendiente #5) | Formularios con cambios sin guardar no avisan al salir (`docs/ui/sistema-ui.md` §3: `RwConfirm.ask({ message: 'ui.form.leave' })` en `$stateChangeStart` y `beforeunload`). Falta en `app.profile` | Toda pantalla con formulario de edición (MAE-*, PAQ-*, EMP-*, PLA-*) y retroactivo en ACC-004 | Guarda común reutilizable (directiva o servicio) en una historia de sistema UI; cada spec de formulario la incluye como CA |
 | P-2 | ACC-004 D3 (calidad-seguridad #2) | Bloqueo por 429 (`Retry-After`, `isBlocked`, cancelación del `$timeout`) repetido en login, registro, verificación, recuperación, restablecimiento y perfil | Pantallas que envían formularios | Extraer un helper común (p. ej. `RateLimitGate`) en una historia de refactor; las nuevas pantallas lo usan en cuanto exista |
 | P-3 | ACC-004 D3 (calidad-seguridad #4) | `aria-describedby` apunta a un `p#…-error` que solo existe con `ng-if` cuando hay error (referencia vacía el resto del tiempo) | Registro, restablecimiento, perfil y formularios futuros | Usar `ng-show` o un contenedor de ayuda siempre presente; corregir en todas las pantallas a la vez |
+| P-4 | AJU-001 D2 (contendiente, 2.ª verificación focal: N-8, N-9) | Carreras previas de la sesión de ACC-001 con varios logins o pestañas: una petición de la sesión A que recibe 401 después de un login correcto de B se reintenta con el token de B (`authInterceptor`); un refresh lanzado por otra pestaña durante el login comparte generación con él | Sesión e interceptor (`auth_session.js`, `auth_interceptor.js`) | ACC-006 (Borrador, f2-maestros): marcar cada petición con la generación con que salió y descartar reintentos de otra generación; separar la generación del refresh entre pestañas |
 
 ## Fases intermedias de mejoras del backend (HAR-006)
 

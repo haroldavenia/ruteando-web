@@ -51,6 +51,67 @@ describe('AuthSession y authInterceptor (ACC-001)', function () {
     expect(AuthSession.isAuthenticated()).toBe(true);
   });
 
+  it('[AJU-001 CA-1] un login rechazado (403) con una renovación en vuelo no deja en localStorage un refresh ya rotado', function () {
+    startSession('A0', 'R0');
+    $httpBackend.expectPOST('/api/v1/auth/refresh', { refreshToken: 'R0' }).respond(200, loginBody('A1', 'R1'));
+    AuthSession.refresh().catch(angular.noop);
+    $httpBackend.expectPOST('/api/v1/auth/login', { email: 'driver@hanoit.test', password: 'secreta' }).respond(403, {
+      error: 'ROLE_NOT_ALLOWED_ON_CLIENT', message: 'Role driver cannot sign in from the web client'
+    });
+    var rejected;
+    AuthSession.login('driver@hanoit.test', 'secreta').then(null, function (e) { rejected = e; });
+    // La renovación responde fuera de generación: su refresh nuevo (R1) se revoca en el backend.
+    $httpBackend.expectPOST('/api/v1/auth/logout', { refreshToken: 'R1' }).respond(200, {});
+    $httpBackend.flush();
+    expect(rejected.code).toBe('ROLE_NOT_ALLOWED_ON_CLIENT');
+    expect(tokenStorage.getRefreshToken()).toBeNull();
+    expect(tokenStorage.get()).toBeNull();
+    expect(AuthSession.hasSession()).toBe(false);
+    expect(events).toEqual([]);
+  });
+
+  it('[AJU-001 CA-1] con un login correcto, la renovación en vuelo de la sesión anterior se revoca y queda la sesión nueva', function () {
+    startSession('A0', 'R0');
+    $httpBackend.expectPOST('/api/v1/auth/refresh', { refreshToken: 'R0' }).respond(200, loginBody('A1', 'R1'));
+    AuthSession.refresh().catch(angular.noop);
+    $httpBackend.expectPOST('/api/v1/auth/login').respond(200, loginBody('A9', 'R9'));
+    AuthSession.login('ana@hanoit.test', 'secreta');
+    $httpBackend.expectPOST('/api/v1/auth/logout', { refreshToken: 'R1' }).respond(200, {});
+    $httpBackend.flush();
+    expect(tokenStorage.get()).toBe('A9');
+    expect(tokenStorage.getRefreshToken()).toBe('R9');
+  });
+
+  it('[AJU-001 CA-1] POST /auth/login lleva X-Client-Channel: web; /auth/refresh y /auth/logout no la llevan', function () {
+    function hasNoChannel(headers) {
+      return headers['X-Client-Channel'] === undefined && headers['x-client-channel'] === undefined;
+    }
+    $httpBackend.expectPOST('/api/v1/auth/login', { email: 'ana@hanoit.test', password: 'secreta' }, function (h) {
+      return h['X-Client-Channel'] === 'web';
+    }).respond(200, loginBody('A1', 'R1'));
+    AuthSession.login('ana@hanoit.test', 'secreta');
+    $httpBackend.flush();
+
+    $httpBackend.expectPOST('/api/v1/auth/refresh', { refreshToken: 'R1' }, hasNoChannel).respond(200, loginBody('A2', 'R2'));
+    AuthSession.refresh();
+    $httpBackend.flush();
+
+    $httpBackend.expectPOST('/api/v1/auth/logout', { refreshToken: 'R2' }, hasNoChannel).respond(200, {});
+    AuthSession.logout();
+    $httpBackend.flush();
+
+    // Ni las peticiones autenticadas que pasan por authInterceptor (AJU-001 H-2).
+    startSession('A4', 'R4');
+    $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === 'Bearer A4' && hasNoChannel(h); }).respond(200, []);
+    $http.get('/api/v1/places');
+    $httpBackend.flush();
+
+    startSession('A3', 'R3');
+    $httpBackend.expectPOST('/api/v1/auth/logout', { refreshToken: 'R3' }, hasNoChannel).respond(200, {});
+    AuthSession.driverBlocked('driver');
+    $httpBackend.flush();
+  });
+
   it('[ACC-001 CA-2] adjunta Bearer a /api/v1 y no a POST /auth/login', function () {
     startSession('A1', 'R1');
     $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === 'Bearer A1'; }).respond(200, {});

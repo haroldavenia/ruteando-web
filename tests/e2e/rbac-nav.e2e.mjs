@@ -80,6 +80,70 @@ test('[ACC-005 CA-5] un driver vuelve a login con el aviso de la app móvil y la
   expect(await page.evaluate(() => globalThis.localStorage.getItem('hanoitToken'))).toBeNull();
 });
 
+test('[AJU-001 CA-2] login web envía X-Client-Channel: web y ante 403 ROLE_NOT_ALLOWED_ON_CLIENT muestra advertencia sin guardar token ni llamar a /auth/logout', async ({ page }) => {
+  let logoutCalls = 0;
+  let seenChannel = null;
+  await page.route('**/api/v1/auth/logout', (route) => { logoutCalls += 1; return route.fulfill(json(200, {})); });
+  await page.route('**/api/v1/auth/login', (route) => {
+    const req = route.request();
+    seenChannel = req.headers()['x-client-channel'] || null;
+    if (seenChannel !== 'web') {
+      return route.fulfill(json(400, { error: 'BAD_REQUEST', message: 'Missing X-Client-Channel: web', timestamp: '2026-12-17T15:00:00Z', path: '/api/v1/auth/login' }));
+    }
+    const body = req.postDataJSON() || {};
+    if (body.email === 'driver@example.invalid') {
+      return route.fulfill(json(403, {
+        error: 'ROLE_NOT_ALLOWED_ON_CLIENT',
+        message: 'Role driver cannot sign in from the web client',
+        timestamp: '2026-12-17T15:00:00Z',
+        path: '/api/v1/auth/login',
+      }));
+    }
+    return route.fulfill(json(200, { ...LOGIN, user: { ...LOGIN.user, role: 'tenant_admin' } }));
+  });
+
+  await page.goto('/#/access/login');
+  await expect(page.locator('#login-email')).toBeVisible({ timeout: 15000 });
+  await page.locator('#login-email').fill('driver@example.invalid');
+  await page.locator('#login-password').fill('contraseña-ficticia');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Tu cuenta es de conductor: usa la app móvil de Ruteando.');
+  await expect(alert).toHaveClass(/alert-warning/);
+  expect(seenChannel).toBe('web');
+  await expect(page).toHaveURL(/#\/access\/login$/);
+  expect(await page.evaluate(() => globalThis.localStorage.getItem('hanoitToken'))).toBeNull();
+  // Ni sesión en memoria (AJU-001 H-3): el injector de la SPA confirma que AuthSession no abrió sesión.
+  expect(await page.evaluate(() => globalThis.angular.element(globalThis.document.querySelector('.ng-scope')).injector().get('AuthSession').hasSession())).toBe(false);
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeEnabled();
+
+  await page.locator('#login-email').fill('admin@example.invalid');
+  await page.locator('#login-password').fill('contraseña-ficticia');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/#\/app\/home$/);
+  // Al final, con el segundo login ya resuelto: ninguna llamada diferida a /auth/logout desde el 403 (AJU-001 H-3).
+  expect(logoutCalls).toBe(0);
+});
+
+test('[AJU-001 CA-3] defensa sin filtro de canal: si el login responde 200 con user.role = driver, vuelve a login con el aviso y revoca la sesión', async ({ page }) => {
+  let logout = 0;
+  let logoutChannel;
+  await page.route('**/api/v1/auth/logout', (route) => {
+    logout += 1;
+    logoutChannel = route.request().headers()['x-client-channel'];
+    return route.fulfill(json(200, {}));
+  });
+  await signInAs(page, 'driver');
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Tu cuenta es de conductor: usa la app móvil de Ruteando.');
+  await expect(alert).toHaveClass(/alert-warning/);
+  await expect(page).toHaveURL(/#\/access\/login$/);
+  await expect.poll(() => logout).toBe(1);
+  expect(logoutChannel).toBeUndefined();
+  expect(await page.evaluate(() => globalThis.localStorage.getItem('hanoitToken'))).toBeNull();
+});
+
 test('[ACC-005 CA-7] la home de cada rol muestra los mismos accesos que su menú', async ({ page }) => {
   for (const role of ['agent', 'tenant_admin']) {
     await page.evaluate(() => globalThis.localStorage.clear()).catch(() => {});

@@ -179,3 +179,132 @@ describe('LoginController y LogoutController (ACC-001)', function () {
     expect(AuthSession.logout).toHaveBeenCalled();
   });
 });
+
+describe('LoginController con canal web (AJU-001)', function () {
+  var REFRESH_KEY = 'hanoitToken';
+  var $controller, $rootScope, $httpBackend, $state, AuthSession, tokenStorage;
+
+  beforeEach(function () {
+    localStorage.removeItem(REFRESH_KEY);
+    $state = { current: { name: 'access.login' }, params: {}, go: jasmine.createSpy('go') };
+    module('angle', function ($provide) {
+      $provide.value('$state', $state);
+    });
+    inject(function (_$controller_, _$rootScope_, _$httpBackend_, _AuthSession_, _tokenStorage_) {
+      $controller = _$controller_;
+      $rootScope = _$rootScope_;
+      $httpBackend = _$httpBackend_;
+      AuthSession = _AuthSession_;
+      tokenStorage = _tokenStorage_;
+    });
+  });
+
+  afterEach(function () {
+    $httpBackend.verifyNoOutstandingExpectation();
+    $httpBackend.verifyNoOutstandingRequest();
+    localStorage.removeItem(REFRESH_KEY);
+  });
+
+  it('[AJU-001 CA-2] 403 ROLE_NOT_ALLOWED_ON_CLIENT muestra el aviso de app móvil como advertencia, sin guardar sesión ni llamar a /auth/logout, y deja el formulario usable', function () {
+    spyOn(AuthSession, 'logout').and.callThrough();
+    var scope = $rootScope.$new();
+    $controller('LoginController', { $scope: scope });
+    scope.account.email = 'driver@hanoit.test';
+    scope.account.password = 'secreta';
+
+    // El 403 trae tokens ficticios a propósito: ninguno debe guardarse (AJU-001 CAL-003).
+    $httpBackend.expectPOST('/api/v1/auth/login', { email: 'driver@hanoit.test', password: 'secreta' }, function (h) {
+      return h['X-Client-Channel'] === 'web';
+    }).respond(403, {
+      error: 'ROLE_NOT_ALLOWED_ON_CLIENT',
+      message: 'Role driver cannot sign in from the web client',
+      timestamp: '2026-12-17T15:00:00Z',
+      path: '/api/v1/auth/login',
+      accessToken: 'A-FICTICIO',
+      refreshToken: 'R-FICTICIO'
+    });
+    scope.login();
+    $httpBackend.flush();
+
+    expect(scope.alert).toEqual({ type: 'warning', key: 'access.session.DRIVER_APP', params: {} });
+    expect(scope.canResend).toBe(false);
+    expect(scope.isBlocked()).toBe(false);
+    expect(scope.account.loading).toBe(false);
+    expect($state.go).not.toHaveBeenCalled();
+    expect(AuthSession.isAuthenticated()).toBe(false);
+    expect(AuthSession.hasSession()).toBe(false);
+    expect(AuthSession.getUser()).toBeNull();
+    expect(tokenStorage.get()).toBeNull();
+    expect(tokenStorage.getRefreshToken()).toBeNull();
+    expect(localStorage.getItem(REFRESH_KEY)).toBeNull();
+    expect(AuthSession.logout).not.toHaveBeenCalled();
+
+    scope.account.email = 'admin@hanoit.test';
+    scope.account.password = 'secreta-admin';
+    $httpBackend.expectPOST('/api/v1/auth/login', { email: 'admin@hanoit.test', password: 'secreta-admin' }).respond(200, {
+      accessToken: 'A1',
+      refreshToken: 'R1',
+      expiresIn: 3600,
+      user: { id: 'u1', email: 'admin@hanoit.test', firstName: 'Ana', lastName: 'Ruiz', role: 'tenant_admin', tenantId: 't1' }
+    });
+    scope.login();
+    $httpBackend.flush();
+
+    expect(scope.alert).toBeNull();
+    expect(scope.account.loading).toBe(false);
+    expect(AuthSession.isAuthenticated()).toBe(true);
+    expect($state.go).toHaveBeenCalledWith('app.home');
+  });
+
+  it('[AJU-001 CA-2] tras un EMAIL_NOT_VERIFIED con «Reenviar», el 403 de canal oculta el reenvío y muestra solo el aviso de app móvil', function () {
+    var scope = $rootScope.$new();
+    $controller('LoginController', { $scope: scope });
+    scope.account.email = 'driver@hanoit.test';
+    scope.account.password = 'secreta';
+    $httpBackend.expectPOST('/api/v1/auth/login').respond(400, { error: 'EMAIL_NOT_VERIFIED', message: 'Email not verified' });
+    scope.login();
+    $httpBackend.flush();
+    expect(scope.canResend).toBe(true);
+
+    $httpBackend.expectPOST('/api/v1/auth/login').respond(403, { error: 'ROLE_NOT_ALLOWED_ON_CLIENT', message: 'Role driver cannot sign in from the web client' });
+    scope.login();
+    $httpBackend.flush();
+    expect(scope.canResend).toBe(false);
+    expect(scope.alert).toEqual({ type: 'warning', key: 'access.session.DRIVER_APP', params: {} });
+  });
+
+  it('[AJU-001 CA-2] si la pantalla de login ya se cerró cuando llega el 200, no se navega', function () {
+    var scope = $rootScope.$new();
+    $controller('LoginController', { $scope: scope });
+    scope.account.email = 'admin@hanoit.test';
+    scope.account.password = 'secreta';
+    $httpBackend.expectPOST('/api/v1/auth/login').respond(200, {
+      accessToken: 'A1', refreshToken: 'R1', expiresIn: 3600,
+      user: { id: 'u1', email: 'admin@hanoit.test', firstName: 'Ana', lastName: 'Ruiz', role: 'tenant_admin', tenantId: 't1' }
+    });
+    scope.login();
+    scope.$destroy();
+    $httpBackend.flush();
+    expect($state.go).not.toHaveBeenCalled();
+  });
+
+  it('[AJU-001 CA-2] un 403 con otro código (FORBIDDEN) sigue el flujo normal de ErrorMessages.resolve', function () {
+    var scope = $rootScope.$new();
+    $controller('LoginController', { $scope: scope });
+    scope.account.email = 'ana@hanoit.test';
+    scope.account.password = 'secreta';
+
+    $httpBackend.expectPOST('/api/v1/auth/login', { email: 'ana@hanoit.test', password: 'secreta' }).respond(403, {
+      error: 'FORBIDDEN',
+      message: 'Forbidden',
+      details: null
+    });
+    scope.login();
+    $httpBackend.flush();
+
+    expect(scope.alert.type).toBe('danger');
+    expect(scope.alert.key).toBe('errors.code.FORBIDDEN');
+    expect(AuthSession.isAuthenticated()).toBe(false);
+    expect($state.go).not.toHaveBeenCalled();
+  });
+});
