@@ -53,6 +53,11 @@ App.controller('LoginController', [
 
     function showError(error) {
       error = error || {};
+      // AJU-001 (BCK-007): un driver rechazado por canal web (403) ve el aviso de la app móvil sin abrir sesión.
+      if (error.code === 'ROLE_NOT_ALLOWED_ON_CLIENT') {
+        show('warning', 'access.session.DRIVER_APP');
+        return;
+      }
       if (OWN.indexOf(error.code) >= 0) {
         show('danger', 'access.login.errors.' + error.code);
         $scope.canResend = error.code === 'EMAIL_NOT_VERIFIED';
@@ -84,6 +89,8 @@ App.controller('LoginController', [
       $scope.alert = null;
       $scope.canResend = false;
       AuthSession.login($scope.account.email, $scope.account.password).then(function () {
+        // Si el usuario ya salió de la pantalla de login, no se le devuelve a otra (AJU-001 H-5).
+        if ($scope.$$destroyed) { return; }
         AuthSession.consumeNotice();
         var target = AuthSession.consumeReturnTo();
         if (target) { $state.go(target.name, target.params); } else { $state.go('app.home'); }
