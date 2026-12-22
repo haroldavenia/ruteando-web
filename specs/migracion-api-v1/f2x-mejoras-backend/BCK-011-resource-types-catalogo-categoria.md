@@ -32,3 +32,4 @@ AJU-002: el campo categoría de MAE-001 pasa de texto libre a selector con `Mast
 | Fecha | Cambio | Motivo | Aprobó |
 | --- | --- | --- | --- |
 | 2026-12-22 | Spec creada en la revisión de DoR de MAE-001 | Categoría de texto libre sin catálogo; pedido de Harold de preparar las BCK de MAE-001 | — |
+| 2026-12-22 | Diagnóstico con sondas contra pruebas: `ResourceCategory` responde 404 y se acepta cualquier `category` (`evidencia/sondas-2026-12-22-diagnostico.md`) | Verificar el problema antes de entregar | — |

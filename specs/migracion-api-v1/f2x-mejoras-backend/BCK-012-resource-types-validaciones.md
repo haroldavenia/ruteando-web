@@ -38,3 +38,4 @@ AJU-002: el formulario de MAE-001 pinta el 409 de nombre duplicado junto al camp
 | Fecha | Cambio | Motivo | Aprobó |
 | --- | --- | --- | --- |
 | 2026-12-22 | Spec creada en la revisión de DoR de MAE-001 | Reglas del tipo de recurso sin definir en el servidor; pedido de Harold de preparar las BCK de MAE-001 | — |
+| 2026-12-22 | Diagnóstico con sondas contra pruebas: se aceptan `min > max`, negativos y nombres activos duplicados (201) (`evidencia/sondas-2026-12-22-diagnostico.md`) | Verificar el problema antes de entregar | — |

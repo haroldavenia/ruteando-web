@@ -173,6 +173,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 - Dependencias: ACC-005, FND-003.
 - Riesgos: El algoritmo compara números crudos: paquete y capacidad deben ir en la misma unidad (g/cm³).
+- Riesgo (sondas f2x, 2026-12-22): el backend acepta negativos, `min > max` y nombres duplicados (BCK-012). El formulario es la única barrera: CA-4 y `min = 0` en los campos numéricos. `PUT` reemplaza el registro (verificado): CA-5 es obligatorio.
 - Pregunta no bloqueante: Unidades → Decisión propuesta: Resuelta (D4/E5): `capacity` y `restriction` en g y cm³, `measure` en cm; la pantalla muestra kg, m³ y m con `Units`
 
 ## 10. Trazabilidad (se completa al cerrar)

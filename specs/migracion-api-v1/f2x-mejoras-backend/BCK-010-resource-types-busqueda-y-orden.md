@@ -38,3 +38,4 @@ AJU-002: el listado de MAE-001 envía el texto de búsqueda como `q` (con espera
 | Fecha | Cambio | Motivo | Aprobó |
 | --- | --- | --- | --- |
 | 2026-12-22 | Spec creada en la revisión de DoR de MAE-001 | Listado sin búsqueda ni orden documentado; pedido de Harold de preparar las BCK de MAE-001 | — |
+| 2026-12-22 | Diagnóstico con sondas contra pruebas: `q` y `sort` se ignoran (200), sin 400 ni 422 (`evidencia/sondas-2026-12-22-diagnostico.md`) | Verificar el problema antes de entregar | — |

@@ -12,7 +12,7 @@
 
 ## 1. Problema observado
 - **Unidad de `gasMileage`.** La guía §7 la muestra (`32.0`) sin unidad, y la tabla de unidades de `endpoints.md` (línea ~229) no la incluye. ¿km/l, l/100 km, mpg?
-- **`PUT` completo.** No se dice si `PUT` reemplaza el registro (los opcionales omitidos quedan `null`) o si solo cambia lo enviado. MAE-001 envía siempre todos los campos (D1) para no borrar datos por error.
+- **`PUT` completo.** Verificado el 2026-12-22 que reemplaza (sonda `[BCK-013 CA-2]` en verde), pero la guía no dice si `PUT` reemplaza el registro (los opcionales omitidos quedan `null`) o si solo cambia lo enviado. MAE-001 envía siempre todos los campos (D1) para no borrar datos por error.
 - **Nombre del campo de estado.** `endpoints.md` (línea ~247) dice «Soft delete (isActive=false)», pero la guía §7 y el fixture capturado devuelven `active`.
 - **409 en uso.** `details.ids` del 409 de `DELETE` (`referencedBy: "resources"`): no se dice si trae todos los ids o un máximo. MAE-001 muestra «En uso por N vehículos» con `ids.length`.
 
@@ -36,3 +36,4 @@ Sin ajuste del frontend: MAE-001 ya envía el registro completo, lee `active` y 
 | Fecha | Cambio | Motivo | Aprobó |
 | --- | --- | --- | --- |
 | 2026-12-22 | Spec creada en la revisión de DoR de MAE-001 | Huecos de documentación del tipo de recurso; pedido de Harold de preparar las BCK de MAE-001 | — |
+| 2026-12-22 | Diagnóstico con sondas contra pruebas: `PUT` ya reemplaza (CA-2 pass); el resto es documentación pendiente (`evidencia/sondas-2026-12-22-diagnostico.md`) | Verificar el problema antes de entregar | — |

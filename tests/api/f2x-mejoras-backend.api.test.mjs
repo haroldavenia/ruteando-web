@@ -67,6 +67,8 @@ bck('[BCK-010 CA-1] GET /resource-types?q= busca sin distinguir mayúsculas en e
   const t = tag();
   assert.equal((await create(token, { name: `${t} Alfa` })).status, 201);
   assert.equal((await create(token, { name: `${t} Beta` })).status, 201);
+  // Testigo que no coincide: sin él, un backend que ignora `q` pasaría si el tenant solo tiene estos dos tipos.
+  assert.equal((await create(token, { name: `${tag()} Testigo` })).status, 201);
   const r = await api('GET', `/resource-types?q=${encodeURIComponent(t.toUpperCase())}&page=0&size=20`, { token });
   assert.equal(r.status, 200, `HTTP ${r.status} ${r.body && r.body.error}`);
   assert.deepEqual(r.body.content.map((x) => x.name).sort(), [`${t} Alfa`, `${t} Beta`]);
@@ -117,6 +119,8 @@ bck('[BCK-011 CA-2] category fuera del catálogo → 400 VALIDATION_ERROR con de
 
 bck('[BCK-011 CA-3] category del catálogo → 201 con esa clave', async () => {
   const { accessToken: token } = await login();
+  const domain = await api('GET', '/master-domains/ResourceCategory/values', { token });
+  assert.equal(domain.status, 200, `el catálogo ResourceCategory existe (HTTP ${domain.status})`);
   const key = await validCategory(token);
   const r = await create(token, { name: tag(), category: key });
   assert.equal(r.status, 201, `HTTP ${r.status} ${r.body && r.body.error}`);
@@ -159,6 +163,8 @@ bck('[BCK-012 CA-4] nombre de un tipo desactivado → 201', async () => {
   const name = `${tag()} X`;
   const first = await create(token, { name });
   assert.equal(first.status, 201);
+  // Precondición: la unicidad existe (si no, el 201 final no prueba nada).
+  assert.equal((await create(token, { name })).status, 409, 'un segundo activo con el mismo nombre da 409');
   assert.ok([200, 204].includes((await api('DELETE', `/resource-types/${first.body.id}`, { token })).status));
   const r = await create(token, { name });
   assert.equal(r.status, 201, `HTTP ${r.status} ${r.body && r.body.error}`);
