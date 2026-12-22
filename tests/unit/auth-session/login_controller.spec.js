@@ -51,6 +51,14 @@ describe('LoginController y LogoutController (ACC-001)', function () {
     expect($state.go).toHaveBeenCalledWith('app.vehicles.list', { page: '2' });
   });
 
+  it('[ACC-006 CA-3] un login superado (STALE_SESSION) no muestra ningún error ni navega', function () {
+    var scope = loginWith({ status: 0, code: 'STALE_SESSION', stale: true });
+    expect(scope.alert).toBeNull();
+    expect(scope.isBlocked()).toBe(false);
+    expect(scope.account.loading).toBe(false);
+    expect($state.go).not.toHaveBeenCalled();
+  });
+
   it('[ACC-001 CA-9] INVALID_CREDENTIALS → «Correo o contraseña incorrectos» sin decir cuál', function () {
     var scope = loginWith(apiError(401, 'INVALID_CREDENTIALS'));
     expect(scope.alert).toEqual({ type: 'danger', key: 'access.login.errors.INVALID_CREDENTIALS', params: {} });
