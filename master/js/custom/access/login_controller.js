@@ -52,6 +52,8 @@ App.controller('LoginController', [
     $scope.secondsLeft = function () { return Math.max(0, Math.ceil((blockedUntil - Date.now()) / 1000)); };
 
     function showError(error) {
+      // Login superado por otro login, un cierre o adopt() (ACC-006): no es un error que mostrar.
+      if (error && error.stale) { return; }
       error = error || {};
       // AJU-001 (BCK-007): un driver rechazado por canal web (403) ve el aviso de la app móvil sin abrir sesión.
       if (error.code === 'ROLE_NOT_ALLOWED_ON_CLIENT') {

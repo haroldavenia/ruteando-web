@@ -39,6 +39,210 @@ describe('AuthSession y authInterceptor (ACC-001)', function () {
     localStorage.removeItem(REFRESH_KEY);
   });
 
+  describe('varios logins y pestañas (ACC-006)', function () {
+    var authInterceptor;
+    beforeEach(inject(function (_authInterceptor_) { authInterceptor = _authInterceptor_; }));
+
+    function loginAs(access, refresh) {
+      $httpBackend.expectPOST('/api/v1/auth/login').respond(200, loginBody(access, refresh));
+      AuthSession.login('ana@hanoit.test', 'secreta');
+      $httpBackend.flush();
+    }
+    function staleRejection(generation, extra) {
+      return { status: 401, data: { error: 'UNAUTHORIZED' }, config: angular.extend({ url: '/api/v1/places', method: 'GET', headers: { Authorization: 'Bearer A1' }, authGeneration: generation }, extra) };
+    }
+
+    it('[ACC-006 CA-1] un 401 de una petición de la sesión anterior se rechaza tal cual: sin reintento con el token nuevo ni /auth/refresh', function () {
+      startSession('A1', 'R1');
+      var previous = AuthSession.generation();
+      loginAs('A9', 'R9');
+      events.length = 0;
+      var stale = staleRejection(previous);
+      var rejected;
+      authInterceptor.responseError(stale).then(null, function (e) { rejected = e; });
+      $rootScope.$digest();
+      expect(rejected).toBe(stale);
+      expect(events).toEqual([]);
+      expect(tokenStorage.get()).toBe('A9');
+      expect(AuthSession.hasSession()).toBe(true);
+
+      // Las peticiones de la sesión nueva llevan su generación.
+      var seen;
+      $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === 'Bearer A9'; }).respond(200, []);
+      $http.get('/api/v1/places').then(function (r) { seen = r.config.authGeneration; });
+      $httpBackend.flush();
+      expect(seen).toBe(AuthSession.generation());
+    });
+
+    it('[ACC-006 CA-2] un 401 ya reintentado de la sesión anterior no expira la sesión nueva', function () {
+      startSession('A1', 'R1');
+      var previous = AuthSession.generation();
+      loginAs('A9', 'R9');
+      events.length = 0;
+      authInterceptor.responseError(staleRejection(previous, { authRetried: true })).then(null, angular.noop);
+      $rootScope.$digest();
+      expect(AuthSession.hasSession()).toBe(true);
+      expect(tokenStorage.getRefreshToken()).toBe('R9');
+      expect(events).toEqual([]);
+    });
+
+    it('[ACC-006 CA-3] durante un login no se renueva aunque otra pestaña deje un refresh: la petición sale sin Bearer y queda la sesión del login', function () {
+      $httpBackend.expectPOST('/api/v1/auth/login').respond(200, loginBody('A9', 'R9'));
+      AuthSession.login('ana@hanoit.test', 'secreta');
+      localStorage.setItem(REFRESH_KEY, 'R7');
+      $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === undefined; }).respond(200, []);
+      $http.get('/api/v1/places');
+      var direct;
+      AuthSession.refresh().then(null, function (e) { direct = e; });
+      $httpBackend.flush();
+      expect(direct).toEqual({ status: 0, code: 'STALE_SESSION', stale: true });
+      expect(tokenStorage.get()).toBe('A9');
+      expect(tokenStorage.getRefreshToken()).toBe('R9');
+    });
+
+    it('[ACC-006 CA-1] una petición lanzada sin Bearer durante el login que recibe 401 después del login 200 no se reintenta con el token nuevo', function () {
+      $httpBackend.expectPOST('/api/v1/auth/login').respond(200, loginBody('A9', 'R9'));
+      AuthSession.login('ana@hanoit.test', 'secreta');
+      $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === undefined; }).respond(401, { error: 'UNAUTHORIZED' });
+      var rejected;
+      $http.get('/api/v1/places').then(null, function (e) { rejected = e; });
+      $httpBackend.flush();
+      // Sin segundo GET con «Bearer A9» ni /auth/refresh (verifyNoOutstandingRequest).
+      expect(rejected.status).toBe(401);
+      expect(tokenStorage.get()).toBe('A9');
+    });
+
+    it('[ACC-006 CA-1] si la sesión cambia mientras se obtiene el token, la petición sale sin el Bearer de la sesión anterior', function () {
+      startSession('A1', 'R1');
+      var config = { url: '/api/v1/places', method: 'GET', headers: {} };
+      var sent;
+      authInterceptor.request(config).then(function (c) { sent = c; });
+      AuthSession.adopt(loginBody('B1', 'RB1'));
+      $rootScope.$digest();
+      expect(sent.headers.Authorization).toBeUndefined();
+      expect(sent.authGeneration).toBeUndefined();
+    });
+
+    it('[ACC-006 CA-1] un 401 cuya renovación queda fuera de generación por un login llega al llamador como su 401', function () {
+      startSession('A1', 'R1');
+      $httpBackend.expectGET('/api/v1/places').respond(401, { error: 'UNAUTHORIZED' });
+      $httpBackend.expectPOST('/api/v1/auth/refresh', { refreshToken: 'R1' }).respond(200, loginBody('A2', 'R2'));
+      var rejected;
+      $http.get('/api/v1/places').then(null, function (e) { rejected = e; });
+      $httpBackend.flush(1);
+      $rootScope.$digest();
+      // La renovación ya salió; empieza un login antes de que responda.
+      $httpBackend.expectPOST('/api/v1/auth/login').respond(200, loginBody('A9', 'R9'));
+      AuthSession.login('ana@hanoit.test', 'secreta');
+      $httpBackend.expectPOST('/api/v1/auth/logout', { refreshToken: 'R2' }).respond(200, {});
+      $httpBackend.flush();
+      expect(rejected.status).toBe(401);
+      expect(rejected.code).not.toBe('STALE_SESSION');
+      expect(tokenStorage.get()).toBe('A9');
+    });
+
+    it('[ACC-006 CA-3] un login superado por otro, o interrumpido por un cierre, no sustituye la sesión y su refresh se revoca', function () {
+      $httpBackend.expectPOST('/api/v1/auth/login', { email: 'ana@hanoit.test', password: 'a' }).respond(200, loginBody('A1', 'RA1'));
+      var first;
+      AuthSession.login('ana@hanoit.test', 'a').then(null, function (e) { first = e; });
+      $httpBackend.expectPOST('/api/v1/auth/login', { email: 'bob@hanoit.test', password: 'b' }).respond(403, { error: 'ROLE_NOT_ALLOWED_ON_CLIENT' });
+      AuthSession.login('bob@hanoit.test', 'b').then(null, angular.noop);
+      $httpBackend.expectPOST('/api/v1/auth/logout', { refreshToken: 'RA1' }).respond(200, {});
+      $httpBackend.flush(1);
+      $rootScope.$digest();
+      expect(first).toEqual({ status: 0, code: 'STALE_SESSION', stale: true });
+      // El primer login ya terminó, pero el segundo sigue en curso: aún no se renueva (loginEpoch sigue siendo el suyo).
+      localStorage.setItem(REFRESH_KEY, 'R7');
+      var blocked;
+      AuthSession.refresh().then(null, function (e) { blocked = e; });
+      $rootScope.$digest();
+      expect(blocked).toEqual({ status: 0, code: 'STALE_SESSION', stale: true });
+      localStorage.removeItem(REFRESH_KEY);
+      $httpBackend.flush();
+      expect(tokenStorage.get()).toBeNull();
+      expect(AuthSession.hasSession()).toBe(false);
+
+      // Login en curso y cierre en medio: tras el cierre se puede renovar otra sesión y el login no la pisa.
+      $httpBackend.expectPOST('/api/v1/auth/login').respond(200, loginBody('A9', 'R9'));
+      AuthSession.login('ana@hanoit.test', 'a').then(null, angular.noop);
+      AuthSession.expire('expired');
+      startSession('A5', 'R5');
+      $httpBackend.expectPOST('/api/v1/auth/refresh', { refreshToken: 'R5' }).respond(200, loginBody('A6', 'R6'));
+      AuthSession.refresh();
+      $httpBackend.expectPOST('/api/v1/auth/logout', { refreshToken: 'R9' }).respond(200, {});
+      $httpBackend.flush();
+      expect(tokenStorage.get()).toBe('A6');
+      expect(tokenStorage.getRefreshToken()).toBe('R6');
+    });
+
+    it('[ACC-006 CA-1] si la sesión cambia mientras se renueva, el reintento no sale con el token de la sesión nueva', function () {
+      startSession('A1', 'R1');
+      $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === 'Bearer A1'; }).respond(401, { error: 'UNAUTHORIZED' });
+      $httpBackend.expectPOST('/api/v1/auth/refresh', { refreshToken: 'R1' }).respond(200, loginBody('A2', 'R2'));
+      var rejected;
+      $http.get('/api/v1/places').then(null, function (e) { rejected = e; });
+      $httpBackend.flush(1);
+      $rootScope.$digest();
+      // Con la renovación en vuelo, otra parte de la app abre la sesión B justo después de que se renueve.
+      AuthSession.refresh().then(function () { AuthSession.adopt(loginBody('B1', 'RB1')); });
+      // El reintento sale sin Bearer (nunca con «Bearer B1») y su 401 no toca la sesión B.
+      $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === undefined; }).respond(401, { error: 'UNAUTHORIZED' });
+      $httpBackend.flush();
+      expect(rejected.status).toBe(401);
+      expect(tokenStorage.get()).toBe('B1');
+      expect(AuthSession.hasSession()).toBe(true);
+    });
+
+    it('[ACC-006 CA-1] un 401 sin Authorization no renueva aunque traiga la generación actual', function () {
+      startSession('A1', 'R1');
+      var rejection = { status: 401, data: { error: 'UNAUTHORIZED' }, config: { url: '/api/v1/places', method: 'GET', headers: {}, authGeneration: AuthSession.generation() } };
+      var rejected;
+      authInterceptor.responseError(rejection).then(null, function (e) { rejected = e; });
+      $rootScope.$digest();
+      expect(rejected).toBe(rejection);
+      expect(tokenStorage.get()).toBe('A1');
+    });
+
+    it('[ACC-006 CA-3] el error de un login superado llega como STALE_SESSION y el login en curso sigue bloqueando renovaciones', function () {
+      $httpBackend.expectPOST('/api/v1/auth/login', { email: 'ana@hanoit.test', password: 'a' }).respond(429, { error: 'RATE_LIMIT_EXCEEDED' }, { 'Retry-After': '60' });
+      var first;
+      AuthSession.login('ana@hanoit.test', 'a').then(null, function (e) { first = e; });
+      $httpBackend.expectPOST('/api/v1/auth/login', { email: 'bob@hanoit.test', password: 'b' }).respond(200, loginBody('B1', 'RB1'));
+      AuthSession.login('bob@hanoit.test', 'b');
+      $httpBackend.flush(1);
+      $rootScope.$digest();
+      expect(first).toEqual({ status: 0, code: 'STALE_SESSION', stale: true });
+      localStorage.setItem(REFRESH_KEY, 'R7');
+      var blocked;
+      AuthSession.refresh().then(null, function (e) { blocked = e; });
+      $rootScope.$digest();
+      expect(blocked).toEqual({ status: 0, code: 'STALE_SESSION', stale: true });
+      localStorage.removeItem(REFRESH_KEY);
+      $httpBackend.flush();
+      expect(tokenStorage.get()).toBe('B1');
+    });
+
+    it('[ACC-006 CA-4] al terminar el login (rechazado o correcto) las renovaciones vuelven a funcionar', function () {
+      $httpBackend.expectPOST('/api/v1/auth/login').respond(403, { error: 'ROLE_NOT_ALLOWED_ON_CLIENT' });
+      AuthSession.login('driver@hanoit.test', 'secreta').then(null, angular.noop);
+      $httpBackend.flush();
+      startSession('A5', 'R5');
+      $httpBackend.expectPOST('/api/v1/auth/refresh', { refreshToken: 'R5' }).respond(200, loginBody('A6', 'R6'));
+      AuthSession.refresh();
+      $httpBackend.flush();
+      expect(tokenStorage.get()).toBe('A6');
+
+      loginAs('A9', 'R9');
+      $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === 'Bearer A9'; }).respond(401, { error: 'UNAUTHORIZED' });
+      $httpBackend.expectPOST('/api/v1/auth/refresh', { refreshToken: 'R9' }).respond(200, loginBody('A10', 'R10'));
+      $httpBackend.expectGET('/api/v1/places', function (h) { return h.Authorization === 'Bearer A10'; }).respond(200, []);
+      var ok;
+      $http.get('/api/v1/places').then(function () { ok = true; });
+      $httpBackend.flush();
+      expect(ok).toBe(true);
+    });
+  });
+
   it('[ACC-001 CA-1] login envía {email,password} (correo normalizado) y guarda la sesión', function () {
     var body = loginBody('A1', 'R1');
     $httpBackend.expectPOST('/api/v1/auth/login', { email: 'ana@hanoit.test', password: 'secreta' }).respond(200, body);
@@ -493,6 +697,15 @@ describe('Guarda de navegación de la sesión (ACC-001)', function () {
     expect(AuthSession.peekNotice()).toBe('access.session.UNAVAILABLE');
     expect(AuthSession.consumeNotice()).toBe('access.session.UNAVAILABLE');
     expect(localStorage.getItem('hanoitToken')).toBe('R1');
+  });
+
+  it('[ACC-006 CA-3] si restaurar se rechaza fuera de generación (login en curso), no hay aviso de servicio no disponible ni navegación', function () {
+    localStorage.setItem('hanoitToken', 'R1');
+    spyOn(AuthSession, 'restore').and.returnValue($q.reject({ status: 0, code: 'STALE_SESSION', stale: true }));
+    navigate('app.places.list');
+    $rootScope.$digest();
+    expect($state.go).not.toHaveBeenCalled();
+    expect(AuthSession.peekNotice()).toBeNull();
   });
 
   it('[ACC-001 CA-6] si el usuario navega a otro sitio mientras se restaura, no se le saca de allí', function () {

@@ -26,6 +26,9 @@
     // Generación de la sesión: cambia al cerrarla y al iniciar otra. Una renovación que responde después de un
     // cambio de generación se descarta (no resucita una sesión cerrada ni expira la nueva).
     var epoch = 0;
+    // Generación del login en curso (ACC-006 RF-2): mientras dura no se lanzan renovaciones, ni con un refresh que
+    // otra pestaña haya dejado en localStorage, para que no pisen ni vuelvan a rotar la sesión que deja el login.
+    var loginEpoch = null;
 
     function api() { return $injector.get('ApiClient'); }
     function state() { return $injector.has('$state') ? $injector.get('$state') : null; }
@@ -96,9 +99,23 @@
       tokenStorage.resetToken();
       user = null;
       activeInTab = false;
+      var mine = epoch;
+      loginEpoch = mine;
+      function settle() { if (loginEpoch === mine) { loginEpoch = null; } }
       // AJU-001 (BCK-007): solo el login declara el canal web; refresh y logout no llevan la cabecera.
       return api().post('/auth/login', body, { headers: { 'X-Client-Channel': 'web' } }).then(function (response) {
+        settle();
+        // Login superado por otro login, un cierre o adopt(): no sustituye ni revive sesiones; su refresh se revoca
+        // (ACC-006 revisión H-2/CS-4, igual que una renovación fuera de generación en post()).
+        if (mine !== epoch) {
+          revoke(response && response.refreshToken);
+          return $q.reject({ status: 0, code: 'STALE_SESSION', stale: true });
+        }
         return store(response, true);
+      }, function (error) {
+        settle();
+        // Un login superado no informa su error (429, 401…): no bloquea ni pinta nada en la pantalla actual (N-2).
+        return $q.reject(mine !== epoch ? { status: 0, code: 'STALE_SESSION', stale: true } : error);
       });
     }
 
@@ -133,6 +150,7 @@
 
     /** Renovación única aunque la pidan varias peticiones a la vez (RF-3); lee el refresh de localStorage en ese momento (RF-5). */
     function refresh() {
+      if (loginPending()) { return $q.reject({ status: 0, code: 'STALE_SESSION', stale: true }); }
       if (inflight) { return inflight; }
       var sent = tokenStorage.getRefreshToken();
       if (!sent) {
@@ -163,9 +181,12 @@
       var token = tokenStorage.get();
       var expiresAt = tokenStorage.getExpiresAt();
       if (token && (expiresAt === null || expiresAt - Date.now() >= EARLY_REFRESH_MS)) { return $q.when(token); }
-      if (!tokenStorage.getRefreshToken()) { return $q.when(token || null); }
+      // Sin refresh, o con un login en curso (ACC-006 CA-3): la petición sale sin renovar.
+      if (!tokenStorage.getRefreshToken() || loginPending()) { return $q.when(token || null); }
       return refresh().then(function () { return tokenStorage.get(); });
     }
+
+    function loginPending() { return loginEpoch !== null && loginEpoch === epoch; }
 
     /** Al recargar: si solo queda el refresh, renueva para recuperar access y usuario (RF-5). */
     function restore() {
@@ -282,7 +303,8 @@
       }, function (error) {
         // 401: AuthSession ya expiró la sesión y llevó a login. Red o servidor caído: a login con aviso, sin borrar
         // el refresh (sigue siendo válido) para que un nuevo intento pueda restaurar la sesión.
-        if (error && error.status === 401) { return; }
+        // Un rechazo fuera de generación (p. ej. con un login en curso, ACC-006) no es un fallo del servidor.
+        if (error && (error.status === 401 || error.stale)) { return; }
         if (!stillHere()) { return; }
         AuthSession.setNotice('unavailable');
         $state.go('access.login');
