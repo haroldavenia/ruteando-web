@@ -14,7 +14,7 @@
 | f1-acceso | Acceso, sesión, perfil y roles | `ACC-001`, `ACC-002`, `ACC-003`, `ACC-004`, `ACC-005` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f1-acceso` sin pendientes | Cerrada; acta firmada 2026-12-21 (`f1-acceso/evidencia/cierre-f1-acceso.md`); fase intermedia f1x cerrada 2026-12-22 |
 | f1x-mejoras-backend | Mejoras del backend detectadas en F1 (HAR-006) | `BCK-001` … `BCK-009`, `AJU-001` | `BCK` «Entregada» o «Rechazada» con sonda, `AJU` Hecha; no bloquea F2 | Cerrada 2026-12-22: BCK cerradas 2026-12-21 (sondas 18/18; BCK-006 descartada) y AJU-001 Hecha |
 | f2-maestros | Flota, lugares, zonas, geocodificación y catálogos | `ACC-006`, `MAE-001`, `MAE-002`, `MAE-003`, `MAE-004`, `MAE-005`, `MAE-006`, `MAE-007`, `MAE-008`, `MAE-009` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f2-maestros` sin pendientes | En curso (ACC-006 Hecha; MAE-001 en DoR aprobado) |
-| f2x-mejoras-backend | Mejoras del backend detectadas en F2 (HAR-006) | `BCK-010` … `BCK-013`, `AJU-002` | `BCK` «Entregada» o «Rechazada» con sonda, `AJU` Hecha; no bloquea F3 | Abierta 2026-12-22: BCK en Borrador desde MAE-001; entrega anticipada en borrador (`f2x-mejoras-backend/entrega-backend.md`) |
+| f2x-mejoras-backend | Mejoras del backend detectadas en F2 (HAR-006) | `BCK-010` … `BCK-015`, `AJU-002`, `AJU-003` | `BCK` «Entregada» o «Rechazada» con sonda, `AJU` Hecha; no bloquea F3 | Abierta 2026-12-22: BCK en Borrador desde MAE-001; entrega anticipada en borrador (`f2x-mejoras-backend/entrega-backend.md`); 2026-12-23: BCK-014 (activar y desactivar usuarios) y BCK-015 (documentación comprobada contra el código) en Propuesta (`f2x-mejoras-backend/entrega-backend-usuarios.md`) |
 | f3-paquetes | Configuraciones de planificación y paquetes | `PAQ-001`, `PAQ-002`, `PAQ-003` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f3-paquetes` sin pendientes | Backlog |
 | f4-jornadas | Planificación, jornadas, rutas, visitas y herramientas de ruteo | `JOR-001`, `JOR-002`, `JOR-003`, `JOR-004`, `JOR-005`, `JOR-006`, `JOR-007` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f4-jornadas` sin pendientes | Backlog |
 | f5-seguimiento | Seguimiento de flota | `SEG-001` | Historias `Hecha` o `Descartada`, regresión verde, `specs.mjs trace --fase f5-seguimiento` sin pendientes | Backlog |
@@ -37,7 +37,7 @@
 | [ACC-004](f1-acceso/ACC-004-auth-profile.md) | Mi perfil y cambio de contraseña (nuevo) | Borrador | ACC-001 | 4 |
 | [ACC-005](f1-acceso/ACC-005-rbac-nav.md) | Roles, guardas de navegación, menú e inicio | Borrador | ACC-004, FND-005 | 5 |
 | [ACC-006](f2-maestros/ACC-006-endurecer-sesion.md) | Endurecer la sesión ante varios logins y pestañas (P-4) | Hecha | ACC-001, AJU-001 | 6 |
-| [MAE-001](f2-maestros/MAE-001-fleet-types.md) | Tipos de vehículo → resource-types | Lista | ACC-005, FND-003 | 6 |
+| [MAE-001](f2-maestros/MAE-001-fleet-types.md) | Tipos de vehículo → resource-types | En progreso | ACC-005, FND-003 | 6 |
 | [MAE-002](f2-maestros/MAE-002-fleet-vehicles.md) | Vehículos → resources y asignación de conductor | Borrador | MAE-001, MAE-003, MAE-005 | 8 |
 | [MAE-003](f2-maestros/MAE-003-fleet-drivers.md) | Conductores → users con rol driver | Borrador | ACC-005, FND-003 | 6 |
 | [MAE-004](f2-maestros/MAE-004-geocoding.md) | Geocodificación directa e inversa | Borrador | FND-002, FND-004 | 3 |

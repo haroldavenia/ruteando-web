@@ -150,6 +150,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 - Dependencias: ACC-005, FND-003.
 - Riesgos: —
 - Pregunta no bloqueante: Licencia → Decisión propuesta: Resuelta (D10/D15): `identifierType = license`
+- Riesgo (2026-12-23): RF-4 y CA-5 no se pueden cumplir con el contrato actual: `PUT /users/{id}` no cambia `active` y no hay endpoint de activación (BCK-014). Al pasar a `Lista`: si BCK-014 está «Entregada», RF-4 usa `PATCH /users/{id}` y AJU-003 se descarta; si no, RF-4 y CA-5 salen de esta historia y los cubre AJU-003 (decisión D-n).
 
 ## 10. Trazabilidad (se completa al cerrar)
 
@@ -175,3 +176,13 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-19 | v3: respuesta del backend 2026-11-19 (D10, D15) | Documentación del backend | — |
 | 2026-11-20 | Formato y claves de la plantilla harness-engineering | Adopción del arnés (HAR-001) | — |
 | 2026-11-23 | Borrado por lote con `POST /users/batch-delete` (M1): un resultado por id; sustituye los N `DELETE` | migration-guide §7 (M1) y endpoints.md | pendiente |
+| 2026-12-23 | Sección 12: BCK-014 y BCK-015; riesgo de RF-4 en §9 | Activar y desactivar usuarios no existe en la API aunque el contrato lo promete; documentación contradictoria (revisión de BCK-013) | — |
+
+## 12. Mejoras del backend
+
+Añadida el 2026-12-23 en la revisión de la documentación del backend.
+
+| BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
+| --- | --- | --- | --- |
+| BCK-014 | `PATCH /users/{id}` `{active}` con control de asientos, revocación de sesión e invariante de administradores (hoy no hay forma de activar ni desactivar un usuario) | `migration-guide.md` §5 y §15; `endpoints.md` nota F4 de usuarios; `TENANT_ONBOARDING_FLOW.md` caso F | AJU-003 |
+| BCK-015 | Documentación del backend coherente con el código y comprobada en CI (rutas y enums) | Tabla D-1 a D-8 de BCK-015 | — |

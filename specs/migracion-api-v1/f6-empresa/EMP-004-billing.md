@@ -184,3 +184,12 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-23 | D13 comprobado: sondas de checkout en Stripe test mode; estado `trialing`; importes solo desde Stripe | BACKEND_PENDIENTES D13 | pendiente |
 | 2026-11-24 | Forma real de la respuesta de asientos; checkout 200/201 | Colección Postman del backend (2026-11-24) | pendiente |
 | 2026-11-24 | G22 cerrada: checkout 201 `checkoutUrl`; seats con `quantity` delta | migration-guide 2026-11-24 (G19–G23 cerradas) | pendiente |
+| 2026-12-23 | Sección 12: BCK-015; lista de `subscriptionStatus` pendiente de confirmar (D-3) | Activar y desactivar usuarios no existe en la API aunque el contrato lo promete; documentación contradictoria (revisión de BCK-013) | — |
+
+## 12. Mejoras del backend
+
+Añadida el 2026-12-23 en la revisión de la documentación del backend.
+
+| BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
+| --- | --- | --- | --- |
+| BCK-015 | Lista única de `subscriptionStatus` (`trial` o `trialing`, `none` o `free`, `incomplete`) entre la guía, los diccionarios y los flujos (D-3); RF-10 depende de ella | `migration-guide.md` §5; `DATABASE_DATA_DICTIONARY.md` C.8; `BILLING_SUBSCRIPTIONS_FLOW.md` | — |

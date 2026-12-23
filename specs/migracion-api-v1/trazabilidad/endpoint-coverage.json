@@ -515,6 +515,14 @@
       "status": "in_scope"
     },
     {
+      "endpoint": "PATCH /users/{id}",
+      "specs": [
+        "AJU-003",
+        "EMP-001"
+      ],
+      "status": "in_scope"
+    },
+    {
       "endpoint": "POST /admin/migrate",
       "specs": [
         "PLA-004"

@@ -10,7 +10,7 @@
 | Rama | `feat/<n>-users-admin` |
 | Pull Request | #<n> (pendiente) |
 | Repo / componente | `master/js`, `master/jade`, `server/` |
-| Endpoints `/api/v1` | `GET /users`, `GET /users/{id}`, `POST /users`, `PUT /users/{id}`, `DELETE /users/{id}`, `POST /users/{id}/reset-password`, `GET /tenants/me`, `POST /users/batch-delete` |
+| Endpoints `/api/v1` | `GET /users`, `GET /users/{id}`, `POST /users`, `PUT /users/{id}`, `PATCH /users/{id}`, `DELETE /users/{id}`, `POST /users/{id}/reset-password`, `GET /tenants/me`, `POST /users/batch-delete` |
 | Maqueta | `docs/ui/maquetas/index.html#emp-001` |
 | ADR relacionados | ADR-0002, ADR-0004, ADR-0006 |
 | Responsable | Ingeniería de Software |
@@ -33,7 +33,8 @@ Gestionar todas las cuentas del tenant (administradores, agentes y conductores):
 | GET | `/api/v1/users` | `?role&page&size` | Page<User> | 403 | `get__users.json` |
 | GET | `/api/v1/users/{id}` | — | User | 404 | `get__users__id.json` |
 | POST | `/api/v1/users` | `{email,password,firstName,lastName,phone,role*(minúsculas),identifierType,identifierValue,avatar}` | 201 UserResponse; consume asiento | 400,409 EMAIL_ALREADY_EXISTS/SEAT_LIMIT_EXCEEDED | `post__users.json` |
-| PUT | `/api/v1/users/{id}` | igual sin `password` si no cambia; `active`, `role` | 200 | 409 SEAT_LIMIT_EXCEEDED | `put__users__id.json` |
+| PUT | `/api/v1/users/{id}` | igual sin `password` si no cambia; `role` (no cambia `active`, BCK-014) | 200 | 422 `LAST_TENANT_ADMIN` | `put__users__id.json` |
+| PATCH | `/api/v1/users/{id}` | `{active, reason?}` (BCK-014, pendiente del backend) | 200 UserResponse | 409 SEAT_LIMIT_EXCEEDED, 422 `CANNOT_DEACTIVATE_SELF`/`LAST_TENANT_ADMIN` | `patch__users__id.json` (capturar al entregarse) |
 | DELETE | `/api/v1/users/{id}` | — | 204 soft | 404 | `delete__users__id.json` |
 | POST | `/api/v1/users/{id}/reset-password` | — | 200 | 404 | `post__users__id__reset-password.json` |
 | GET | `/api/v1/tenants/me` | — | `seats{limit,used,available}` (-1 ilimitado) | 403 | `get__tenants__me.json` |
@@ -141,7 +142,7 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 
 ## 9. Dependencias, riesgos y preguntas abiertas
 
-- Dependencias: MAE-003.
+- Dependencias: MAE-003. Activar y desactivar (RF-3) depende de BCK-014 «Entregada».
 - Riesgos: —
 - Pregunta no bloqueante: ¿Quién puede crear `tenant_admin`? → Decisión propuesta: `tenant_admin` y `super_admin` vía `POST /users` (las invitaciones solo admiten agent/driver)
 
@@ -169,3 +170,13 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-19 | v3: respuesta del backend 2026-11-19 (D15) | Documentación del backend | — |
 | 2026-11-20 | Formato y claves de la plantilla harness-engineering | Adopción del arnés (HAR-001) | — |
 | 2026-11-23 | Baja por lote con `POST /users/batch-delete` (M1) | migration-guide §7 (M1) y endpoints.md | pendiente |
+| 2026-12-23 | Sección 12: BCK-014 y BCK-015; contrato: `PATCH /users/{id}` para activar y desactivar, `PUT` sin `active` | Activar y desactivar usuarios no existe en la API aunque el contrato lo promete; documentación contradictoria (revisión de BCK-013) | — |
+
+## 12. Mejoras del backend
+
+Añadida el 2026-12-23 en la revisión de la documentación del backend.
+
+| BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
+| --- | --- | --- | --- |
+| BCK-014 | `PATCH /users/{id}` `{active}` con control de asientos, revocación de sesión e invariante de administradores (RF-3, CA-3 y CA-7 dependen de ella) | `migration-guide.md` §5 y §15; `endpoints.md` nota F4 de usuarios | — (esta historia se implementa con el contrato de BCK-014) |
+| BCK-015 | Documentación del backend coherente con el código y comprobada en CI | Tabla D-1 a D-8 de BCK-015 | — |
