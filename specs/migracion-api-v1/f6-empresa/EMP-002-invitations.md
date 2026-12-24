@@ -161,3 +161,14 @@ Ninguna. (Si hay, cada una con archivo:línea, motivo y aprobador humano.)
 | 2026-11-23 | B1 comprobado: se retira la dispensa de prueba en vivo de los correos | BACKEND_PENDIENTES B1 | pendiente |
 | 2026-11-24 | Respuesta de aceptar invitación: tolerar cuerpo sin tokens (G20) | Colección Postman del backend (2026-11-24) | pendiente |
 | 2026-11-24 | G20 cerrada: aceptar invitación responde 201 `LoginResponse` y deja la sesión iniciada | migration-guide 2026-11-24 (G19–G23 cerradas) | pendiente |
+| 2026-12-23 | Sección 12: BCK-015 (D-9) | El backend confirmó que una invitación pendiente no reserva asiento; los diccionarios decían lo contrario | — |
+| 2026-12-23 | Sección 12: BCK-016 | Los conversores de enums de MongoDB nunca se aplicaron: invitaciones pendientes duplicadas posibles | — |
+
+## 12. Mejoras del backend
+
+Añadida el 2026-12-23 en la revisión de la documentación del backend.
+
+| BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
+| --- | --- | --- | --- |
+| BCK-015 | Documentar que una invitación pendiente no reserva asiento (se comprueba al invitar y se consume al aceptar); la pantalla avisa «N invitaciones pendientes / M asientos libres» y pinta el 409 `SEAT_LIMIT_EXCEEDED` al aceptar (D-9) | `DATABASE_DATA_DICTIONARY.md` C.3; respuesta del backend 2026-12-23 | — |
+| BCK-016 | Conversores de enums que nunca se aplicaron: `invitations.status` guardado en mayúsculas, índice único parcial sin efecto (dos pendientes al mismo email) y posible job de vencimiento que no vence nada | Respuesta del backend a BCK-014 y BCK-015 (2026-12-23) | — |

@@ -192,4 +192,4 @@ Añadida el 2026-12-23 en la revisión de la documentación del backend.
 
 | BCK | Mejora | Evidencia | Ajuste del frontend (AJU) |
 | --- | --- | --- | --- |
-| BCK-015 | Lista única de `subscriptionStatus` (`trial` o `trialing`, `none` o `free`, `incomplete`) entre la guía, los diccionarios y los flujos (D-3); RF-10 depende de ella | `migration-guide.md` §5; `DATABASE_DATA_DICTIONARY.md` C.8; `BILLING_SUBSCRIPTIONS_FLOW.md` | — |
+| BCK-015 | Lista cerrada de `subscriptionStatus`: `free`, `trialing`, `active`, `past_due`, `unpaid`, `canceled` (D-3, decidido 2026-12-23; `incomplete` llega como `past_due`); RF-10 depende de ella | `migration-guide.md` §5; `DATABASE_DATA_DICTIONARY.md` C.8; `BILLING_SUBSCRIPTIONS_FLOW.md` | — |
